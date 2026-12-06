@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b1f45"/><stop offset="1" stop-color="#070a16"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#22d3ee" stop-opacity="0.32"/><stop offset="0.55" stop-color="#7c5cff" stop-opacity="0.12"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/></radialGradient>
+<linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b6bff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.03"/></linearGradient>
+<filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+<clipPath id="clip"><rect width="512" height="512" rx="112"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="512" height="512" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="250" fill="url(#glow)"/>
+<g stroke="#22d3ee" stroke-opacity="0.07" stroke-width="2"><path d="M32 0V512"/><path d="M0 32H512"/><path d="M80 0V512"/><path d="M0 80H512"/><path d="M128 0V512"/><path d="M0 128H512"/><path d="M176 0V512"/><path d="M0 176H512"/><path d="M224 0V512"/><path d="M0 224H512"/><path d="M272 0V512"/><path d="M0 272H512"/><path d="M320 0V512"/><path d="M0 320H512"/><path d="M368 0V512"/><path d="M0 368H512"/><path d="M416 0V512"/><path d="M0 416H512"/><path d="M464 0V512"/><path d="M0 464H512"/></g>
+</g>
+<rect x="3" y="3" width="506" height="506" rx="109" fill="none" stroke="url(#edge)" stroke-width="6"/>
+<g fill="none" stroke-linecap="round">
+<circle cx="256" cy="256" r="190" stroke="#7c5cff" stroke-opacity="0.18" stroke-width="10"/>
+<g stroke="#22d3ee" stroke-opacity="0.35" stroke-width="4"><path d="M256.0 104.0L256.0 86.0"/><path d="M282.4 106.3L284.1 96.5"/><path d="M308.0 113.2L311.4 103.8"/><path d="M332.0 124.4L341.0 108.8"/><path d="M353.7 139.6L360.1 131.9"/><path d="M372.4 158.3L380.1 151.9"/><path d="M387.6 180.0L403.2 171.0"/><path d="M398.8 204.0L408.2 200.6"/><path d="M405.7 229.6L415.5 227.9"/><path d="M408.0 256.0L426.0 256.0"/><path d="M405.7 282.4L415.5 284.1"/><path d="M398.8 308.0L408.2 311.4"/><path d="M387.6 332.0L403.2 341.0"/><path d="M372.4 353.7L380.1 360.1"/><path d="M353.7 372.4L360.1 380.1"/><path d="M332.0 387.6L341.0 403.2"/><path d="M308.0 398.8L311.4 408.2"/><path d="M282.4 405.7L284.1 415.5"/><path d="M256.0 408.0L256.0 426.0"/><path d="M229.6 405.7L227.9 415.5"/><path d="M204.0 398.8L200.6 408.2"/><path d="M180.0 387.6L171.0 403.2"/><path d="M158.3 372.4L151.9 380.1"/><path d="M139.6 353.7L131.9 360.1"/><path d="M124.4 332.0L108.8 341.0"/><path d="M113.2 308.0L103.8 311.4"/><path d="M106.3 282.4L96.5 284.1"/><path d="M104.0 256.0L86.0 256.0"/><path d="M106.3 229.6L96.5 227.9"/><path d="M113.2 204.0L103.8 200.6"/><path d="M124.4 180.0L108.8 171.0"/><path d="M139.6 158.3L131.9 151.9"/><path d="M158.3 139.6L151.9 131.9"/><path d="M180.0 124.4L171.0 108.8"/><path d="M204.0 113.2L200.6 103.8"/><path d="M229.6 106.3L227.9 96.5"/></g>
+<path d="M133.9 110.5A190 190 0 1 1 345.2 423.8" stroke="url(#neon)" stroke-width="22" filter="url(#blur)" opacity="0.9"/>
+<path d="M133.9 110.5A190 190 0 1 1 345.2 423.8" stroke="url(#neon)" stroke-width="14"/>
+<path d="M191.0 434.5A190 190 0 0 1 77.5 321.0" stroke="#7c5cff" stroke-width="14" stroke-opacity="0.75"/>
+<path d="M365.1 319.0A126 126 0 1 1 193.0 146.9" stroke="#22d3ee" stroke-opacity="0.45" stroke-width="6"/>
+</g>
+<circle cx="345.2" cy="423.8" r="15" fill="#22d3ee" filter="url(#blur)"/>
+<circle cx="345.2" cy="423.8" r="11" fill="#e6fbff"/>
+<circle cx="126.1" cy="181.0" r="7" fill="#c4b5fd"/>
+<g transform="translate(0 -20)">
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M186 252L256 192L326 252V326a12 12 0 0 1-12 12H198a12 12 0 0 1-12-12Z" stroke="url(#neon)" stroke-width="30" filter="url(#blur)" opacity="0.85"/>
+<path d="M186 252L256 192L326 252V326a12 12 0 0 1-12 12H198a12 12 0 0 1-12-12Z" stroke="#ffffff" stroke-width="20"/>
+</g>
+<circle cx="256" cy="282" r="22" fill="#22d3ee" filter="url(#blur)"/>
+<circle cx="256" cy="282" r="16" fill="#ffffff"/>
+</g>
+</svg>

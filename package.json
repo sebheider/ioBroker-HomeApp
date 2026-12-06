@@ -1,0 +1,56 @@
+{
+  "name": "iobroker.homeapp",
+  "version": "0.9.0",
+  "description": "Integrated smart-home app served as an ioBroker.web extension",
+  "main": "main.js",
+  "type": "commonjs",
+  "license": "MIT",
+  "author": "Sebastian Heider",
+  "homepage": "https://github.com/sebheider/ioBroker-HomeApp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sebheider/ioBroker-HomeApp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sebheider/ioBroker-HomeApp/issues"
+  },
+  "keywords": [
+    "ioBroker",
+    "web",
+    "smart-home",
+    "dashboard",
+    "visualization"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm --prefix client run build",
+    "test": "npm --prefix server test && npm --prefix client test && python3 -m unittest discover -s kiosk-agent/tests && node --test scripts/test/*.test.mjs",
+    "release": "node scripts/release.mjs bump",
+    "check:version": "node scripts/release.mjs check",
+    "prepare": "npm --prefix client ci && npm --prefix client run build"
+  },
+  "files": [
+    "admin",
+    "client/dist",
+    "io-package.json",
+    "lib",
+    "main.js",
+    "server"
+  ],
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.3.2",
+    "@iobroker/type-detector": "^6.2.0",
+    "@iobroker/ws": "^3.1.3",
+    "express": "^4.21.2",
+    "socket.io-client": "^4.8.1",
+    "ws": "^8.23.1"
+  },
+  "overrides": {
+    "ws": "$ws"
+  },
+  "iobroker": {
+    "adapter": "homeapp"
+  }
+}

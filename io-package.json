@@ -1,0 +1,143 @@
+{
+  "common": {
+    "name": "homeapp",
+    "version": "0.9.0",
+    "news": {
+      "0.9.0": {
+        "en": "First release as ioBroker.web extension: responsive dashboards, rooms, lights, climate, energy, cameras, weather and kiosk support",
+        "de": "Erste Version als ioBroker.web-Erweiterung: responsive Dashboards, Räume, Licht, Klima, Energie, Kameras, Wetter und Kiosk-Unterstützung",
+        "ru": "Первый выпуск как расширение ioBroker.web: адаптивные панели, комнаты, освещение, климат, энергия, камеры, погода и режим киоска",
+        "pt": "Primeira versão como extensão do ioBroker.web: painéis responsivos, cômodos, luzes, clima, energia, câmeras, previsão do tempo e modo quiosque",
+        "nl": "Eerste release als ioBroker.web-extensie: responsieve dashboards, kamers, verlichting, klimaat, energie, camera's, weer en kioskmodus",
+        "fr": "Première version en tant qu'extension ioBroker.web : tableaux de bord adaptatifs, pièces, éclairage, climat, énergie, caméras, météo et mode kiosque",
+        "it": "Prima versione come estensione di ioBroker.web: dashboard responsive, stanze, luci, clima, energia, telecamere, meteo e modalità kiosk",
+        "es": "Primera versión como extensión de ioBroker.web: paneles adaptables, habitaciones, luces, clima, energía, cámaras, tiempo y modo quiosco",
+        "pl": "Pierwsze wydanie jako rozszerzenie ioBroker.web: responsywne pulpity, pokoje, oświetlenie, klimat, energia, kamery, pogoda i tryb kiosku",
+        "uk": "Перший випуск як розширення ioBroker.web: адаптивні панелі, кімнати, освітлення, клімат, енергія, камери, погода та режим кіоску",
+        "zh-cn": "首个 ioBroker.web 扩展版本：响应式仪表板、房间、灯光、温控、能源、摄像头、天气和信息亭模式"
+      }
+    },
+    "title": "ioBroker HomeApp",
+    "titleLang": {
+      "en": "ioBroker HomeApp",
+      "de": "ioBroker HomeApp",
+      "ru": "ioBroker HomeApp",
+      "pt": "ioBroker HomeApp",
+      "nl": "ioBroker HomeApp",
+      "fr": "ioBroker HomeApp",
+      "it": "ioBroker HomeApp",
+      "es": "ioBroker HomeApp",
+      "pl": "ioBroker HomeApp",
+      "uk": "ioBroker HomeApp",
+      "zh-cn": "ioBroker HomeApp"
+    },
+    "desc": {
+      "en": "Modern, responsive smart-home dashboard for wall tablets, phones and desktops – rooms, lights, climate, energy, cameras, weather and more, served directly by the ioBroker web adapter",
+      "de": "Moderne, responsive Smart-Home-Oberfläche für Wandtablets, Handys und PCs – Räume, Licht, Klima, Energie, Kameras, Wetter und mehr, direkt vom ioBroker-Web-Adapter ausgeliefert",
+      "ru": "Современная адаптивная панель умного дома для настенных планшетов, телефонов и ПК – комнаты, свет, климат, энергия, камеры, погода и многое другое прямо из веб-адаптера ioBroker",
+      "pt": "Painel moderno e responsivo de casa inteligente para tablets de parede, celulares e computadores – cômodos, luzes, clima, energia, câmeras, tempo e mais, servido diretamente pelo adaptador web do ioBroker",
+      "nl": "Modern, responsief smart-home-dashboard voor wandtablets, telefoons en pc's – kamers, verlichting, klimaat, energie, camera's, weer en meer, direct geleverd door de ioBroker-webadapter",
+      "fr": "Tableau de bord domotique moderne et adaptatif pour tablettes murales, téléphones et PC – pièces, éclairage, climat, énergie, caméras, météo et plus, servi directement par l'adaptateur web d'ioBroker",
+      "it": "Dashboard smart home moderna e responsive per tablet a parete, smartphone e PC – stanze, luci, clima, energia, telecamere, meteo e altro, servita direttamente dall'adattatore web di ioBroker",
+      "es": "Panel moderno y adaptable para el hogar inteligente en tabletas de pared, móviles y PC – habitaciones, luces, clima, energía, cámaras, tiempo y más, servido directamente por el adaptador web de ioBroker",
+      "pl": "Nowoczesny, responsywny panel inteligentnego domu na tablety ścienne, telefony i komputery – pokoje, światła, klimat, energia, kamery, pogoda i więcej, serwowany bezpośrednio przez adapter web ioBroker",
+      "uk": "Сучасна адаптивна панель розумного будинку для настінних планшетів, телефонів і ПК – кімнати, світло, клімат, енергія, камери, погода та інше прямо з веб-адаптера ioBroker",
+      "zh-cn": "适用于壁挂平板、手机和电脑的现代响应式智能家居仪表板——房间、灯光、温控、能源、摄像头、天气等，由 ioBroker web 适配器直接提供"
+    },
+    "authors": [
+      "Sebastian Heider"
+    ],
+    "icon": "homeapp.png",
+    "extIcon": "https://raw.githubusercontent.com/sebheider/ioBroker-HomeApp/main/admin/homeapp.png",
+    "readme": "https://github.com/sebheider/ioBroker-HomeApp/blob/main/README.md",
+    "docs": {
+      "en": [
+        "docs/en/README.md"
+      ],
+      "de": [
+        "docs/de/README.md"
+      ]
+    },
+    "type": "visualization",
+    "licenseInformation": {
+      "type": "free",
+      "license": "MIT"
+    },
+    "platform": "Javascript/Node.js",
+    "mode": "extension",
+    "webExtension": "lib/web.js",
+    "adminUI": {
+      "config": "json"
+    },
+    "localLinks": {
+      "_default": {
+        "link": "%web_protocol%://%web_bind%:%web_port%/homeapp/",
+        "color": "#7658ff",
+        "name": {
+          "en": "Open HomeApp",
+          "de": "HomeApp öffnen"
+        }
+      }
+    },
+    "enabled": true,
+    "connectionType": "local",
+    "dataSource": "push",
+    "tier": 3,
+    "keywords": [
+      "home",
+      "gui",
+      "web",
+      "smart-home",
+      "dashboard",
+      "visualization",
+      "tablet",
+      "kiosk",
+      "responsive"
+    ],
+    "dependencies": [
+      {
+        "js-controller": ">=6.0.11"
+      },
+      {
+        "web": ">=9.4.0"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=7.0.0"
+      }
+    ]
+  },
+  "native": {
+    "webInstance": "web.0"
+  },
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Information",
+          "de": "Information"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.extension",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Web extension loaded",
+          "de": "Web-Extension geladen"
+        },
+        "type": "boolean",
+        "role": "indicator",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    }
+  ]
+}

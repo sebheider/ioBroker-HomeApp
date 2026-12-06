@@ -1,0 +1,16 @@
+node_modules/
+dist/
+# data/ ist bei Klon und ZIP-Download vorhanden (der Synology Container Manager legt den Ordner nicht selbst an); sein Inhalt bleibt draußen
+/data/*
+!/data/.gitkeep
+*/**/data/
+*.log
+.env
+.env.*
+!.env.example
+*.zip
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
