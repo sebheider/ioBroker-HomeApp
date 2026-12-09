@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "homeapp",
-    "version": "0.10.0",
+    "version": "0.10.1",
     "news": {
+      "0.10.1": {
+        "en": "Installation without the HomeApp repository fixed: every GitHub release carries the installable package iobroker.homeapp-<version>.tgz; the \"Source code\" archives cannot be installed. Alternatively: iobroker url iobroker.homeapp",
+        "de": "Installation ohne HomeApp-Repository korrigiert: Jedes GitHub-Release enthält das installierbare Paket iobroker.homeapp-<Version>.tgz; die Archive „Source code“ lassen sich nicht installieren. Alternativ: iobroker url iobroker.homeapp"
+      },
       "0.10.0": {
         "en": "German and English interface with central language files; HomeApp talks to ioBroker directly through the web adapter (no address or login to enter, web 9.5.0+); manufacturer-independent lawn mower, PV system, heat pump, air conditioner and weather station with integration profiles; Settings → Help shows which ioBroker adapters are needed and whether they run; standalone server mode removed",
         "de": "Deutsche und englische Oberfläche mit zentralen Sprachdateien; HomeApp spricht direkt über den web-Adapter mit ioBroker (keine Adresse und kein Login mehr, web ab 9.5.0); herstellerunabhängiger Rasenmäher, PV-Anlage, Wärmepumpe, Klimaanlage und Wetterstation mit Integrationsprofilen; Einstellungen → Hilfe zeigt, welche ioBroker-Adapter nötig sind und ob sie laufen; eigenständiger Servermodus entfernt"

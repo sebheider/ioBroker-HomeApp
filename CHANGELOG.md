@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.10.1] – 2026-12-09
 
 ### Fixed
 - Installation without the HomeApp repository: every GitHub release now carries the installable package `iobroker.homeapp-<version>.tgz` with the built interface, and the guide describes the ways that work (`iobroker url iobroker.homeapp`, the npm package address in Admin, the package file). The "Source code" archives and the GitHub project URL could not be installed ("Cannot install …: 0").
