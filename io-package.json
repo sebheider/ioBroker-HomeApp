@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "homeapp",
-    "version": "0.10.1",
+    "version": "0.10.2",
     "news": {
+      "0.10.2": {
+        "en": "Device discovery goes by the ioBroker standard roles first for every adapter; integration profiles and the Hue/Homematic code only add what the roles do not describe. No duplicate blinds, \"All lights off\" contains lights only, no room guesses that fit only one home. Settings can only be changed by ioBroker administrators. New project address github.com/sebheider/ioBroker.homeapp",
+        "de": "Die Gerätesuche richtet sich zuerst nach den ioBroker-Standardrollen, für jeden Adapter gleich; Integrationsprofile und der Hue-/Homematic-Code ergänzen nur, was die Rollen nicht beschreiben. Keine doppelten Rollläden, „Alle Lichter aus“ enthält nur Lichter, keine Raumvermutungen mehr, die nur zu einem Zuhause passen. Einstellungen dürfen nur ioBroker-Administratoren ändern. Neue Projektadresse github.com/sebheider/ioBroker.homeapp"
+      },
       "0.10.1": {
         "en": "Installation without the HomeApp repository fixed: every GitHub release carries the installable package iobroker.homeapp-<version>.tgz; the \"Source code\" archives cannot be installed. Alternatively: iobroker url iobroker.homeapp",
         "de": "Installation ohne HomeApp-Repository korrigiert: Jedes GitHub-Release enthält das installierbare Paket iobroker.homeapp-<Version>.tgz; die Archive „Source code“ lassen sich nicht installieren. Alternativ: iobroker url iobroker.homeapp"

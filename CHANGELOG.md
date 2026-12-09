@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.10.2] – 2026-12-09
 
 ### Changed
 - **The device discovery goes by the ioBroker standard roles first**, the same way for every adapter. Integration profiles only reserve their composite devices (lawn mower, PV system, heat pump, air conditioner, weather station); the Hue and Homematic code only adds the Hue room scenes and devices without suitable roles. Names come from the channel without adapter suffixes, rooms from room enums, "floor - room - device" names or room words.
