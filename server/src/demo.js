@@ -105,7 +105,8 @@ export class DemoSource extends EventEmitter {
       return;
     }
     for (const [id, val] of this.mower.entries(now)) this.states.set(id, { val, ts: now, ack: true });
-    for (const key of MOWER_COMMANDS) if (key !== 'station' && mower.states[key]) this.states.set(mower.states[key], { val: false, ts: now, ack: true });
+    for (const key of MOWER_COMMANDS)
+      if (key !== 'station' && mower.states[key]) this.states.set(mower.states[key], { val: false, ts: now, ack: true });
   }
 
   /** PV yield so far today (kWh): integral of the simulated sun curve from 6:00 until `date`. */
@@ -405,7 +406,12 @@ ${motion ? `<g><circle cx="${x + 230}" cy="190" r="16" fill="#e8d5c0"/><rect x="
       const wobble = Math.sin(t / 700000) * 0.5 + Math.sin(t / 150000) * 0.5;
       let v;
       if (id === e.production) v = sun ** 1.3 * 6800 * (0.8 + 0.2 * wobble);
-      else if (id === e.consumption) v = 500 + 900 * Math.max(0, Math.sin(((h - 5) / 6) * Math.PI)) + 1200 * Math.max(0, Math.sin(((h - 16) / 6) * Math.PI)) + 150 * wobble;
+      else if (id === e.consumption)
+        v =
+          500 +
+          900 * Math.max(0, Math.sin(((h - 5) / 6) * Math.PI)) +
+          1200 * Math.max(0, Math.sin(((h - 16) / 6) * Math.PI)) +
+          150 * wobble;
       else if (id === e.grid) v = 300 + 700 * Math.sin(h / 3.5) - sun * 3500;
       else if (id === e.battery) v = sun > 0.2 ? -2000 * sun : 900 * (1 - sun);
       else if (id === e.batterySoc) v = 30 + 65 * Math.max(0, Math.min(1, (h - 7) / 8)) * (h < 17 ? 1 : Math.max(0.35, 1 - (h - 17) / 8));

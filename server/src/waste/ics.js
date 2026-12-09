@@ -61,7 +61,12 @@ function monthlyDay(start, index, step) {
  * @returns {string[]}
  */
 function expandRule(start, rule, until) {
-  const p = Object.fromEntries(rule.split(';').map((kv) => kv.split('=')).map(([k, v]) => [k.toUpperCase(), v]));
+  const p = Object.fromEntries(
+    rule
+      .split(';')
+      .map((kv) => kv.split('='))
+      .map(([k, v]) => [k.toUpperCase(), v]),
+  );
   const step = Math.max(1, Number(p.INTERVAL) || 1);
   const count = Number(p.COUNT) || Infinity;
   const end = p.UNTIL ? parseDay(p.UNTIL) : null;

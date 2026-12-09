@@ -37,7 +37,14 @@ export const KIOSK_VALUES = {
 };
 
 /** Valid range of the numeric readings; values outside are dropped as measurement errors. */
-const RANGES = { distance: [0, 10000], lux: [0, 200000], co2: [0, 40000], temperature: [-40, 125], humidity: [0, 100], brightness: [0, 100] };
+const RANGES = {
+  distance: [0, 10000],
+  lux: [0, 200000],
+  co2: [0, 40000],
+  temperature: [-40, 125],
+  humidity: [0, 100],
+  brightness: [0, 100],
+};
 
 /** Live radar frames: engineering (energy per distance gate), basic (targets only), pin (OUT pin: presence only), none (no data). */
 const RADAR_MODES = ['engineering', 'basic', 'pin', 'none'];
@@ -56,7 +63,9 @@ const AGENT_ID = new RegExp(`^[a-z0-9][a-z0-9_-]{0,${MAX_AGENT_ID_LENGTH - 1}}$`
  * @returns {string|null}
  */
 export const agentId = (v) => {
-  const s = String(v ?? '').trim().toLowerCase();
+  const s = String(v ?? '')
+    .trim()
+    .toLowerCase();
   return AGENT_ID.test(s) ? s : null;
 };
 
@@ -71,9 +80,12 @@ export function cleanRadar(r) {
   const src = r && typeof r === 'object' ? r : {};
   const int = (v, min, max) => Math.round(clampNumber(v, min, max, min));
   const target = (t) =>
-    t && typeof t === 'object' && Number.isFinite(Number(t.distance)) ? { distance: int(t.distance, 0, MAX_DISTANCE_CM), energy: int(t.energy, 0, 100) } : null;
+    t && typeof t === 'object' && Number.isFinite(Number(t.distance))
+      ? { distance: int(t.distance, 0, MAX_DISTANCE_CM), energy: int(t.energy, 0, 100) }
+      : null;
   const energies = (list) => (Array.isArray(list) ? list.slice(0, MAX_GATES).map((v) => int(v, 0, 100)) : []);
-  const gates = src.gates && typeof src.gates === 'object' ? { moving: energies(src.gates.moving), still: energies(src.gates.still) } : null;
+  const gates =
+    src.gates && typeof src.gates === 'object' ? { moving: energies(src.gates.moving), still: energies(src.gates.still) } : null;
   return {
     mode: RADAR_MODES.includes(src.mode) ? src.mode : 'none',
     presence: typeof src.presence === 'boolean' ? src.presence : null,

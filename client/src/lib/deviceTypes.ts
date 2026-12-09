@@ -74,7 +74,9 @@ export const DEVICE_TYPES: Record<DeviceType, DeviceTypeInfo> = {
       { key: 'brightness', label: 'devices.brightnessDimmer' },
       { key: 'color', label: 'devices.colorHexEGFf8800' },
     ],
-    options: [{ key: 'brightnessMax', label: 'devices.maximumBrightnessValue', kind: 'number', hint: 'devices.eG100Or254', placeholder: '100' }],
+    options: [
+      { key: 'brightnessMax', label: 'devices.maximumBrightnessValue', kind: 'number', hint: 'devices.eG100Or254', placeholder: '100' },
+    ],
   },
   switch: {
     label: 'devices.plugSwitch',
@@ -167,7 +169,10 @@ export const DEVICE_TYPES: Record<DeviceType, DeviceTypeInfo> = {
         key: 'powerUnit',
         label: 'devices.powerUnit',
         kind: 'select',
-        choices: [{ value: 'W', label: 'devices.wattsW' }, { value: 'kW', label: 'devices.kilowattsKw' }],
+        choices: [
+          { value: 'W', label: 'devices.wattsW' },
+          { value: 'kW', label: 'devices.kilowattsKw' },
+        ],
         hint: 'devices.howTheDatapointsReportElectrical',
       },
     ],

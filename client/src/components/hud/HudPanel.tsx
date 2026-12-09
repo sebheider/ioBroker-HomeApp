@@ -10,9 +10,21 @@ import { HudScale, ScaleUp } from './scale';
  * warning or alarm catches the eye from across the room.
  */
 export function HudPanel({
-  title, color, right, children, className = '', bodyClassName = '', onClick, edge = false, alert = null,
+  title,
+  color,
+  right,
+  children,
+  className = '',
+  bodyClassName = '',
+  onClick,
+  edge = false,
+  alert = null,
 }: {
-  title?: ReactNode; color: string; right?: ReactNode; children: ReactNode; className?: string;
+  title?: ReactNode;
+  color: string;
+  right?: ReactNode;
+  children: ReactNode;
+  className?: string;
   edge?: boolean;
   /** Extra classes of the content area (e.g. flex layouts that fill the panel). */
   bodyClassName?: string;
@@ -22,7 +34,11 @@ export function HudPanel({
   const scale = useContext(HudScale);
   const body = <div className={`relative ${bodyClassName}`}>{children}</div>;
   return (
-    <section className={`hud ${onClick ? 'hud-click' : ''} ${alert ? `hud-alert hud-alert-${alert}` : ''} ${className}`} style={toneStyle(color)} onClick={onClick}>
+    <section
+      className={`hud ${onClick ? 'hud-click' : ''} ${alert ? `hud-alert hud-alert-${alert}` : ''} ${className}`}
+      style={toneStyle(color)}
+      onClick={onClick}
+    >
       {alert && <span className="hud-alert-wash" aria-hidden />}
       {edge && <span className="hud-edge" aria-hidden />}
       {title && (

@@ -15,11 +15,16 @@ function rainSummary(nc: WeatherData['nowcast'], web: WeatherData, nowSec: numbe
   const tz = web.timezone;
   const wet = (i: number) => (nc[i]?.precip ?? 0) >= WET_MM;
   const first = nc.findIndex((_, i) => wet(i));
-  if (!nc.length) return web.daily[0]?.pop != null ? t('weather.rainProbabilityTodayValue', { value: web.daily[0].pop }) : t('weather.noShortTermForecastAvailable');
+  if (!nc.length)
+    return web.daily[0]?.pop != null
+      ? t('weather.rainProbabilityTodayValue', { value: web.daily[0].pop })
+      : t('weather.noShortTermForecastAvailable');
   if (first === -1) return t('weather.noRainExpectedInThe', { hours: Math.round((nc.length * 15) / 60) });
   if (first === 0) {
     const dry = nc.findIndex((_, i) => i > 0 && !wet(i));
-    return dry === -1 ? t('weather.rainIsExpectedToContinue', { time: fmtTime(nc[nc.length - 1].t + 900, tz) }) : t('weather.rainIsExpectedToStop', { time: fmtTime(nc[dry].t, tz) });
+    return dry === -1
+      ? t('weather.rainIsExpectedToContinue', { time: fmtTime(nc[nc.length - 1].t + 900, tz) })
+      : t('weather.rainIsExpectedToStop', { time: fmtTime(nc[dry].t, tz) });
   }
   return t('weather.rainFromTimeInDuration', { time: fmtTime(nc[first].t, tz), duration: fmtDuration(nc[first].t - nowSec) });
 }
@@ -30,7 +35,11 @@ export function RainCard({ web, radar, lat, lon }: { web: WeatherData; radar: bo
     <div className="glass tone-cool p-4 sm:p-5 h-full">
       <CardTitle icon={<Umbrella size={15} />}>{t('common.rain')}</CardTitle>
       <RainContent web={web} />
-      {radar && lat != null && lon != null && <div className="mt-4"><RadarMap lat={lat} lon={lon} tz={web.timezone} /></div>}
+      {radar && lat != null && lon != null && (
+        <div className="mt-4">
+          <RadarMap lat={lat} lon={lon} tz={web.timezone} />
+        </div>
+      )}
     </div>
   );
 }

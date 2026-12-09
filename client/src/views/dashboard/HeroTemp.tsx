@@ -28,9 +28,16 @@ const CRYSTALS = {
 /** Six-armed ice crystal. */
 function IceCrystal({ x, y, size, delay }: (typeof CRYSTALS.spread)[number]) {
   return (
-    <svg className="temp-crystal" viewBox="-10 -10 20 20" style={{ left: `${x}%`, top: `${y}%`, width: `${size}em`, height: `${size}em`, animationDelay: `${delay}s` }} aria-hidden>
+    <svg
+      className="temp-crystal"
+      viewBox="-10 -10 20 20"
+      style={{ left: `${x}%`, top: `${y}%`, width: `${size}em`, height: `${size}em`, animationDelay: `${delay}s` }}
+      aria-hidden
+    >
       <g stroke="#e0f2fe" strokeWidth="1.4" strokeLinecap="round" fill="none">
-        {[0, 60, 120].map((a) => <path key={a} transform={`rotate(${a})`} d="M0-9V9M0-5.5l-2.6-2.6M0-5.5l2.6-2.6M0 5.5l-2.6 2.6M0 5.5l2.6 2.6" />)}
+        {[0, 60, 120].map((a) => (
+          <path key={a} transform={`rotate(${a})`} d="M0-9V9M0-5.5l-2.6-2.6M0-5.5l2.6-2.6M0 5.5l-2.6 2.6M0 5.5l2.6 2.6" />
+        ))}
       </g>
     </svg>
   );
@@ -40,7 +47,9 @@ function IceCrystal({ x, y, size, delay }: (typeof CRYSTALS.spread)[number]) {
 function HeatHaze() {
   return (
     <svg className="temp-haze" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden>
-      {[16, 44, 72, 96].map((x, i) => <path key={x} d={`M${x} 60q-5-7.5 0-15t0-15t0-15t0-15`} style={{ animationDelay: `${-i * 0.65}s` }} />)}
+      {[16, 44, 72, 96].map((x, i) => (
+        <path key={x} d={`M${x} 60q-5-7.5 0-15t0-15t0-15t0-15`} style={{ animationDelay: `${-i * 0.65}s` }} />
+      ))}
     </svg>
   );
 }
@@ -68,7 +77,10 @@ export function HeroTemp({ temp, unitClass, tight = false }: { temp: number | nu
           </filter>
         </svg>
       )}
-      <span className="hero-temp-value" style={shimmer ? { filter: `url(#${fid}) drop-shadow(0 0 14px color-mix(in srgb, var(--temp) 65%, transparent))` } : undefined}>
+      <span
+        className="hero-temp-value"
+        style={shimmer ? { filter: `url(#${fid}) drop-shadow(0 0 14px color-mix(in srgb, var(--temp) 65%, transparent))` } : undefined}
+      >
         {temp == null ? '–' : <AnimatedNumber value={temp} digits={1} />}
       </span>
       <span className={`temp-unit ${unitClass} font-semibold ml-1 align-top`}>°C</span>

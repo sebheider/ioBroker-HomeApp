@@ -39,7 +39,7 @@ export function MotionPopup() {
   const suppress = useStore((s) => s.suppressCameraPopups);
   const [pauseDialog, setPauseDialog] = useState(false);
   const kind: MotionKind = popup?.kind ?? 'motion';
-  const seconds = override ? 8 : kind === 'people' ? app?.peoplePopupSeconds ?? 60 : app?.motionPopupSeconds ?? 30;
+  const seconds = override ? 8 : kind === 'people' ? (app?.peoplePopupSeconds ?? 60) : (app?.motionPopupSeconds ?? 30);
   const refresh = app?.popupSnapshotRefreshSeconds ?? 1;
   const live = app?.popupLiveVideo !== false;
   const position: PopupPosition = override?.position ?? app?.popupPosition ?? 'center';
@@ -76,30 +76,56 @@ export function MotionPopup() {
             size={size}
             dismiss={dismiss}
             openCam={openCam}
-            onSuppress={() => { dismiss(); setPauseDialog(true); }}
+            onSuppress={() => {
+              dismiss();
+              setPauseDialog(true);
+            }}
           />
         )}
       </AnimatePresence>
       <Modal open={pauseDialog} onClose={() => setPauseDialog(false)} title={t('cameras.suppressCameraPopups')}>
         <p className="text-sm text-muted mb-4">
-          {t('cameras.howLongShouldPopupsFrom')}
-          {' '}{t('cameras.newEventsWillThenAppear')}
+          {t('cameras.howLongShouldPopupsFrom')} {t('cameras.newEventsWillThenAppear')}
         </p>
         <div className="grid grid-cols-2 gap-2">
           {CAMERA_POPUP_PAUSE_MINUTES.map((minutes) => (
-            <button type="button" key={minutes} className="btn" onClick={() => { suppress(minutes); setPauseDialog(false); }}>
-              {minutes < 60 ? t('common.countMinutes', { count: minutes }) : minutes === 60 ? t('common.n1Hour') : t('common.countHours', { count: minutes / 60 })}
+            <button
+              type="button"
+              key={minutes}
+              className="btn"
+              onClick={() => {
+                suppress(minutes);
+                setPauseDialog(false);
+              }}
+            >
+              {minutes < 60
+                ? t('common.countMinutes', { count: minutes })
+                : minutes === 60
+                  ? t('common.n1Hour')
+                  : t('common.countHours', { count: minutes / 60 })}
             </button>
           ))}
         </div>
-        <button type="button" className="btn mt-4" onClick={() => setPauseDialog(false)}>{t('common.cancel')}</button>
+        <button type="button" className="btn mt-4" onClick={() => setPauseDialog(false)}>
+          {t('common.cancel')}
+        </button>
       </Modal>
     </>
   );
 }
 
 /** Props belong to this event's element, so store resets cannot change its exit. */
-function MotionPopupLayer({ popup, seconds, refresh, live, position, size, dismiss, openCam, onSuppress }: {
+function MotionPopupLayer({
+  popup,
+  seconds,
+  refresh,
+  live,
+  position,
+  size,
+  dismiss,
+  openCam,
+  onSuppress,
+}: {
   popup: MotionEvent;
   seconds: number;
   refresh: number;
@@ -118,9 +144,11 @@ function MotionPopupLayer({ popup, seconds, refresh, live, position, size, dismi
   const duration = reducedMotion ? 0.12 : 0.24;
   return (
     <motion.div
-      className={centered
-        ? 'fixed inset-0 z-40 grid place-items-center p-2 sm:p-6 bg-black/55 backdrop-blur-[2px] safe-t safe-b'
-        : 'fixed inset-0 z-40 pointer-events-none'}
+      className={
+        centered
+          ? 'fixed inset-0 z-40 grid place-items-center p-2 sm:p-6 bg-black/55 backdrop-blur-[2px] safe-t safe-b'
+          : 'fixed inset-0 z-40 pointer-events-none'
+      }
       inert={!present}
       style={{ pointerEvents: present ? undefined : 'none' }}
       initial={{ opacity: 0 }}
@@ -146,22 +174,54 @@ function MotionPopupLayer({ popup, seconds, refresh, live, position, size, dismi
         role="alert"
       >
         <div className={`flex items-center gap-2 ${centered ? 'p-4' : 'p-3'}`}>
-          <div className={`icon-bubble on anim-ring ${centered ? '!w-11 !h-11' : '!w-9 !h-9'}`}><KindIcon kind={kind} size={centered ? 22 : 18} /></div>
-          <div className="min-w-0 flex-1">
-            <div className={`font-semibold leading-tight truncate ${centered ? 'text-lg' : ''}`}>{MOTION_LABEL[kind]}: {popup.name}</div>
-            <div className="text-xs text-muted">{popup.source} · {new Date(popup.ts).toLocaleTimeString(intlLocale())}</div>
+          <div className={`icon-bubble on anim-ring ${centered ? '!w-11 !h-11' : '!w-9 !h-9'}`}>
+            <KindIcon kind={kind} size={centered ? 22 : 18} />
           </div>
-          <button type="button" className="btn btn-icon" onClick={dismiss} aria-label={t('common.close')}><X size={centered ? 18 : 16} /></button>
+          <div className="min-w-0 flex-1">
+            <div className={`font-semibold leading-tight truncate ${centered ? 'text-lg' : ''}`}>
+              {MOTION_LABEL[kind]}: {popup.name}
+            </div>
+            <div className="text-xs text-muted">
+              {popup.source} · {new Date(popup.ts).toLocaleTimeString(intlLocale())}
+            </div>
+          </div>
+          <button type="button" className="btn btn-icon" onClick={dismiss} aria-label={t('common.close')}>
+            <X size={centered ? 18 : 16} />
+          </button>
         </div>
-        <button type="button" className="block w-full aspect-video" onClick={() => { openCam(popup.cameraId); dismiss(); }} aria-label={t('cameras.enlargeCamera')}>
-          {live
-            ? <LiveImage id={popup.cameraId} seconds={refresh} quality={size === 'medium' ? 'balanced' : 'high'} className="w-full h-full" />
-            : <SnapshotImage id={popup.cameraId} seconds={refresh} quality={size === 'medium' ? 'balanced' : 'high'} className="w-full h-full" />}
+        <button
+          type="button"
+          className="block w-full aspect-video"
+          onClick={() => {
+            openCam(popup.cameraId);
+            dismiss();
+          }}
+          aria-label={t('cameras.enlargeCamera')}
+        >
+          {live ? (
+            <LiveImage id={popup.cameraId} seconds={refresh} quality={size === 'medium' ? 'balanced' : 'high'} className="w-full h-full" />
+          ) : (
+            <SnapshotImage
+              id={popup.cameraId}
+              seconds={refresh}
+              quality={size === 'medium' ? 'balanced' : 'high'}
+              className="w-full h-full"
+            />
+          )}
         </button>
         <div className="px-3 py-2">
-          <button type="button" className="btn !py-1.5 !text-xs w-full" onClick={onSuppress}><BellOff size={14} /> {t('cameras.suppressCameraPopups')}</button>
+          <button type="button" className="btn !py-1.5 !text-xs w-full" onClick={onSuppress}>
+            <BellOff size={14} /> {t('cameras.suppressCameraPopups')}
+          </button>
         </div>
-        <motion.div key={seconds} className="h-1 origin-left" style={{ background: color }} initial={{ scaleX: 1 }} animate={{ scaleX: 0 }} transition={{ duration: seconds, ease: 'linear' }} />
+        <motion.div
+          key={seconds}
+          className="h-1 origin-left"
+          style={{ background: color }}
+          initial={{ scaleX: 1 }}
+          animate={{ scaleX: 0 }}
+          transition={{ duration: seconds, ease: 'linear' }}
+        />
       </motion.div>
     </motion.div>
   );

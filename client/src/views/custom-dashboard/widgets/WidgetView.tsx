@@ -35,9 +35,12 @@ export function WidgetView({ w, o, energy }: { w: Widget; o: Overview; energy: E
   const printer = useStore((s) => Boolean(s.printer?.enabled));
   const modules = useStore((s) => s.config?.modules);
   const scale = useContext(HudScale);
-  if ((w.type === 'weather' || w.type === 'weatherPart') && modules?.weather === false) return <WidgetNote type={w.type} text={t('customDashboard.theWeatherModuleIsDisabled')} />;
-  if (w.type === 'printer' && modules?.printer === false) return <WidgetNote type="printer" text={t('customDashboard.thePrinterModuleIsDisabled')} />;
-  if (w.type === 'spotify' && modules?.spotify === false) return <WidgetNote type="spotify" text={t('customDashboard.theSpotifyModuleIsDisabled')} />;
+  if ((w.type === 'weather' || w.type === 'weatherPart') && modules?.weather === false)
+    return <WidgetNote type={w.type} text={t('customDashboard.theWeatherModuleIsDisabled')} />;
+  if (w.type === 'printer' && modules?.printer === false)
+    return <WidgetNote type="printer" text={t('customDashboard.thePrinterModuleIsDisabled')} />;
+  if (w.type === 'spotify' && modules?.spotify === false)
+    return <WidgetNote type="spotify" text={t('customDashboard.theSpotifyModuleIsDisabled')} />;
   switch (w.type) {
     case 'clock':
       return <ClockWidget o={o} energy={energy} chips={w.options.chips !== false} />;
@@ -54,7 +57,11 @@ export function WidgetView({ w, o, energy }: { w: Widget; o: Overview; energy: E
     case 'gauge':
       return <GaugeWidget o={o} energy={energy} w={w} />;
     case 'energy':
-      return energy.enabled ? <EnergyPanel energy={energy} compact={!w.options.chart} /> : <WidgetNote type="energy" text={t('customDashboard.noEnergySystemConfigured')} />;
+      return energy.enabled ? (
+        <EnergyPanel energy={energy} compact={!w.options.chart} />
+      ) : (
+        <WidgetNote type="energy" text={t('customDashboard.noEnergySystemConfigured')} />
+      );
     case 'energyPart':
       return <EnergyPartWidget energy={energy} w={w} />;
     case 'security':
@@ -69,7 +76,13 @@ export function WidgetView({ w, o, energy }: { w: Widget; o: Overview; energy: E
       const r = o.rooms.find((x) => x.room.id === str(w.options.room)) ?? (w.options.room ? undefined : o.rooms[0]);
       if (!r) return <WidgetNote type="room" text={t('customDashboard.roomNotFound')} />;
       // the room card is not a HUD panel: the whole card grows
-      return scale ? <ScaleUp stretch><RoomPod r={r} /></ScaleUp> : <RoomPod r={r} />;
+      return scale ? (
+        <ScaleUp stretch>
+          <RoomPod r={r} />
+        </ScaleUp>
+      ) : (
+        <RoomPod r={r} />
+      );
     }
     case 'scenes':
       return scenes ? <ScenePanel /> : <WidgetNote type="scenes" text={t('customDashboard.noScenesConfiguredYet')} />;
@@ -80,7 +93,11 @@ export function WidgetView({ w, o, energy }: { w: Widget; o: Overview; energy: E
     case 'text':
       return <TextWidget w={w} />;
     case 'printer':
-      return printer ? <PrinterPanel webcam={w.options.webcam !== false} /> : <WidgetNote type="printer" text={t('customDashboard.no3dPrinterConfiguredSettings')} />;
+      return printer ? (
+        <PrinterPanel webcam={w.options.webcam !== false} />
+      ) : (
+        <WidgetNote type="printer" text={t('customDashboard.no3dPrinterConfiguredSettings')} />
+      );
     case 'spotify':
       return <SpotifyWidget />;
     case 'waste':

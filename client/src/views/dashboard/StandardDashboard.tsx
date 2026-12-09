@@ -20,7 +20,15 @@ import { ScenePanel } from './ScenePanel';
 import { t } from '../../lib/i18n';
 
 /** Section heading with an optional "more" link and extra controls on the right. */
-function SectionTitle({ children, action, extra }: { children: ReactNode; action?: { label: string; onClick: () => void }; extra?: ReactNode }) {
+function SectionTitle({
+  children,
+  action,
+  extra,
+}: {
+  children: ReactNode;
+  action?: { label: string; onClick: () => void };
+  extra?: ReactNode;
+}) {
   return (
     <div className="flex items-center justify-between gap-3 mb-3">
       <h2 className="section-title">{children}</h2>
@@ -112,7 +120,11 @@ export function StandardDashboard() {
 
       {o.devices.length === 0 && (
         <Rise>
-          <Empty icon={<LayoutGrid size={28} />} title={t('dashboard.noDevicesConfiguredYet')} text={t('dashboard.openSettingsAndRunAutomatic')}>
+          <Empty
+            icon={<LayoutGrid size={28} />}
+            title={t('dashboard.noDevicesConfiguredYet')}
+            text={t('dashboard.openSettingsAndRunAutomatic')}
+          >
             <OpenSettingsButton />
           </Empty>
         </Rise>

@@ -3,7 +3,14 @@ import assert from 'node:assert/strict';
 import { co2Limits, co2Status, kioskValue } from '../src/lib/kiosk.ts';
 
 test('CO2 traffic light uses the ventilation defaults (1000 / 1400 ppm)', () => {
-  for (const [value, level] of [[400, 'green'], [999, 'green'], [1000, 'yellow'], [1399, 'yellow'], [1400, 'red'], [40000, 'red']]) {
+  for (const [value, level] of [
+    [400, 'green'],
+    [999, 'green'],
+    [1000, 'yellow'],
+    [1399, 'yellow'],
+    [1400, 'red'],
+    [40000, 'red'],
+  ]) {
     assert.equal(co2Status(value).level, level, `${value} ppm`);
   }
   assert.equal(co2Status(800).color, '#34d399');
@@ -14,7 +21,12 @@ test('CO2 traffic light uses the ventilation defaults (1000 / 1400 ppm)', () => 
 test('CO2 traffic light follows the configured ventilation thresholds', () => {
   const limits = co2Limits({ co2Max: 800, co2Warn: 1200 });
   assert.deepEqual(limits, { yellow: 800, red: 1200 });
-  for (const [value, level] of [[799, 'green'], [800, 'yellow'], [1199, 'yellow'], [1200, 'red']]) {
+  for (const [value, level] of [
+    [799, 'green'],
+    [800, 'yellow'],
+    [1199, 'yellow'],
+    [1200, 'red'],
+  ]) {
     assert.equal(co2Status(value, limits).level, level, `${value} ppm`);
   }
   // the server warns only once airing is recommended: red never starts below yellow

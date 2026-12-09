@@ -32,8 +32,14 @@ function SetupActions({ error, reload, compact = false }: { error: string | null
   const small = compact ? ' !py-1.5 !text-xs' : '';
   return (
     <>
-      {error && <button type="button" className={`btn${small}`} onClick={reload}><RefreshCw size={size} /> {t('common.tryAgain')}</button>}
-      <button type="button" className={`btn primary${small}`} onClick={() => setView('settings')}><MapPin size={size} /> {t('weather.setLocation')}</button>
+      {error && (
+        <button type="button" className={`btn${small}`} onClick={reload}>
+          <RefreshCw size={size} /> {t('common.tryAgain')}
+        </button>
+      )}
+      <button type="button" className={`btn primary${small}`} onClick={() => setView('settings')}>
+        <MapPin size={size} /> {t('weather.setLocation')}
+      </button>
     </>
   );
 }
@@ -69,7 +75,9 @@ export function WeatherSection() {
   return (
     <div className="mb-6 flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="xl:col-span-2 min-w-0"><Hero web={web} local={local} nowSec={nowSec} name={cfg.name} /></div>
+        <div className="xl:col-span-2 min-w-0">
+          <Hero web={web} local={local} nowSec={nowSec} name={cfg.name} />
+        </div>
         {web && (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-1 min-w-0">
             <SunCard web={web} nowSec={nowSec} />
@@ -79,8 +87,12 @@ export function WeatherSection() {
       </div>
       {web && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-          <div className="min-w-0"><ForecastCard web={web} /></div>
-          <div className="xl:col-span-2 min-w-0"><RainCard web={web} radar={cfg.radar} lat={cfg.latitude} lon={cfg.longitude ?? null} /></div>
+          <div className="min-w-0">
+            <ForecastCard web={web} />
+          </div>
+          <div className="xl:col-span-2 min-w-0">
+            <RainCard web={web} radar={cfg.radar} lat={cfg.latitude} lon={cfg.longitude ?? null} />
+          </div>
         </div>
       )}
       {/* only the local station is available: hint that the location is missing */}
@@ -118,7 +130,8 @@ export function WeatherPart({ part, label }: { part: string; label: string }) {
   if (!cfg?.enabled) return note(t('weather.weatherIsDisabledSettingsWeather'));
   if (part === 'now') {
     const temp = pick(local.temperature, web?.current.temp);
-    if (!web && !Object.keys(local).length) return note(loading ? t('weather.loadingWeather') : error ?? t('weather.noLocationOrWeatherStation'));
+    if (!web && !Object.keys(local).length)
+      return note(loading ? t('weather.loadingWeather') : (error ?? t('weather.noLocationOrWeatherStation')));
     return (
       <HudPanel title={label} color={tone}>
         <HeroMetrics web={web} local={local} temp={temp} />
@@ -132,7 +145,7 @@ export function WeatherPart({ part, label }: { part: string; label: string }) {
       </HudPanel>
     );
   }
-  if (!web) return note(loading ? t('weather.loadingWeather') : error ?? t('weather.aLocationIsNeededForThis'));
+  if (!web) return note(loading ? t('weather.loadingWeather') : (error ?? t('weather.aLocationIsNeededForThis')));
   if (part === 'radar') {
     if (cfg.latitude == null || cfg.longitude == null) return note(t('weather.aLocationIsNeededForThe'));
     return (
@@ -142,12 +155,17 @@ export function WeatherPart({ part, label }: { part: string; label: string }) {
     );
   }
   const content =
-    part === 'hourly' ? <HourlyStrip web={web} nowSec={nowSec} />
-    : part === 'sun' ? <SunContent web={web} nowSec={nowSec} />
-    : part === 'uv' ? <UvContent web={web} nowSec={nowSec} />
-    : part === 'forecast' ? <ForecastContent web={web} />
-    : part === 'rain' ? <RainContent web={web} />
-    : null;
+    part === 'hourly' ? (
+      <HourlyStrip web={web} nowSec={nowSec} />
+    ) : part === 'sun' ? (
+      <SunContent web={web} nowSec={nowSec} />
+    ) : part === 'uv' ? (
+      <UvContent web={web} nowSec={nowSec} />
+    ) : part === 'forecast' ? (
+      <ForecastContent web={web} />
+    ) : part === 'rain' ? (
+      <RainContent web={web} />
+    ) : null;
   if (!content) return note(t('common.unknownDisplayPleaseChooseIt'));
   return (
     <HudPanel title={label} color={tone}>

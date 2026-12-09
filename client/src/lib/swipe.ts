@@ -73,8 +73,10 @@ export function attachSwipe(root: HTMLElement, options: () => SwipeOptions) {
   const onStart = (e: TouchEvent) => {
     cancel();
     suppressClickUntil = 0;
-    start = e.touches.length === 1 && !ignoreTarget(e.target, root)
-      ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), horizontal: false } : null;
+    start =
+      e.touches.length === 1 && !ignoreTarget(e.target, root)
+        ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), horizontal: false }
+        : null;
   };
   const onMove = (e: TouchEvent) => {
     if (!start) return;
@@ -137,7 +139,12 @@ export function attachSwipe(root: HTMLElement, options: () => SwipeOptions) {
  * drag callbacks. The callbacks may be new functions on every render: they are kept in a ref, so the
  * listeners are not re-attached.
  */
-export function useSwipe(ref: RefObject<HTMLElement | null>, onSwipe: SwipeOptions['onSwipe'], enabled = true, feedback: Omit<SwipeOptions, 'onSwipe'> = {}) {
+export function useSwipe(
+  ref: RefObject<HTMLElement | null>,
+  onSwipe: SwipeOptions['onSwipe'],
+  enabled = true,
+  feedback: Omit<SwipeOptions, 'onSwipe'> = {},
+) {
   const options = useRef<SwipeOptions>({ onSwipe, ...feedback });
   // refs must not be written during render; a layout effect runs before the browser can deliver new touches
   useLayoutEffect(() => {

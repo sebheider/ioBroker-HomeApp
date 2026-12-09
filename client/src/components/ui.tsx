@@ -100,7 +100,21 @@ export function Slider({ value, min = 0, max = 100, step = 1, onCommit, label, t
 }
 
 /** Animated dialog; closes on Escape and on a click on the backdrop. */
-export function Modal({ open, onClose, title, children, wide, zoom = false }: { open: boolean; onClose: () => void; title?: string; children: ReactNode; wide?: boolean; zoom?: boolean }) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  wide,
+  zoom = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: string;
+  children: ReactNode;
+  wide?: boolean;
+  zoom?: boolean;
+}) {
   // latest onClose in a ref: callers usually pass inline arrows, which would otherwise re-register
   // the window listener on every render
   const closeRef = useRef(onClose);
@@ -124,7 +138,19 @@ export function Modal({ open, onClose, title, children, wide, zoom = false }: { 
 }
 
 /** Presence retains this element's last visible children until its exit finishes. */
-function ModalLayer({ onClose, title, children, wide, zoom }: { onClose: () => void; title?: string; children: ReactNode; wide?: boolean; zoom: boolean }) {
+function ModalLayer({
+  onClose,
+  title,
+  children,
+  wide,
+  zoom,
+}: {
+  onClose: () => void;
+  title?: string;
+  children: ReactNode;
+  wide?: boolean;
+  zoom: boolean;
+}) {
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
   const present = useIsPresent();
   return (
@@ -144,7 +170,11 @@ function ModalLayer({ onClose, title, children, wide, zoom }: { onClose: () => v
         initial={{ opacity: 0, scale: reducedMotion ? 1 : zoom ? 0.75 : 0.94, y: reducedMotion || zoom ? 0 : 24 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: reducedMotion ? 1 : zoom ? 0.75 : 0.96, y: reducedMotion || zoom ? 0 : 12 }}
-        transition={zoom || reducedMotion ? { duration: reducedMotion ? 0.12 : 0.24, ease: 'easeOut' } : { type: 'spring', stiffness: 380, damping: 30 }}
+        transition={
+          zoom || reducedMotion
+            ? { duration: reducedMotion ? 0.12 : 0.24, ease: 'easeOut' }
+            : { type: 'spring', stiffness: 380, damping: 30 }
+        }
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
@@ -189,20 +219,36 @@ export function Empty({ icon, title, text, children }: { icon: ReactNode; title:
 /** Primary button that opens the settings page (used by the empty states of the pages). */
 export function OpenSettingsButton() {
   const setView = useStore((s) => s.setView);
-  return <button type="button" className="btn primary" onClick={() => setView('settings')}><Settings size={15} /> {t('ui.openSettings')}</button>;
+  return (
+    <button type="button" className="btn primary" onClick={() => setView('settings')}>
+      <Settings size={15} /> {t('ui.openSettings')}
+    </button>
+  );
 }
 
 /** Placeholder while a page or a part of it is loading. */
 export function Loading({ className = 'h-40' }: { className?: string }) {
   return (
     <div className={`${className} grid place-items-center text-muted`} role="status">
-      <span className="inline-flex items-center gap-2 text-sm"><LoaderCircle size={18} className="anim-spin-fast anim-loader" aria-hidden /> {t('common.loading')}</span>
+      <span className="inline-flex items-center gap-2 text-sm">
+        <LoaderCircle size={18} className="anim-spin-fast anim-loader" aria-hidden /> {t('common.loading')}
+      </span>
     </div>
   );
 }
 
 /** Content card with the standard padding, a small heading and optional content on the right (legend, actions). */
-export function Panel({ title, right, className = '', children }: { title?: ReactNode; right?: ReactNode; className?: string; children: ReactNode }) {
+export function Panel({
+  title,
+  right,
+  className = '',
+  children,
+}: {
+  title?: ReactNode;
+  right?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <section className={`glass p-4 sm:p-5 ${className}`}>
       {(title || right) && (
@@ -218,9 +264,20 @@ export function Panel({ title, right, className = '', children }: { title?: Reac
 
 /** Key-figure tile: coloured icon, label, big value with unit and an optional sub line. */
 export function StatTile({
-  icon, label, value, unit, sub, tone, valueClassName = 'text-xl sm:text-2xl',
+  icon,
+  label,
+  value,
+  unit,
+  sub,
+  tone,
+  valueClassName = 'text-xl sm:text-2xl',
 }: {
-  icon: ReactNode; label: string; value: ReactNode; unit?: string; sub?: ReactNode; tone: string;
+  icon: ReactNode;
+  label: string;
+  value: ReactNode;
+  unit?: string;
+  sub?: ReactNode;
+  tone: string;
   /** Font size classes of the value. */
   valueClassName?: string;
 }) {
@@ -246,14 +303,25 @@ export function StatTile({
 export function Ticker({ value }: { value: ReactNode }) {
   const still = useStaticVisuals();
   if (still || (typeof value !== 'string' && typeof value !== 'number')) return <>{value}</>;
-  return <span key={value} className="tick">{value}</span>;
+  return (
+    <span key={value} className="tick">
+      {value}
+    </span>
+  );
 }
 
 /** Thin bar that visualises a level from 0 to 100 % in the tone colour of the surrounding card. */
 export function LevelBar({ value, label }: { value: number; label?: string }) {
   const pct = clamp(value, 0, 100);
   return (
-    <div className="level-bar" role="meter" aria-label={label ? t(label) : undefined} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+    <div
+      className="level-bar"
+      role="meter"
+      aria-label={label ? t(label) : undefined}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+    >
       <i style={{ width: `${pct}%` }} />
     </div>
   );
@@ -289,9 +357,25 @@ export function Rise({ children, className }: { children: ReactNode; className?:
 
 /** Circular setpoint dial with +/- buttons. The arc spans 270° starting at the lower left. */
 export function Dial({
-  value, min, max, step, onChange, unit = '°', tone, sub, size = 150,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+  unit = '°',
+  tone,
+  sub,
+  size = 150,
 }: {
-  value: number; min: number; max: number; step: number; onChange: (v: number) => void; unit?: string; tone?: string; sub?: ReactNode; size?: number;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (v: number) => void;
+  unit?: string;
+  tone?: string;
+  sub?: ReactNode;
+  size?: number;
 }) {
   const r = 52;
   const start = 135;
@@ -337,8 +421,28 @@ export function Dial({
           </div>
         </div>
         <div className="absolute inset-x-0 bottom-0 flex justify-between px-2">
-          <button type="button" className="btn btn-icon !rounded-full text-xl" onClick={(e) => { e.stopPropagation(); bump(-1); }} aria-label={t('common.less')}>−</button>
-          <button type="button" className="btn btn-icon !rounded-full text-xl" onClick={(e) => { e.stopPropagation(); bump(1); }} aria-label={t('common.more')}>+</button>
+          <button
+            type="button"
+            className="btn btn-icon !rounded-full text-xl"
+            onClick={(e) => {
+              e.stopPropagation();
+              bump(-1);
+            }}
+            aria-label={t('common.less')}
+          >
+            −
+          </button>
+          <button
+            type="button"
+            className="btn btn-icon !rounded-full text-xl"
+            onClick={(e) => {
+              e.stopPropagation();
+              bump(1);
+            }}
+            aria-label={t('common.more')}
+          >
+            +
+          </button>
         </div>
       </div>
     </div>

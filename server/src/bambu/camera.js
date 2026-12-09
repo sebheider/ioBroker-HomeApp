@@ -138,15 +138,35 @@ export function jpegProducer({ host, accessCode, port = JPEG_PORT, connect = tls
 
 /** ffmpeg arguments that turn the RTSPS stream at `url` into MJPEG on stdout. */
 const ffmpegArgs = (url, fps) => [
-  '-hide_banner', '-loglevel', 'error', '-nostdin',
-  '-rtsp_transport', 'tcp', '-timeout', String(RTSP_TIMEOUT_US),
-  '-i', url,
-  '-an', '-vf', `fps=${fps},scale='min(1280,iw)':-2`, '-q:v', String(RTSP_JPEG_QUALITY),
-  '-f', 'mpjpeg', '-boundary_tag', FFMPEG_BOUNDARY, 'pipe:1',
+  '-hide_banner',
+  '-loglevel',
+  'error',
+  '-nostdin',
+  '-rtsp_transport',
+  'tcp',
+  '-timeout',
+  String(RTSP_TIMEOUT_US),
+  '-i',
+  url,
+  '-an',
+  '-vf',
+  `fps=${fps},scale='min(1280,iw)':-2`,
+  '-q:v',
+  String(RTSP_JPEG_QUALITY),
+  '-f',
+  'mpjpeg',
+  '-boundary_tag',
+  FFMPEG_BOUNDARY,
+  'pipe:1',
 ];
 
 /** Last line of ffmpeg's error output with the credentials of RTSP addresses removed. */
-const ffmpegError = (stderr, code) => stderr.trim().split('\n').pop()?.replace(/rtsps?:\/\/[^@\s]*@/gi, 'rtsps://') || `ffmpeg exited (${code})`;
+const ffmpegError = (stderr, code) =>
+  stderr
+    .trim()
+    .split('\n')
+    .pop()
+    ?.replace(/rtsps?:\/\/[^@\s]*@/gi, 'rtsps://') || `ffmpeg exited (${code})`;
 
 /**
  * Producer that converts the RTSPS stream (X1 / H2 / P2 series) with ffmpeg to JPEG pictures.
@@ -173,7 +193,10 @@ export function rtspProducer({ url, fps = RTSP_FPS, spawn = spawnProcess }) {
     proc.on('close', (code) => {
       const message = ffmpegError(stderr, code);
       const refused = /401|unauthori/i.test(message);
-      onEnd(error ?? (refused ? new LocalizedError('printer.cameraAccessCodeRejected') : new LocalizedError('printer.cameraError', { message })));
+      onEnd(
+        error ??
+          (refused ? new LocalizedError('printer.cameraAccessCodeRejected') : new LocalizedError('printer.cameraError', { message })),
+      );
     });
     return { close: () => proc.kill('SIGKILL') };
   };

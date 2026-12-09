@@ -56,8 +56,16 @@
       },
       "options": {},
       "optionsFromObjects": {
-        "dhwMin": { "state": "domesticHotWaterTank.temperatureControl.operationModes.heating.setpoints.domesticHotWaterTemperature", "attribute": "min", "default": 30 },
-        "dhwMax": { "state": "domesticHotWaterTank.temperatureControl.operationModes.heating.setpoints.domesticHotWaterTemperature", "attribute": "max", "default": 65 }
+        "dhwMin": {
+          "state": "domesticHotWaterTank.temperatureControl.operationModes.heating.setpoints.domesticHotWaterTemperature",
+          "attribute": "min",
+          "default": 30
+        },
+        "dhwMax": {
+          "state": "domesticHotWaterTank.temperatureControl.operationModes.heating.setpoints.domesticHotWaterTemperature",
+          "attribute": "max",
+          "default": 65
+        }
       },
       "modes": {
         "state": "climateControlMainZone.operationMode",

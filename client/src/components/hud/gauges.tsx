@@ -42,9 +42,20 @@ function GaugeFrame({ children, label, style }: { children: ReactNode; label?: R
  * pulsing end marker. The arc grows from zero when the gauge appears and follows value changes.
  */
 export function ArcGauge({
-  value, min = 0, max, digits = 0, unit, colors, label, backdrop,
+  value,
+  min = 0,
+  max,
+  digits = 0,
+  unit,
+  colors,
+  label,
+  backdrop,
 }: {
-  value: number | null; min?: number; max: number; digits?: number; unit: string;
+  value: number | null;
+  min?: number;
+  max: number;
+  digits?: number;
+  unit: string;
   /** Gradient of the arc: start (low values) and end colour. */
   colors: [string, string];
   label?: ReactNode;
@@ -76,13 +87,45 @@ export function ArcGauge({
           const [x1, y1] = polar(100, 100, i % 6 ? 66 : 62, deg);
           const [x2, y2] = polar(100, 100, 70, deg);
           const lit = i / 36 <= shown && value != null;
-          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={lit ? colors[1] : 'var(--muted)'} strokeOpacity={lit ? 0.9 : 0.35} strokeWidth={i % 6 ? 1 : 1.6} style={{ transition: 'stroke .6s' }} />;
+          return (
+            <line
+              key={i}
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke={lit ? colors[1] : 'var(--muted)'}
+              strokeOpacity={lit ? 0.9 : 0.35}
+              strokeWidth={i % 6 ? 1 : 1.6}
+              style={{ transition: 'stroke .6s' }}
+            />
+          );
         })}
-        <circle cx="100" cy="100" r="82" fill="none" stroke="var(--track)" strokeWidth="10" pathLength={100} strokeDasharray="75 100" strokeLinecap="round" transform="rotate(135 100 100)" />
         <circle
-          cx="100" cy="100" r="82" fill="none" stroke={`url(#${gid})`} strokeWidth="10" pathLength={100}
-          strokeDasharray={`${75 * shown} 100`} strokeLinecap="round" transform="rotate(135 100 100)"
-          className="hud-arc" style={{ filter: `drop-shadow(0 0 6px ${colors[1]})`, opacity: value == null ? 0 : 1 }}
+          cx="100"
+          cy="100"
+          r="82"
+          fill="none"
+          stroke="var(--track)"
+          strokeWidth="10"
+          pathLength={100}
+          strokeDasharray="75 100"
+          strokeLinecap="round"
+          transform="rotate(135 100 100)"
+        />
+        <circle
+          cx="100"
+          cy="100"
+          r="82"
+          fill="none"
+          stroke={`url(#${gid})`}
+          strokeWidth="10"
+          pathLength={100}
+          strokeDasharray={`${75 * shown} 100`}
+          strokeLinecap="round"
+          transform="rotate(135 100 100)"
+          className="hud-arc"
+          style={{ filter: `drop-shadow(0 0 6px ${colors[1]})`, opacity: value == null ? 0 : 1 }}
         />
         {value != null && (
           <g className="hud-arc-marker" style={{ transform: `rotate(${135 + 270 * shown}deg)`, transformOrigin: '100px 100px' }}>
@@ -91,7 +134,11 @@ export function ArcGauge({
           </g>
         )}
       </svg>
-      {backdrop && <div className="hud-gauge-backdrop absolute inset-[23%] grid place-items-center pointer-events-none" aria-hidden>{backdrop}</div>}
+      {backdrop && (
+        <div className="hud-gauge-backdrop absolute inset-[23%] grid place-items-center pointer-events-none" aria-hidden>
+          {backdrop}
+        </div>
+      )}
       <GaugeValue value={value} digits={digits} unit={unit} />
     </GaugeFrame>
   );
@@ -108,7 +155,17 @@ const WAVE = (() => {
  * Round "liquid" gauge (battery): the fill level rises / falls smoothly, two waves move on the
  * surface, and while charging bubbles rise.
  */
-export function LiquidGauge({ percent, color, charging, label }: { percent: number | null; color: string; charging: boolean; label?: ReactNode }) {
+export function LiquidGauge({
+  percent,
+  color,
+  charging,
+  label,
+}: {
+  percent: number | null;
+  color: string;
+  charging: boolean;
+  label?: ReactNode;
+}) {
   const mounted = useMounted();
   const cid = useSvgId('liquid');
   const level = mounted && percent != null ? clamp(percent, 0, 100) : 0;
@@ -123,9 +180,27 @@ export function LiquidGauge({ percent, color, charging, label }: { percent: numb
           </clipPath>
         </defs>
         <g className="hud-spin hud-spin-40 hud-spin-rev" style={{ transformOrigin: '100px 100px' }}>
-          <circle cx="100" cy="100" r="94" fill="none" stroke="var(--tone)" strokeOpacity="0.4" strokeWidth="1.2" strokeDasharray="10 6 2 6" />
+          <circle
+            cx="100"
+            cy="100"
+            r="94"
+            fill="none"
+            stroke="var(--tone)"
+            strokeOpacity="0.4"
+            strokeWidth="1.2"
+            strokeDasharray="10 6 2 6"
+          />
         </g>
-        <circle cx="100" cy="100" r="84" fill="none" stroke="var(--tone)" strokeOpacity="0.55" strokeWidth="2" style={{ filter: `drop-shadow(0 0 6px ${color})` }} />
+        <circle
+          cx="100"
+          cy="100"
+          r="84"
+          fill="none"
+          stroke="var(--tone)"
+          strokeOpacity="0.55"
+          strokeWidth="2"
+          style={{ filter: `drop-shadow(0 0 6px ${color})` }}
+        />
         <g clipPath={`url(#${cid})`}>
           <rect x="0" y="0" width="200" height="200" fill="var(--tone)" opacity="0.07" />
           <g className="hud-liquid" style={{ transform: `translateY(${top}px)` }}>
@@ -137,7 +212,16 @@ export function LiquidGauge({ percent, color, charging, label }: { percent: numb
           </g>
           {charging &&
             [38, 62, 84, 110, 132, 156].map((x, i) => (
-              <circle key={x} cx={x} cy="182" r={2 + (i % 3)} fill="#fff" opacity="0.7" className="hud-bubble" style={{ animationDelay: `${i * 0.45}s` }} />
+              <circle
+                key={x}
+                cx={x}
+                cy="182"
+                r={2 + (i % 3)}
+                fill="#fff"
+                opacity="0.7"
+                className="hud-bubble"
+                style={{ animationDelay: `${i * 0.45}s` }}
+              />
             ))}
         </g>
       </svg>
@@ -174,7 +258,11 @@ export function SegmentRing({ on, total, color, label }: { on: number; total: nu
               strokeWidth="14"
               strokeLinecap={n > 24 ? 'butt' : 'round'}
               className={isOn ? 'hud-seg-on' : ''}
-              style={{ transition: `stroke .5s ${i * 0.06}s`, filter: isOn ? `drop-shadow(0 0 5px ${color})` : undefined, animationDelay: `${i * 0.15}s` }}
+              style={{
+                transition: `stroke .5s ${i * 0.06}s`,
+                filter: isOn ? `drop-shadow(0 0 5px ${color})` : undefined,
+                animationDelay: `${i * 0.15}s`,
+              }}
             />
           );
         })}

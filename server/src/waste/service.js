@@ -67,7 +67,14 @@ export async function previewWaste(url, { fetchImpl, now = new Date() } = {}) {
   const today = dayKey(now);
   const future = events.filter((e) => e.date >= today);
   const kinds = [...new Map(events.map((e) => wasteKind(e.summary)).map((k) => [k.key, k])).values()];
-  return { url: clean, count: events.length, upcoming: future.length, last: events.at(-1)?.date ?? null, kinds, next: groupByDay(future).slice(0, PREVIEW_DAYS) };
+  return {
+    url: clean,
+    count: events.length,
+    upcoming: future.length,
+    last: events.at(-1)?.date ?? null,
+    kinds,
+    next: groupByDay(future).slice(0, PREVIEW_DAYS),
+  };
 }
 
 /**
@@ -109,7 +116,8 @@ export class WasteService extends EventEmitter {
   loadCache() {
     try {
       const cache = this.file ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : null;
-      if (cache && Array.isArray(cache.events)) Object.assign(this, { events: cache.events, url: cache.url || '', fetchedAt: cache.fetchedAt || null });
+      if (cache && Array.isArray(cache.events))
+        Object.assign(this, { events: cache.events, url: cache.url || '', fetchedAt: cache.fetchedAt || null });
     } catch {
       /* no cache yet */
     }
@@ -217,7 +225,10 @@ export class WasteService extends EventEmitter {
    */
   upcoming(limit = UPCOMING_DAYS) {
     const today = dayKey(this.now());
-    return groupByDay(this.currentEvents().filter((e) => e.date >= today), this.cfg.hidden).slice(0, limit);
+    return groupByDay(
+      this.currentEvents().filter((e) => e.date >= today),
+      this.cfg.hidden,
+    ).slice(0, limit);
   }
 
   /**

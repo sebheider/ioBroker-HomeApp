@@ -5,7 +5,15 @@ import { LOCALES, LOCALE_CODES, isLocale, type LocalePreference } from '../../li
  * Select of a language preference.
  * @param autoLabel text of the "automatic" option (already translated; it should name what automatic means)
  */
-export function LanguageSelect({ value, onChange, autoLabel }: { value: LocalePreference; onChange: (value: LocalePreference) => void; autoLabel: string }) {
+export function LanguageSelect({
+  value,
+  onChange,
+  autoLabel,
+}: {
+  value: LocalePreference;
+  onChange: (value: LocalePreference) => void;
+  autoLabel: string;
+}) {
   return (
     <select className="field" value={value} onChange={(e) => onChange(isLocale(e.target.value) ? e.target.value : 'auto')}>
       <option value="auto">{autoLabel}</option>

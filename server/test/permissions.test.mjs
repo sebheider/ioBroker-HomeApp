@@ -38,7 +38,10 @@ test('owner uses the owner bits', () => {
 });
 
 test('without group write permission nothing is writable', () => {
-  assert.deepEqual(analyseWrite({ ...admin, state: 0x666 }, 'system.user.homeapp', ['system.group.user'], false), { writable: false, reason: 'groups' });
+  assert.deepEqual(analyseWrite({ ...admin, state: 0x666 }, 'system.user.homeapp', ['system.group.user'], false), {
+    writable: false,
+    reason: 'groups',
+  });
 });
 
 test('missing acl means no restriction', () => {
@@ -53,7 +56,14 @@ test('control ids: only writable fields of devices and scene actions', () => {
       { type: 'sensor', states: { value: 's.v' } },
       { type: 'mower', states: { state: 'm.state', battery: 'm.bat', start: 'm.start', home: 'm.dock', station: 'm.station' } },
     ],
-    scenes: [{ actions: [{ state: 'x.btn', value: true }, { state: 'a.on', value: false }] }],
+    scenes: [
+      {
+        actions: [
+          { state: 'x.btn', value: true },
+          { state: 'a.on', value: false },
+        ],
+      },
+    ],
   };
   assert.deepEqual(controlIds(cfg).sort(), ['a.bri', 'a.on', 'm.dock', 'm.start', 'm.station', 't.set', 'x.btn']);
 });
@@ -76,8 +86,15 @@ test('fix script sets the others-write bit where it is missing and logs a summar
     cb(null);
   };
   const log = (text, level = 'info') => logs.push([level, text]);
-  new Function('getObject', 'extendObject', 'log', buildFixScript(['a.locked', 'a.open', 'a.plain', 'a.missing']))(getObject, extendObject, log);
-  assert.deepEqual(extended, [['a.locked', 0x666], ['a.plain', 0x666]]);
+  new Function('getObject', 'extendObject', 'log', buildFixScript(['a.locked', 'a.open', 'a.plain', 'a.missing']))(
+    getObject,
+    extendObject,
+    log,
+  );
+  assert.deepEqual(extended, [
+    ['a.locked', 0x666],
+    ['a.plain', 0x666],
+  ]);
   assert.deepEqual(logs, [
     ['warn', 'HomeApp: datapoint not found: a.missing'],
     ['info', 'HomeApp: write access granted on 2 datapoints (1 not found)'],

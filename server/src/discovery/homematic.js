@@ -21,7 +21,16 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
   /** Humidity sensor for a channel `base` that has a HUMIDITY datapoint. */
   const addHumidity = (base, roomKey) => {
     if (!byId.has(`${base}.HUMIDITY`)) return;
-    add({ id: `hm_${slug(base)}_hum`, type: 'sensor', name: t('names.humidity'), states: { value: `${base}.HUMIDITY` }, options: { kind: 'humidity' } }, roomKey);
+    add(
+      {
+        id: `hm_${slug(base)}_hum`,
+        type: 'sensor',
+        name: t('names.humidity'),
+        states: { value: `${base}.HUMIDITY` },
+        options: { kind: 'humidity' },
+      },
+      roomKey,
+    );
   };
 
   // Radiator thermostats: SET_POINT_TEMPERATURE + ACTUAL_TEMPERATURE (+ humidity)
@@ -48,7 +57,10 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
     const sibling = byId.get(o.id.replace(/\.4\.LEVEL$/, '.3.LEVEL'));
     if (!sibling || sibling.role !== 'level.blind') continue;
     const hm = parseHmName(o.name);
-    add({ id: `hm_${slug(parentOf(o.id))}`, type: 'blind', name: hm.device || t('names.blind'), states: { position: o.id }, options: {} }, hmRoom(hm));
+    add(
+      { id: `hm_${slug(parentOf(o.id))}`, type: 'blind', name: hm.device || t('names.blind'), states: { position: o.id }, options: {} },
+      hmRoom(hm),
+    );
   }
 
   // Switchable lights: role "switch" STATE datapoints (heating actuator relays are not lights)
@@ -93,13 +105,28 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
 
   // Brightness sensors (usually outdoors) and stand-alone temperature sensors
   for (const o of matching(/^hm-rpc\.\d+\.[^.]+\.1\.AVERAGE_ILLUMINATION$/)) {
-    const sensor = { id: `hm_${slug(parentOf(o.id))}_lux`, type: 'sensor', name: t('names.brightness'), states: { value: o.id }, options: { kind: 'lux' } };
+    const sensor = {
+      id: `hm_${slug(parentOf(o.id))}_lux`,
+      type: 'sensor',
+      name: t('names.brightness'),
+      states: { value: o.id },
+      options: { kind: 'lux' },
+    };
     add(sensor, hmRoom(parseHmName(o.name), 'names.outdoor'));
   }
   for (const o of matching(/^hm-rpc\.\d+\.[^.]+\.1\.TEMPERATURE$/, (x) => x.role === 'value.temperature')) {
     const base = parentOf(o.id);
     const roomKey = rooms.named('names.otherRoom');
-    add({ id: `hm_${slug(base)}_temp`, type: 'sensor', name: t('names.temperature'), states: { value: o.id }, options: { kind: 'temperature' } }, roomKey);
+    add(
+      {
+        id: `hm_${slug(base)}_temp`,
+        type: 'sensor',
+        name: t('names.temperature'),
+        states: { value: o.id },
+        options: { kind: 'temperature' },
+      },
+      roomKey,
+    );
     addHumidity(base, roomKey);
   }
 }

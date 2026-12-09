@@ -13,7 +13,10 @@ import { t as translate } from '../../lib/i18n';
 function Metric({ label, value, unit, icon }: { label: string; value: ReactNode; unit?: string; icon?: ReactNode }) {
   return (
     <div className="rounded-2xl p-3 bg-[color-mix(in_srgb,var(--fg)_5%,transparent)] border border-line">
-      <div className="text-[0.7rem] uppercase tracking-wider text-muted flex items-center gap-1.5">{icon}{label}</div>
+      <div className="text-[0.7rem] uppercase tracking-wider text-muted flex items-center gap-1.5">
+        {icon}
+        {label}
+      </div>
       <div className="mt-1 text-xl font-bold tabular-nums">
         {value}
         {unit && <span className="text-sm font-medium text-muted ml-1">{unit}</span>}
@@ -46,27 +49,41 @@ export function HeatPumpCard({ d }: { d: Device }) {
       />
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {has('flowTemp') && <Metric label={translate('common.flow')} value={tempOf('flowTemp')} unit="°C" icon={<Waves size={12} />} />}
-        {has('returnTemp') && <Metric label={translate('devices.return')} value={tempOf('returnTemp')} unit="°C" icon={<Waves size={12} />} />}
+        {has('returnTemp') && (
+          <Metric label={translate('devices.return')} value={tempOf('returnTemp')} unit="°C" icon={<Waves size={12} />} />
+        )}
         {has('outsideTemp') && <Metric label={translate('common.outside')} value={tempOf('outsideTemp')} unit="°C" />}
-        {has('electricPower') && <Metric label={translate('devices.power')} value={powerText(heatPumpWatts(d, v.electricPower))} icon={<Zap size={12} />} />}
-        {has('heatPower') && <Metric label={translate('devices.heat')} value={powerText(heatPumpWatts(d, v.heatPower))} icon={<Flame size={12} />} />}
+        {has('electricPower') && (
+          <Metric label={translate('devices.power')} value={powerText(heatPumpWatts(d, v.electricPower))} icon={<Zap size={12} />} />
+        )}
+        {has('heatPower') && (
+          <Metric label={translate('devices.heat')} value={powerText(heatPumpWatts(d, v.heatPower))} icon={<Flame size={12} />} />
+        )}
         {has('cop') && <Metric label="COP" value={tempOf('cop')} />}
       </div>
       {has('mode') && modes.length > 0 && <ChipGroup options={modes} current={String(v.mode)} onSelect={(x) => set(d.states.mode, x)} />}
       {has('dhwTemp') && (
         <div className="rounded-2xl p-3 border border-line flex items-center gap-3 bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]">
-          <div className="icon-bubble on !w-10 !h-10"><Droplets size={18} /></div>
+          <div className="icon-bubble on !w-10 !h-10">
+            <Droplets size={18} />
+          </div>
           <div className="flex-1">
             <div className="text-xs text-muted">{translate('devices.hotWater')}</div>
             <div className="font-bold tabular-nums text-lg">
               {tempOf('dhwTemp')} °C
-              {has('dhwTarget') && <span className="text-sm text-muted font-medium"> {translate('devices.targetValueC', { value: tempOf('dhwTarget') })}</span>}
+              {has('dhwTarget') && (
+                <span className="text-sm text-muted font-medium"> {translate('devices.targetValueC', { value: tempOf('dhwTarget') })}</span>
+              )}
             </div>
           </div>
           {has('dhwTarget') && (
             <div className="flex items-center gap-1.5">
-              <button type="button" className="btn btn-icon" onClick={() => bumpDhw(-1)} aria-label={translate('common.less')}><Minus size={16} /></button>
-              <button type="button" className="btn btn-icon" onClick={() => bumpDhw(1)} aria-label={translate('common.more')}><Plus size={16} /></button>
+              <button type="button" className="btn btn-icon" onClick={() => bumpDhw(-1)} aria-label={translate('common.less')}>
+                <Minus size={16} />
+              </button>
+              <button type="button" className="btn btn-icon" onClick={() => bumpDhw(1)} aria-label={translate('common.more')}>
+                <Plus size={16} />
+              </button>
             </div>
           )}
         </div>

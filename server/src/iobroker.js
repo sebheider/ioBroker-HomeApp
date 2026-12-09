@@ -342,7 +342,9 @@ export class IoBrokerSource extends EventEmitter {
     const instances = (view?.rows ?? [])
       .map((row) => ({ id: row.id.slice(prefix.length), enabled: row.value?.common?.enabled !== false }))
       .filter(({ id }) => wanted.has(id.split('.')[0]));
-    const alive = instances.length ? ((await this.#adapter.getForeignStatesAsync(instances.map(({ id }) => `${prefix}${id}.alive`))) ?? {}) : {};
+    const alive = instances.length
+      ? ((await this.#adapter.getForeignStatesAsync(instances.map(({ id }) => `${prefix}${id}.alive`))) ?? {})
+      : {};
     const result = new Map(adapters.map((name) => [name, []]));
     for (const instance of instances) {
       result.get(instance.id.split('.')[0]).push({ ...instance, alive: alive[`${prefix}${instance.id}.alive`]?.val === true });

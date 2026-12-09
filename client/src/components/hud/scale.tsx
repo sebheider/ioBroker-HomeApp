@@ -72,7 +72,9 @@ export function ScaleUp({ children, className = '', stretch = false }: { childre
   }, [stretch]);
   return (
     <div ref={outer} className={`scale-up ${className}`}>
-      <div ref={inner} className={`scale-up-inner ${stretch ? 'is-stretch' : ''}`}>{children}</div>
+      <div ref={inner} className={`scale-up-inner ${stretch ? 'is-stretch' : ''}`}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -94,14 +96,27 @@ function clippedTexts(root: HTMLElement): number {
  * size of 16 px; the base grows with the root font, e.g. in the scaled kiosk mode) as large as the box
  * allows, keeping its proportions (like `object-fit: contain`). Used for the energy flow in kiosk mode.
  */
-export function FitBox({ baseW, baseH, children, className = '' }: { baseW: number; baseH: number; children: ReactNode; className?: string }) {
+export function FitBox({
+  baseW,
+  baseH,
+  children,
+  className = '',
+}: {
+  baseW: number;
+  baseH: number;
+  children: ReactNode;
+  className?: string;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const { w, h } = useElementSize(ref, { w: baseW, h: baseH });
   const rem = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
   const scale = Math.max(0.1, Math.min(w / (baseW * rem), h / (baseH * rem)));
   return (
     <div ref={ref} className={`relative overflow-hidden ${className}`}>
-      <div className="absolute left-1/2 top-1/2" style={{ width: `${baseW / 16}rem`, height: `${baseH / 16}rem`, transform: `translate(-50%, -50%) scale(${scale})` }}>
+      <div
+        className="absolute left-1/2 top-1/2"
+        style={{ width: `${baseW / 16}rem`, height: `${baseH / 16}rem`, transform: `translate(-50%, -50%) scale(${scale})` }}
+      >
         {children}
       </div>
     </div>

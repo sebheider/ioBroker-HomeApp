@@ -231,7 +231,10 @@ test('the custom start page is saved on its own and kept when the settings are s
   let restarted = false;
   store.on('change', () => (restarted = true));
   const saved = store.setDashboard({ widgets: [{ id: 'a', type: 'clock', x: 0, y: 0, w: 4, h: 3 }, { type: 'evil' }] });
-  assert.deepEqual(saved.widgets.map((w) => w.id), ['a']);
+  assert.deepEqual(
+    saved.widgets.map((w) => w.id),
+    ['a'],
+  );
   assert.equal(pushed, saved);
   assert.equal(restarted, false, 'saving the start page does not restart the integrations');
   assert.equal(store.publicConfig().customDashboard.widgets.length, 1);
@@ -286,7 +289,10 @@ test('Pushover: user key and token are write-only and kept when not sent', () =>
   const again = editor(store);
   again.pushover.events.motion.enabled = true;
   store.update(again);
-  assert.deepEqual([store.raw.pushover.user, store.raw.pushover.token, store.raw.pushover.events.motion.enabled], ['USERKEY', 'APPTOKEN', true]);
+  assert.deepEqual(
+    [store.raw.pushover.user, store.raw.pushover.token, store.raw.pushover.events.motion.enabled],
+    ['USERKEY', 'APPTOKEN', true],
+  );
   assert.equal('userSet' in store.raw.pushover, false);
 });
 
@@ -400,17 +406,23 @@ test('migrateConfig: userSet and the Home Assistant section are dropped; current
 });
 
 test('a config.json written by an old version is migrated and saved on load', () => {
-  fs.writeFileSync(file, JSON.stringify({
-    webhookToken: 'hook',
-    kioskToken: 'kiosk',
-    iobroker: { mode: 'demo', host: '192.168.178.10', port: 8082, user: 'homeapp', password: 'iobroker-secret' },
-    userSet: ['iobroker.mode', 'surveillance.port'],
-    homeassistant: { url: 'http://example.test:8123', token: 'example-secret', verifySsl: true },
-    surveillance: { enabled: true, host: '192.168.178.10', port: 50010, https: true },
-  }));
+  fs.writeFileSync(
+    file,
+    JSON.stringify({
+      webhookToken: 'hook',
+      kioskToken: 'kiosk',
+      iobroker: { mode: 'demo', host: '192.168.178.10', port: 8082, user: 'homeapp', password: 'iobroker-secret' },
+      userSet: ['iobroker.mode', 'surveillance.port'],
+      homeassistant: { url: 'http://example.test:8123', token: 'example-secret', verifySsl: true },
+      surveillance: { enabled: true, host: '192.168.178.10', port: 50010, https: true },
+    }),
+  );
   const store = new ConfigStore();
   assert.equal(store.isDemo, true, 'the demo mode chosen by hand is kept');
-  assert.deepEqual([store.raw.surveillance.host, store.raw.surveillance.port, store.raw.surveillance.https], ['192.168.178.10', 50010, true]);
+  assert.deepEqual(
+    [store.raw.surveillance.host, store.raw.surveillance.port, store.raw.surveillance.https],
+    ['192.168.178.10', 50010, true],
+  );
   assert.deepEqual([store.raw.webhookToken, store.raw.kioskToken], ['hook', 'kiosk']);
   const content = readSaved();
   assert.equal(content.demo, true, 'the migrated file is written right away');
@@ -444,10 +456,24 @@ test('History drops series that are no longer sampled once they are older than 4
   const historyFile = path.join(dir, 'history.json');
   const old = Date.now() - 49 * 3600 * 1000;
   const recent = Date.now() - 3600 * 1000;
-  fs.writeFileSync(historyFile, JSON.stringify({ gone: [[old, 1]], mixed: [[old, 1], [recent, 2]], broken: 'x', live: [] }));
+  fs.writeFileSync(
+    historyFile,
+    JSON.stringify({
+      gone: [[old, 1]],
+      mixed: [
+        [old, 1],
+        [recent, 2],
+      ],
+      broken: 'x',
+      live: [],
+    }),
+  );
   const history = new History();
   assert.equal(history.data.broken, undefined);
-  history.getStates = () => [['live', { val: 5 }], ['text', { val: 'on' }]];
+  history.getStates = () => [
+    ['live', { val: 5 }],
+    ['text', { val: 'on' }],
+  ];
   history.sample();
   assert.deepEqual(Object.keys(history.data).sort(), ['live', 'mixed']);
   assert.deepEqual(history.data.mixed, [[recent, 2]]);

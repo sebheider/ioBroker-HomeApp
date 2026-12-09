@@ -11,7 +11,15 @@ import { t } from '../lib/i18n';
  * Typing searches the object list of the connected ioBroker (id and name);
  * picking a hit fills in the id. Free input stays possible.
  */
-export function StatePicker({ value, onChange, placeholder = t('pickers.searchForADatapointOr') }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function StatePicker({
+  value,
+  onChange,
+  placeholder = t('pickers.searchForADatapointOr'),
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
   const [text, setText] = useState(value);
   const [hits, setHits] = useState<ObjectHit[]>([]);
   const [open, setOpen] = useState(false);
@@ -28,10 +36,13 @@ export function StatePicker({ value, onChange, placeholder = t('pickers.searchFo
     return () => document.removeEventListener('mousedown', close);
   }, []);
   // no pending search (and no state update) after the picker is gone
-  useEffect(() => () => {
-    clearTimeout(timer.current);
-    seq.current++;
-  }, []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      seq.current++;
+    },
+    [],
+  );
 
   /** Debounced search (250 ms, from 2 characters). */
   const search = (q: string) => {
@@ -63,15 +74,28 @@ export function StatePicker({ value, onChange, placeholder = t('pickers.searchFo
           onFocus={() => setOpen(true)}
         />
         {text && (
-          <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-fg" onClick={() => { setText(''); onChange(''); setHits([]); }} aria-label={t('pickers.clear')}>
+          <button
+            type="button"
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-fg"
+            onClick={() => {
+              setText('');
+              onChange('');
+              setHits([]);
+            }}
+            aria-label={t('pickers.clear')}
+          >
             <X size={14} />
           </button>
         )}
       </div>
       {open && hits.length > 0 && (
-        <div className="picker-list absolute z-30 mt-1 w-full max-h-64 overflow-auto rounded-xl border border-line shadow-2xl" style={{ background: 'var(--bg2)' }}>
+        <div
+          className="picker-list absolute z-30 mt-1 w-full max-h-64 overflow-auto rounded-xl border border-line shadow-2xl"
+          style={{ background: 'var(--bg2)' }}
+        >
           {hits.map((h) => (
-            <button type="button"
+            <button
+              type="button"
               key={h.id}
               className="w-full text-left px-3 py-2 hover:bg-[var(--card-hover)] border-b border-line last:border-0"
               onClick={() => {
@@ -81,7 +105,9 @@ export function StatePicker({ value, onChange, placeholder = t('pickers.searchFo
               }}
             >
               <div className="text-xs font-mono break-all">{h.id}</div>
-              <div className="text-[0.7rem] text-muted">{[h.name, h.type, h.unit, h.write === false ? t('pickers.readOnly') : ''].filter(Boolean).join(' · ')}</div>
+              <div className="text-[0.7rem] text-muted">
+                {[h.name, h.type, h.unit, h.write === false ? t('pickers.readOnly') : ''].filter(Boolean).join(' · ')}
+              </div>
             </button>
           ))}
         </div>

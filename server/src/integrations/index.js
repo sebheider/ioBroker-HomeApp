@@ -27,7 +27,11 @@ const CODE_INTEGRATIONS = Object.freeze([
 function devicesOf(adapter, config) {
   const prefix = `${adapter}.`;
   const fed = (states) => Object.values(states ?? {}).some((id) => typeof id === 'string' && id.startsWith(prefix));
-  return (config.devices ?? []).filter((device) => fed(device.states)).length + (fed(config.energy?.states) ? 1 : 0) + (fed(config.weather?.states) ? 1 : 0);
+  return (
+    (config.devices ?? []).filter((device) => fed(device.states)).length +
+    (fed(config.energy?.states) ? 1 : 0) +
+    (fed(config.weather?.states) ? 1 : 0)
+  );
 }
 
 /** Integration profiles plus the code-based integrations, with the status of their adapters. */
@@ -52,7 +56,14 @@ export class IntegrationRegistry {
    */
   list() {
     return [
-      ...this.profiles.map((p) => ({ id: p.id, areas: [...p.categories], vendor: p.vendor, adapter: p.adapter, discovery: 'profile', own: p.source === 'own' })),
+      ...this.profiles.map((p) => ({
+        id: p.id,
+        areas: [...p.categories],
+        vendor: p.vendor,
+        adapter: p.adapter,
+        discovery: 'profile',
+        own: p.source === 'own',
+      })),
       ...CODE_INTEGRATIONS.map((entry) => ({ ...entry, areas: [...entry.areas], discovery: 'code', own: false })),
     ];
   }
@@ -71,7 +82,11 @@ export class IntegrationRegistry {
     const instances = demo || !source?.adapterInstances ? null : await source.adapterInstances(adapters).catch(() => null);
     return {
       demo,
-      integrations: entries.map((entry) => ({ ...entry, instances: instances?.get(entry.adapter) ?? null, devices: devicesOf(entry.adapter, config) })),
+      integrations: entries.map((entry) => ({
+        ...entry,
+        instances: instances?.get(entry.adapter) ?? null,
+        devices: devicesOf(entry.adapter, config),
+      })),
       profileErrors: this.errors,
     };
   }

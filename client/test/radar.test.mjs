@@ -1,7 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setLocale } from '../src/lib/i18n.ts';
-import { addTrail, arcPath, meters, metersShort, polar, radarAgentIds, radarRange, reportFrame, ringStep, sectorPath } from '../src/lib/radar.ts';
+import {
+  addTrail,
+  arcPath,
+  meters,
+  metersShort,
+  polar,
+  radarAgentIds,
+  radarRange,
+  reportFrame,
+  ringStep,
+  sectorPath,
+} from '../src/lib/radar.ts';
 
 setLocale('de');
 
@@ -60,7 +71,13 @@ test('labels and afterglow', () => {
   let trail = [];
   trail = addTrail(trail, 1000, frame({ moving: { distance: 200, energy: 50 } }));
   trail = addTrail(trail, 1250, frame({ still: { distance: 90, energy: 60 } }));
-  assert.deepEqual(trail, [{ at: 1000, moving: 200, still: null }, { at: 1250, moving: null, still: 90 }]);
+  assert.deepEqual(trail, [
+    { at: 1000, moving: 200, still: null },
+    { at: 1250, moving: null, still: 90 },
+  ]);
   trail = addTrail(trail, 4000, frame());
-  assert.deepEqual(trail.map((p) => p.at), [4000]);
+  assert.deepEqual(
+    trail.map((p) => p.at),
+    [4000],
+  );
 });

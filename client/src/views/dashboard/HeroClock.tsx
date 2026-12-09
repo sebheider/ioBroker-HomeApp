@@ -19,9 +19,19 @@ export function HeroClock({ compact = false, large = false }: { compact?: boolea
         {pad2(d.getMinutes())}
         <span className={`${secSize} text-muted font-semibold ml-2 align-top`}>{pad2(s)}</span>
       </div>
-      <div className={`${compact && !large ? 'mt-2' : 'mt-3'} ${large ? 'h-1 max-w-[24rem]' : 'h-[3px] max-w-[18rem]'} w-full rounded-full bg-[var(--track)] overflow-hidden`}>
+      <div
+        className={`${compact && !large ? 'mt-2' : 'mt-3'} ${large ? 'h-1 max-w-[24rem]' : 'h-[3px] max-w-[18rem]'} w-full rounded-full bg-[var(--track)] overflow-hidden`}
+      >
         {/* no transition when the minute starts over, otherwise the bar would run backwards */}
-        <div className="h-full rounded-full" style={{ width: `${((s + 1) / 60) * 100}%`, background: 'var(--tone)', boxShadow: '0 0 10px var(--tone)', transition: s === 0 ? 'none' : 'width 1s linear' }} />
+        <div
+          className="h-full rounded-full"
+          style={{
+            width: `${((s + 1) / 60) * 100}%`,
+            background: 'var(--tone)',
+            boxShadow: '0 0 10px var(--tone)',
+            transition: s === 0 ? 'none' : 'width 1s linear',
+          }}
+        />
       </div>
     </div>
   );

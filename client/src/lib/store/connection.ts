@@ -18,7 +18,18 @@ import { reloadIfUpdated } from '../pwa';
 import { shouldShowCameraPopup } from '../cameraPopups';
 import { saveHiddenPrinterJob, shouldShowPrinterPopup } from '../printer';
 import type { CustomDashboard } from '../widgets';
-import type { ActiveAlert, MotionEvent, PrinterData, PrinterPopupEvent, RadarFrame, SpotifyState, StateEntry, Status, VentilationData, WasteData } from '../types';
+import type {
+  ActiveAlert,
+  MotionEvent,
+  PrinterData,
+  PrinterPopupEvent,
+  RadarFrame,
+  SpotifyState,
+  StateEntry,
+  Status,
+  VentilationData,
+  WasteData,
+} from '../types';
 import { useStore } from '../store';
 import { appPath } from '../api';
 import { getLocale, t } from '../i18n';
@@ -62,10 +73,13 @@ function scheduleReconnect() {
   useStore.setState({ wsConnected: false });
   retry++;
   clearTimeout(reconnectTimer);
-  reconnectTimer = window.setTimeout(() => {
-    reconnectTimer = 0;
-    void connect();
-  }, Math.min(RECONNECT_MAX_MS, RECONNECT_STEP_MS * retry));
+  reconnectTimer = window.setTimeout(
+    () => {
+      reconnectTimer = 0;
+      void connect();
+    },
+    Math.min(RECONNECT_MAX_MS, RECONNECT_STEP_MS * retry),
+  );
 }
 
 /** Fetches a one-time WebSocket token; the REST call carries the login of the ioBroker web adapter. */
@@ -141,7 +155,13 @@ function handleMessage(msg: ServerMessage) {
       }
       break;
     case 'printerPopup':
-      if (shouldShowPrinterPopup(msg.popup, { hiddenJob: s.printerPopupHiddenJob, cameraPopup: s.popup != null, onPrinterPage: s.view === 'printer' })) {
+      if (
+        shouldShowPrinterPopup(msg.popup, {
+          hiddenJob: s.printerPopupHiddenJob,
+          cameraPopup: s.popup != null,
+          onPrinterPage: s.view === 'printer',
+        })
+      ) {
         s.showPrinterPopup(msg.popup);
       }
       break;

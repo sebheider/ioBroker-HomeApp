@@ -13,7 +13,11 @@ import { t } from '../lib/i18n';
 /** Bin in the colour of its kind of waste. */
 export function WasteBin({ item, size = 14 }: { item: Pick<WasteItem, 'color' | 'label'>; size?: number }) {
   return (
-    <span className="inline-grid place-items-center rounded-md shrink-0" style={{ background: `${item.color}33`, color: item.color, width: size + 8, height: size + 8 }} title={item.label}>
+    <span
+      className="inline-grid place-items-center rounded-md shrink-0"
+      style={{ background: `${item.color}33`, color: item.color, width: size + 8, height: size + 8 }}
+      title={item.label}
+    >
       <Trash2 size={size} />
     </span>
   );
@@ -41,8 +45,14 @@ export function WastePanel({ count = 4 }: { count?: number }) {
         {days.map((d) => {
           const soon = daysUntil(d.date, now) <= 1;
           return (
-            <li key={d.date} className={`flex items-center gap-3 rounded-xl px-2.5 py-1.5 ${soon ? 'bg-[color-mix(in_srgb,var(--tone)_14%,transparent)]' : ''}`} style={toneStyle(soon ? '#fbbf24' : '#94a3b8')}>
-              <span className={`w-24 shrink-0 text-sm ${soon ? 'font-bold text-[var(--tone)]' : 'text-muted'}`}>{pickupDay(d.date, now)}</span>
+            <li
+              key={d.date}
+              className={`flex items-center gap-3 rounded-xl px-2.5 py-1.5 ${soon ? 'bg-[color-mix(in_srgb,var(--tone)_14%,transparent)]' : ''}`}
+              style={toneStyle(soon ? '#fbbf24' : '#94a3b8')}
+            >
+              <span className={`w-24 shrink-0 text-sm ${soon ? 'font-bold text-[var(--tone)]' : 'text-muted'}`}>
+                {pickupDay(d.date, now)}
+              </span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                 {d.items.map((i) => (
                   <span key={i.key} className="inline-flex items-center gap-1.5 text-sm min-w-0">

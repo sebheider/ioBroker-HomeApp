@@ -12,8 +12,29 @@ import { useStateEntries, useStore } from '../lib/store';
 import { EMPTY_DEVICES, useDevices } from '../lib/selectors';
 import { clamp, toNum } from '../lib/format';
 import {
-  MOWER_COMMANDS, appendTail, commandTarget, gridStep, headingDeg, isDocked, isDriving, mapBounds, mapRotation, mowerActivity, mowerStatus, parseFrame, parsePoint,
-  parseTrack, pathOf, projection, rotateBounds, rotatePoint, suggestedCommands, unwrapDeg, type MapPoint, type MowerActivity, type MowerCommand,
+  MOWER_COMMANDS,
+  appendTail,
+  commandTarget,
+  gridStep,
+  headingDeg,
+  isDocked,
+  isDriving,
+  mapBounds,
+  mapRotation,
+  mowerActivity,
+  mowerStatus,
+  parseFrame,
+  parsePoint,
+  parseTrack,
+  pathOf,
+  projection,
+  rotateBounds,
+  rotatePoint,
+  suggestedCommands,
+  unwrapDeg,
+  type MapPoint,
+  type MowerActivity,
+  type MowerCommand,
 } from '../lib/mower';
 import type { Device } from '../lib/types';
 import { toneStyle } from './Hud';
@@ -93,7 +114,19 @@ export function useMowerCommand(d: Device) {
  * commands that fit the state are highlighted. `compact`: one row of small buttons (device card);
  * `fill`: the buttons share the height of the surrounding flex column (bigger touch targets).
  */
-export function MowerCommandButtons({ d, activity, compact = false, only, fill = false }: { d: Device; activity: MowerActivity; compact?: boolean; only?: MowerCommand[]; fill?: boolean }) {
+export function MowerCommandButtons({
+  d,
+  activity,
+  compact = false,
+  only,
+  fill = false,
+}: {
+  d: Device;
+  activity: MowerActivity;
+  compact?: boolean;
+  only?: MowerCommand[];
+  fill?: boolean;
+}) {
   const { busy, send } = useMowerCommand(d);
   const suggested = suggestedCommands(activity);
   const list = MOWER_COMMANDS.filter((c) => commandTarget(d, c.key) && (!only || only.includes(c.key)));
@@ -113,7 +146,11 @@ export function MowerCommandButtons({ d, activity, compact = false, only, fill =
           send(c.key, t(c.label));
         }}
       >
-        {busy === c.key ? <LoaderCircle size={size} className="anim-spin-fast anim-loader" aria-hidden /> : <CommandIcon size={size} aria-hidden />}
+        {busy === c.key ? (
+          <LoaderCircle size={size} className="anim-spin-fast anim-loader" aria-hidden />
+        ) : (
+          <CommandIcon size={size} aria-hidden />
+        )}
         <span>{t(c.label)}</span>
       </button>
     );
@@ -183,8 +220,10 @@ export function MowerMap({ d, values, className = '' }: { d: Device; values: Rec
   const { width: W, height: H, scale: S, at } = pr;
   const step = gridStep(Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY));
   const lines: { key: string; x1: number; y1: number; x2: number; y2: number }[] = [];
-  for (let gx = Math.ceil(bounds.minX / step) * step; gx <= bounds.maxX; gx += step) lines.push({ key: `x${gx}`, x1: (gx - bounds.minX) * S, y1: 0, x2: (gx - bounds.minX) * S, y2: H });
-  for (let gy = Math.ceil(bounds.minY / step) * step; gy <= bounds.maxY; gy += step) lines.push({ key: `y${gy}`, x1: 0, y1: (bounds.maxY - gy) * S, x2: W, y2: (bounds.maxY - gy) * S });
+  for (let gx = Math.ceil(bounds.minX / step) * step; gx <= bounds.maxX; gx += step)
+    lines.push({ key: `x${gx}`, x1: (gx - bounds.minX) * S, y1: 0, x2: (gx - bounds.minX) * S, y2: H });
+  for (let gy = Math.ceil(bounds.minY / step) * step; gy <= bounds.maxY; gy += step)
+    lines.push({ key: `y${gy}`, x1: 0, y1: (bounds.maxY - gy) * S, x2: W, y2: (bounds.maxY - gy) * S });
 
   // the band and the line run on to the mower while it drives
   const lead = [...tailT, ...(driving && mower ? [mower] : [])];
@@ -199,8 +238,22 @@ export function MowerMap({ d, values, className = '' }: { d: Device; values: Rec
   const bar = step * S;
   const stationNode = stationT && (
     <g transform={`translate(${at(stationT)[0].toFixed(1)} ${at(stationT)[1].toFixed(1)})`} aria-label={t('mower.chargingStation')}>
-      <rect x={-st / 2} y={-st / 2} width={st} height={st} rx={st * 0.26} fill={MAP_COLORS.station} fillOpacity="0.18" stroke={MAP_COLORS.station} strokeWidth="2" vectorEffect="non-scaling-stroke" />
-      <path d={`M${st * 0.06} ${-st * 0.34}L${-st * 0.2} ${st * 0.05}H${0}L${-st * 0.06} ${st * 0.34}L${st * 0.2} ${-st * 0.05}H${0}Z`} fill={MAP_COLORS.station} />
+      <rect
+        x={-st / 2}
+        y={-st / 2}
+        width={st}
+        height={st}
+        rx={st * 0.26}
+        fill={MAP_COLORS.station}
+        fillOpacity="0.18"
+        stroke={MAP_COLORS.station}
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
+      />
+      <path
+        d={`M${st * 0.06} ${-st * 0.34}L${-st * 0.2} ${st * 0.05}H${0}L${-st * 0.06} ${st * 0.34}L${st * 0.2} ${-st * 0.05}H${0}Z`}
+        fill={MAP_COLORS.station}
+      />
     </g>
   );
   // a docked mower sits on its station: the station is drawn on top, so the charging symbol stays visible
@@ -215,18 +268,56 @@ export function MowerMap({ d, values, className = '' }: { d: Device; values: Rec
       aria-label={t('mower.mapOfNameStatus', { name: d.name, status: status.label })}
     >
       <g stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke">
-        {lines.map((l) => <line key={l.key} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} vectorEffect="non-scaling-stroke" />)}
+        {lines.map((l) => (
+          <line key={l.key} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} vectorEffect="non-scaling-stroke" />
+        ))}
       </g>
       {fullPath && (
         <>
-          <path d={fullPath} fill="none" stroke={MAP_COLORS.swath} strokeOpacity="0.3" strokeWidth={Math.max(cut * S, 4)} strokeLinecap="round" strokeLinejoin="round" />
-          <path d={fullPath} fill="none" stroke="var(--mower-line)" strokeOpacity="0.55" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <path
+            d={fullPath}
+            fill="none"
+            stroke={MAP_COLORS.swath}
+            strokeOpacity="0.3"
+            strokeWidth={Math.max(cut * S, 4)}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d={fullPath}
+            fill="none"
+            stroke="var(--mower-line)"
+            strokeOpacity="0.55"
+            strokeWidth="1.25"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
         </>
       )}
       {recent.length > 1 && (
-        <path d={pathOf(recent, at)} fill="none" stroke="var(--mower-recent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="mower-recent" />
+        <path
+          d={pathOf(recent, at)}
+          fill="none"
+          stroke="var(--mower-recent)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+          className="mower-recent"
+        />
       )}
-      {start && <circle cx={at(start)[0]} cy={at(start)[1]} r={Math.max(0.12 * S, 7)} fill={MAP_COLORS.start} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />}
+      {start && (
+        <circle
+          cx={at(start)[0]}
+          cy={at(start)[1]}
+          r={Math.max(0.12 * S, 7)}
+          fill={MAP_COLORS.start}
+          stroke="#fff"
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
       {!docked && stationNode}
       {mower && (
         <g
@@ -234,15 +325,34 @@ export function MowerMap({ d, values, className = '' }: { d: Device; values: Rec
           style={{ transform: `translate(${mx.toFixed(1)}px, ${my.toFixed(1)}px) rotate(${(degRef.current ?? 0).toFixed(1)}deg)` }}
         >
           {driving && <circle r={L * 0.8} fill={status.color} fillOpacity="0.35" className="mower-ping" />}
-          <rect x={-L / 2} y={-w / 2} width={L} height={w} rx={w * 0.34} fill={status.color} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <rect
+            x={-L / 2}
+            y={-w / 2}
+            width={L}
+            height={w}
+            rx={w * 0.34}
+            fill={status.color}
+            stroke="#fff"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
           <path d={`M${L * 0.08} ${-w * 0.26}L${L * 0.36} 0L${L * 0.08} ${w * 0.26}Z`} fill="#fff" />
         </g>
       )}
       {docked && stationNode}
       {/* scale bar in the lower left corner */}
       <g transform={`translate(${20} ${(H - 22).toFixed(1)})`} className="mower-scale">
-        <path d={`M0 -8V0H${bar.toFixed(1)}V-8`} fill="none" stroke="var(--fg)" strokeOpacity="0.7" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        <text x={bar / 2} y={-12} textAnchor="middle" fontSize="22" fill="var(--fg)" fillOpacity="0.75">{step} m</text>
+        <path
+          d={`M0 -8V0H${bar.toFixed(1)}V-8`}
+          fill="none"
+          stroke="var(--fg)"
+          strokeOpacity="0.7"
+          strokeWidth="2"
+          vectorEffect="non-scaling-stroke"
+        />
+        <text x={bar / 2} y={-12} textAnchor="middle" fontSize="22" fill="var(--fg)" fillOpacity="0.75">
+          {step} m
+        </text>
       </g>
     </svg>
   );

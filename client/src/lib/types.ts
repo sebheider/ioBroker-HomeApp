@@ -5,9 +5,43 @@
  */
 export type { DeviceType, Device, ChoiceOption, ModeOption, Room, SceneAction, Scene } from './types/devices';
 export { MOTION_LABEL } from './types/cameras';
-export type { CameraConfig, CameraInfo, SurveillanceConfig, PopupPosition, PopupSize, MotionKind, TimeWindow, PopupRule, MotionEvent } from './types/cameras';
-export type { PrinterType, OctoPrintConfig, BambuCamera, BambuConfig, BambuTray, BambuExternalTray, BambuDetails, PrinterCommand, PrinterStateKey, PrinterTemp, PrinterData, PrinterPopupReason, PrinterPopupEvent, PrinterTempHistory } from './types/printer';
-export type { SpotifyConfig, SpotifyRepeat, SpotifyTrack, SpotifyCollection, SpotifyDevice, SpotifySearchResult, SpotifyState, SpotifyCommand } from './types/spotify';
+export type {
+  CameraConfig,
+  CameraInfo,
+  SurveillanceConfig,
+  PopupPosition,
+  PopupSize,
+  MotionKind,
+  TimeWindow,
+  PopupRule,
+  MotionEvent,
+} from './types/cameras';
+export type {
+  PrinterType,
+  OctoPrintConfig,
+  BambuCamera,
+  BambuConfig,
+  BambuTray,
+  BambuExternalTray,
+  BambuDetails,
+  PrinterCommand,
+  PrinterStateKey,
+  PrinterTemp,
+  PrinterData,
+  PrinterPopupReason,
+  PrinterPopupEvent,
+  PrinterTempHistory,
+} from './types/printer';
+export type {
+  SpotifyConfig,
+  SpotifyRepeat,
+  SpotifyTrack,
+  SpotifyCollection,
+  SpotifyDevice,
+  SpotifySearchResult,
+  SpotifyState,
+  SpotifyCommand,
+} from './types/spotify';
 export type { Severity, AlertOp, AlertRule, ActiveAlert, PushEvent, PushPriority, PushoverConfig, PushoverStatus } from './types/alerts';
 export type { KioskConfig, KioskAgent, RadarTarget, RadarFrame } from './types/kiosk';
 export type { WasteConfig, WasteItem, WasteDay, WasteData } from './types/waste';

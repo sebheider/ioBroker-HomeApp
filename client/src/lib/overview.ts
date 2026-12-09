@@ -68,7 +68,13 @@ function summarizeRooms(devices: Device[], rooms: Room[], states: Record<string,
     const sensorOn = (kinds: string[]) => sensors.filter((d) => kinds.includes(d.options.kind) && isOn(states[d.states.value]?.val));
     return {
       room,
-      temp: first(thermos, 'current') ?? first(list.filter((d) => d.type === 'climate'), 'current') ?? sensorVal('temperature'),
+      temp:
+        first(thermos, 'current') ??
+        first(
+          list.filter((d) => d.type === 'climate'),
+          'current',
+        ) ??
+        sensorVal('temperature'),
       target: first(thermos, 'target'),
       humidity: sensorVal('humidity'),
       co2: sensorVal('co2'),
@@ -92,14 +98,19 @@ export function useOverview() {
     const roomName = (d: Device) => roomNames.get(d.room) ?? '';
     const sensors = ofType(devices, 'sensor');
     const lights = ofType(devices, 'light');
-    const temps = [...ofType(devices, 'thermostat'), ...ofType(devices, 'climate')].map((d) => valueOf(states, d.states.current)).filter((v): v is number => v != null);
+    const temps = [...ofType(devices, 'thermostat'), ...ofType(devices, 'climate')]
+      .map((d) => valueOf(states, d.states.current))
+      .filter((v): v is number => v != null);
     const hums = sensors
       .filter((d) => d.options.kind === 'humidity' && !OUTSIDE.test(`${d.name} ${roomName(d)}`))
       .map((d) => valueOf(states, d.states.value))
       .filter((v): v is number => v != null);
     const outsideSensor =
-      sensors.find((d) => d.options.kind === 'temperature' && OUTSIDE.test(`${d.name} ${roomName(d)}`)) ?? sensors.find((d) => d.options.kind === 'temperature');
-    const contacts = sensors.filter((d) => ['door', 'window'].includes(d.options.kind)).map((d) => ({ d, open: isOn(states[d.states.value]?.val) }));
+      sensors.find((d) => d.options.kind === 'temperature' && OUTSIDE.test(`${d.name} ${roomName(d)}`)) ??
+      sensors.find((d) => d.options.kind === 'temperature');
+    const contacts = sensors
+      .filter((d) => ['door', 'window'].includes(d.options.kind))
+      .map((d) => ({ d, open: isOn(states[d.states.value]?.val) }));
     const roomSummaries = summarizeRooms(devices, rooms, states);
     return {
       devices,

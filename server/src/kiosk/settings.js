@@ -30,7 +30,9 @@ export function sanitizeWindows(list, fallback = []) {
     .filter((w) => w && typeof w === 'object')
     .slice(0, MAX_WINDOWS)
     .map((w) => ({
-      days: [...new Set((Array.isArray(w.days) ? w.days : ALL_DAYS).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort((a, b) => a - b),
+      days: [...new Set((Array.isArray(w.days) ? w.days : ALL_DAYS).map(Number))]
+        .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+        .sort((a, b) => a - b),
       from: hhmm(toMinutes(w.from) ?? 0),
       to: hhmm(toMinutes(w.to) ?? 0),
     }));

@@ -12,7 +12,15 @@ test('dragging can move entries in both directions and to either end', () => {
 
 test('keyboard boundaries, empty lists and invalid positions are no-ops', () => {
   for (const items of [[], ['a'], ['a', 'b']]) {
-    for (const [from, to] of [[0, -1], [0, items.length], [-1, 0], [items.length, 0], [0, 0], [0.5, 0], [0, NaN]]) {
+    for (const [from, to] of [
+      [0, -1],
+      [0, items.length],
+      [-1, 0],
+      [items.length, 0],
+      [0, 0],
+      [0.5, 0],
+      [0, NaN],
+    ]) {
       assert.equal(moveItem(items, from, to), items);
     }
   }

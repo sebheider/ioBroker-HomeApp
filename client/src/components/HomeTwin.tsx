@@ -37,7 +37,8 @@ function roomSub(s: RoomSummary) {
   else if (s.heating) parts.push(translate('common.heating'));
   if (s.presence) parts.push(translate('common.person'));
   const on = s.lights.filter(Boolean).length;
-  if (on && parts.length < 2) parts.push(on > 1 ? translate('common.countLightsOn', { count: on }) : translate('common.countLightOn', { count: on }));
+  if (on && parts.length < 2)
+    parts.push(on > 1 ? translate('common.countLightsOn', { count: on }) : translate('common.countLightOn', { count: on }));
   const text = parts.join(' · ');
   return text.length > 28 ? `${text.slice(0, 27)}…` : text;
 }
@@ -97,7 +98,13 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
   const geo = useMemo(() => {
     const g = layout(rooms, rail ? 4.6 : 5.6);
     const corners: V3[] = [];
-    for (const [x, y] of [[-0.4, -0.4], [W + 0.4, -0.4], [W + 0.4, D + 0.4], [-0.4, D + 0.4]]) corners.push([x, y, -0.35], [x, y, g.roofBase]);
+    for (const [x, y] of [
+      [-0.4, -0.4],
+      [W + 0.4, -0.4],
+      [W + 0.4, D + 0.4],
+      [-0.4, D + 0.4],
+    ])
+      corners.push([x, y, -0.35], [x, y, g.roofBase]);
     corners.push([-0.4, D / 2, g.ridge], [W + 0.4, D / 2, g.ridge]);
     if (heatpump) corners.push([14.6, 8, g.ground]);
     if (battery) corners.push([1, 11.4, g.ground]);
@@ -122,7 +129,15 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
     const particles = Array.from({ length: 32 }, () => {
       const y = beamTop + rnd() * (ey - beamTop - 20);
       const spreadX = erx * (0.85 + ((ey - y) / (ey - beamTop)) * 0.6);
-      return { x: cx + (rnd() * 2 - 1) * spreadX, y, r: 0.5 + rnd() * 1.3, o: 0.25 + rnd() * 0.55, d: 7 + rnd() * 9, delay: -rnd() * 16, pink: rnd() < 0.22 };
+      return {
+        x: cx + (rnd() * 2 - 1) * spreadX,
+        y,
+        r: 0.5 + rnd() * 1.3,
+        o: 0.25 + rnd() * 0.55,
+        d: 7 + rnd() * 9,
+        delay: -rnd() * 16,
+        pink: rnd() < 0.22,
+      };
     });
     return { ...g, minX, maxX, minY, cx, ey, erx, vb, cardW, beamTop, particles };
   }, [key]);
@@ -142,14 +157,66 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
     const color = alert ?? (s.open.length ? NX.amber : tempColor(s.temp));
     const on = s.lights.filter(Boolean).length;
     const value = s.temp != null ? `${num(s.temp, 1)}°` : s.lights.length ? `${on}/${s.lights.length}` : `${s.deviceCount}`;
-    const fallback = s.temp != null ? '' : s.lights.length ? translate('common.lightsOn') : s.deviceCount === 1 ? translate('common.device') : translate('common.devices');
-    const prio = (alert || s.open.length ? 100 : 0) + (s.heating ? 45 : 0) + (s.presence ? 40 : 0) + (on ? 30 : 0) + (s.temp != null ? 20 : 0) + t.z * 0.1;
-    callouts.push({ key: t.id, anchor: P([(t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, t.z + RH]), name: s.room.name, value, sub: roomSub(s) || fallback, color, prio, onClick: () => onRoom(t.id) });
+    const fallback =
+      s.temp != null
+        ? ''
+        : s.lights.length
+          ? translate('common.lightsOn')
+          : s.deviceCount === 1
+            ? translate('common.device')
+            : translate('common.devices');
+    const prio =
+      (alert || s.open.length ? 100 : 0) +
+      (s.heating ? 45 : 0) +
+      (s.presence ? 40 : 0) +
+      (on ? 30 : 0) +
+      (s.temp != null ? 20 : 0) +
+      t.z * 0.1;
+    callouts.push({
+      key: t.id,
+      anchor: P([(t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, t.z + RH]),
+      name: s.room.name,
+      value,
+      sub: roomSub(s) || fallback,
+      color,
+      prio,
+      onClick: () => onRoom(t.id),
+    });
   }
   const zMid = (geo.roofBase + geo.ridge) / 2;
-  if (solar) callouts.push({ key: 'solar', anchor: P([W / 2, D * 0.75 + 0.1, zMid]), name: solar.name, value: solar.value, sub: solar.sub ?? '', color: solar.color, prio: 90, onClick: solar.onClick });
-  if (heatpump) callouts.push({ key: 'hp', anchor: P([13.75, 6.8, geo.ground + 1.6]), name: heatpump.name, value: heatpump.value, sub: heatpump.sub ?? '', color: heatpump.color, prio: 70, onClick: heatpump.onClick });
-  if (battery) callouts.push({ key: 'bat', anchor: P([1.9, 10.65, geo.ground + 2.2]), name: battery.name, value: battery.value, sub: battery.sub ?? '', color: battery.color, prio: 75, onClick: battery.onClick });
+  if (solar)
+    callouts.push({
+      key: 'solar',
+      anchor: P([W / 2, D * 0.75 + 0.1, zMid]),
+      name: solar.name,
+      value: solar.value,
+      sub: solar.sub ?? '',
+      color: solar.color,
+      prio: 90,
+      onClick: solar.onClick,
+    });
+  if (heatpump)
+    callouts.push({
+      key: 'hp',
+      anchor: P([13.75, 6.8, geo.ground + 1.6]),
+      name: heatpump.name,
+      value: heatpump.value,
+      sub: heatpump.sub ?? '',
+      color: heatpump.color,
+      prio: 70,
+      onClick: heatpump.onClick,
+    });
+  if (battery)
+    callouts.push({
+      key: 'bat',
+      anchor: P([1.9, 10.65, geo.ground + 2.2]),
+      name: battery.name,
+      value: battery.value,
+      sub: battery.sub ?? '',
+      color: battery.color,
+      prio: 75,
+      onClick: battery.onClick,
+    });
   // rail: the cards move closer together (down to one line each) so that all of them fit
   const top = vb.y + (rail ? 28 : 34);
   const bottom = vb.y + vb.h - (rail ? 28 : 40);
@@ -184,25 +251,31 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
     const pulses = { ...flow.pulses };
     for (const { c } of placed) {
       const before = flow.seen[c.key];
-      if (effects === 'low' || before == null || before === c.value || NO_VALUE.has(before.trim()) || NO_VALUE.has(c.value.trim())) continue;
+      if (effects === 'low' || before == null || before === c.value || NO_VALUE.has(before.trim()) || NO_VALUE.has(c.value.trim()))
+        continue;
       // a pulse on its way keeps going and delivers the newest value
       if (pulses[c.key] && !pulses[c.key].arrived) continue;
       pulses[c.key] = { id: ++pulseSeq, old: before, at: Date.now(), arrived: false };
     }
     setFlow({ sig, seen: seenNow, pulses });
   }
-  const pending = Object.entries(flow.pulses).map(([k, p]) => `${k}:${p.id}:${p.arrived}`).join('|');
+  const pending = Object.entries(flow.pulses)
+    .map(([k, p]) => `${k}:${p.id}:${p.arrived}`)
+    .join('|');
   useEffect(() => {
     const timers = Object.entries(flow.pulses).map(([k, p]) =>
-      window.setTimeout(() => {
-        setFlow((f) => {
-          if (f.pulses[k]?.id !== p.id) return f;
-          const pulses = { ...f.pulses };
-          if (p.arrived) delete pulses[k];
-          else pulses[k] = { ...p, arrived: true };
-          return { ...f, pulses };
-        });
-      }, Math.max(0, (p.arrived ? STREAM_END : STREAM_ARRIVE) - (Date.now() - p.at))),
+      window.setTimeout(
+        () => {
+          setFlow((f) => {
+            if (f.pulses[k]?.id !== p.id) return f;
+            const pulses = { ...f.pulses };
+            if (p.arrived) delete pulses[k];
+            else pulses[k] = { ...p, arrived: true };
+            return { ...f, pulses };
+          });
+        },
+        Math.max(0, (p.arrived ? STREAM_END : STREAM_ARRIVE) - (Date.now() - p.at)),
+      ),
     );
     return () => timers.forEach((t) => clearTimeout(t));
     // the timers only change with the pulses (see `pending`)
@@ -215,47 +288,163 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
 
   return (
     <div ref={ref} className="absolute inset-0">
-      <svg className="w-full h-full overflow-visible" viewBox={`${vb.x.toFixed(0)} ${vb.y.toFixed(0)} ${vb.w.toFixed(0)} ${vb.h.toFixed(0)}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={translate('homeTwin.digitalTwinOfTheHouse')}>
+      <svg
+        className="w-full h-full overflow-visible"
+        viewBox={`${vb.x.toFixed(0)} ${vb.y.toFixed(0)} ${vb.w.toFixed(0)} ${vb.h.toFixed(0)}`}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={translate('homeTwin.digitalTwinOfTheHouse')}
+      >
         <defs>
-          <filter id="nxGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-          <filter id="nxGlow2" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
-          <linearGradient id="nxBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor={NX.cyan} stopOpacity=".2" /><stop offset=".6" stopColor={NX.cyan} stopOpacity=".05" /><stop offset="1" stopColor={NX.cyan} stopOpacity="0" /></linearGradient>
-          <radialGradient id="nxEmit"><stop offset="0" stopColor="#bff8ff" stopOpacity=".95" /><stop offset=".35" stopColor={NX.cyan} stopOpacity=".55" /><stop offset="1" stopColor={NX.cyan} stopOpacity="0" /></radialGradient>
-          <radialGradient id="nxWarm"><stop offset="0" stopColor="#ffd36b" stopOpacity=".55" /><stop offset="1" stopColor={NX.amber} stopOpacity="0" /></radialGradient>
-          <radialGradient id="nxHeat"><stop offset="0" stopColor={NX.orange} stopOpacity=".45" /><stop offset="1" stopColor={NX.orange} stopOpacity="0" /></radialGradient>
-          <radialGradient id="nxGridFade" cx={cx} cy={ey} r={erx * 2.1} gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#fff" stopOpacity=".9" /><stop offset=".55" stopColor="#fff" stopOpacity=".25" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></radialGradient>
-          <mask id="nxGridMask"><rect x={vb.x} y={vb.y} width={vb.w} height={vb.h} fill="url(#nxGridFade)" /></mask>
+          <filter id="nxGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="2.2" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="nxGlow2" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="3" result="b" />
+            <feMerge>
+              <feMergeNode in="b" />
+              <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <linearGradient id="nxBeam" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor={NX.cyan} stopOpacity=".2" />
+            <stop offset=".6" stopColor={NX.cyan} stopOpacity=".05" />
+            <stop offset="1" stopColor={NX.cyan} stopOpacity="0" />
+          </linearGradient>
+          <radialGradient id="nxEmit">
+            <stop offset="0" stopColor="#bff8ff" stopOpacity=".95" />
+            <stop offset=".35" stopColor={NX.cyan} stopOpacity=".55" />
+            <stop offset="1" stopColor={NX.cyan} stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="nxWarm">
+            <stop offset="0" stopColor="#ffd36b" stopOpacity=".55" />
+            <stop offset="1" stopColor={NX.amber} stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="nxHeat">
+            <stop offset="0" stopColor={NX.orange} stopOpacity=".45" />
+            <stop offset="1" stopColor={NX.orange} stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="nxGridFade" cx={cx} cy={ey} r={erx * 2.1} gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#fff" stopOpacity=".9" />
+            <stop offset=".55" stopColor="#fff" stopOpacity=".25" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </radialGradient>
+          <mask id="nxGridMask">
+            <rect x={vb.x} y={vb.y} width={vb.w} height={vb.h} fill="url(#nxGridFade)" />
+          </mask>
         </defs>
 
         <g mask="url(#nxGridMask)" stroke={NX.cyan} strokeOpacity={0.22} strokeWidth={1}>
-          {grid.map(([a, b], i) => <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />)}
+          {grid.map(([a, b], i) => (
+            <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
+          ))}
         </g>
 
         {/* projector: light cone, rays, rings */}
-        <polygon points={`${cx - erx * 0.85},${ey} ${cx + erx * 0.85},${ey} ${cx + erx * 1.5},${geo.beamTop} ${cx - erx * 1.5},${geo.beamTop}`} fill="url(#nxBeam)" />
+        <polygon
+          points={`${cx - erx * 0.85},${ey} ${cx + erx * 0.85},${ey} ${cx + erx * 1.5},${geo.beamTop} ${cx - erx * 1.5},${geo.beamTop}`}
+          fill="url(#nxBeam)"
+        />
         {Array.from({ length: 9 }, (_, k) => {
           const x = cx - erx * 0.8 + (k * erx * 1.6) / 8;
           return <line key={k} x1={x} y1={ey} x2={cx + (x - cx) * 1.75} y2={geo.beamTop + 20} stroke={NX.cyan} strokeOpacity={0.05} />;
         })}
         <ellipse cx={cx} cy={ey} rx={erx * 1.22} ry={ery * 1.22} fill="none" stroke={NX.cyan} strokeOpacity={0.18} />
-        <ellipse className="nx-ring" cx={cx} cy={ey} rx={erx} ry={ery} fill="none" stroke={NX.cyan} strokeOpacity={0.55} strokeWidth={3} strokeDasharray="1 7" />
-        <ellipse cx={cx} cy={ey} rx={erx * 0.8} ry={ery * 0.8} fill={NX.cyan} fillOpacity={0.05} stroke={NX.cyan} strokeOpacity={0.8} strokeWidth={1.5} filter="url(#nxGlow)" />
+        <ellipse
+          className="nx-ring"
+          cx={cx}
+          cy={ey}
+          rx={erx}
+          ry={ery}
+          fill="none"
+          stroke={NX.cyan}
+          strokeOpacity={0.55}
+          strokeWidth={3}
+          strokeDasharray="1 7"
+        />
+        <ellipse
+          cx={cx}
+          cy={ey}
+          rx={erx * 0.8}
+          ry={ery * 0.8}
+          fill={NX.cyan}
+          fillOpacity={0.05}
+          stroke={NX.cyan}
+          strokeOpacity={0.8}
+          strokeWidth={1.5}
+          filter="url(#nxGlow)"
+        />
         <ellipse cx={cx} cy={ey} rx={erx * 0.58} ry={ery * 0.58} fill="url(#nxEmit)" opacity={0.75} />
-        <ellipse className="nx-orbit" cx={cx} cy={ey} rx={erx} ry={ery} fill="none" stroke={NX.magenta} strokeWidth={2.5} pathLength={100} strokeDasharray="16 84" filter="url(#nxGlow)" />
-        <ellipse className="nx-orbit nx-orbit-rev" cx={cx} cy={ey} rx={erx * 1.22} ry={ery * 1.22} fill="none" stroke={NX.cyan} strokeWidth={2} pathLength={100} strokeDasharray="10 90" filter="url(#nxGlow)" />
+        <ellipse
+          className="nx-orbit"
+          cx={cx}
+          cy={ey}
+          rx={erx}
+          ry={ery}
+          fill="none"
+          stroke={NX.magenta}
+          strokeWidth={2.5}
+          pathLength={100}
+          strokeDasharray="16 84"
+          filter="url(#nxGlow)"
+        />
+        <ellipse
+          className="nx-orbit nx-orbit-rev"
+          cx={cx}
+          cy={ey}
+          rx={erx * 1.22}
+          ry={ery * 1.22}
+          fill="none"
+          stroke={NX.cyan}
+          strokeWidth={2}
+          pathLength={100}
+          strokeDasharray="10 90"
+          filter="url(#nxGlow)"
+        />
 
         {/* orbit around the lowest storey */}
-        <ellipse className="nx-orbit" cx={cx} cy={P([W / 2, D / 2, 0.6])[1]} rx={erx * 1.12} ry={erx * 0.27} fill="none" stroke="#a78bfa" strokeOpacity={0.85} strokeWidth={2} pathLength={100} strokeDasharray="22 78" />
+        <ellipse
+          className="nx-orbit"
+          cx={cx}
+          cy={P([W / 2, D / 2, 0.6])[1]}
+          rx={erx * 1.12}
+          ry={erx * 0.27}
+          fill="none"
+          stroke="#a78bfa"
+          strokeOpacity={0.85}
+          strokeWidth={2}
+          pathLength={100}
+          strokeDasharray="22 78"
+        />
 
-        {particles && geo.particles.map((p, i) => (
-          <circle key={i} className="nx-particle" cx={p.x} cy={p.y} r={p.r} fill={p.pink ? '#ff9bf0' : '#bff8ff'} style={{ ['--o' as string]: p.o, animationDuration: `${p.d}s`, animationDelay: `${p.delay}s` }} />
-        ))}
+        {particles &&
+          geo.particles.map((p, i) => (
+            <circle
+              key={i}
+              className="nx-particle"
+              cx={p.x}
+              cy={p.y}
+              r={p.r}
+              fill={p.pink ? '#ff9bf0' : '#bff8ff'}
+              style={{ ['--o' as string]: p.o, animationDuration: `${p.d}s`, animationDelay: `${p.delay}s` }}
+            />
+          ))}
 
         {/* storeys from the bottom up, each with its rooms (back to front) */}
         {levels.map(({ floor, z }, i) => (
           <g key={floor}>
             {i > 0 &&
-              [[0, 0], [W, 0], [W, D], [0, D]].map(([x, y]) => {
+              [
+                [0, 0],
+                [W, 0],
+                [W, D],
+                [0, D],
+              ].map(([x, y]) => {
                 const [a, b] = P([x, y, levels[i - 1].z + RH]);
                 const [c2, e] = P([x, y, z - 0.35]);
                 return <line key={`${x}-${y}`} x1={a} y1={b} x2={c2} y2={e} stroke={NX.cyan} strokeOpacity={0.45} strokeDasharray="2 4" />;
@@ -263,7 +452,15 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
             <Slab z={z} floor={floor} />
             {z === geo.ground && heatpump && (
               <g className="nx-click" onClick={heatpump.onClick} role="button" aria-label={heatpump.name}>
-                <line x1={P([12.9, 6.8, z + 0.5])[0]} y1={P([12.9, 6.8, z + 0.5])[1]} x2={P([12, 6.8, z + 0.5])[0]} y2={P([12, 6.8, z + 0.5])[1]} stroke={NX.orange} strokeWidth={1.4} strokeDasharray="3 2" />
+                <line
+                  x1={P([12.9, 6.8, z + 0.5])[0]}
+                  y1={P([12.9, 6.8, z + 0.5])[1]}
+                  x2={P([12, 6.8, z + 0.5])[0]}
+                  y2={P([12, 6.8, z + 0.5])[1]}
+                  stroke={NX.orange}
+                  strokeWidth={1.4}
+                  strokeDasharray="3 2"
+                />
                 <Box x0={12.9} y0={5.6} x1={14.6} y1={8} z0={z} z1={z + 1.6} color={NX.orange} />
               </g>
             )}
@@ -276,9 +473,38 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
               })}
             {z === geo.ground && battery && (
               <g className="nx-click" onClick={battery.onClick} role="button" aria-label={battery.name}>
-                <Box x0={1} y0={9.9} x1={2.8} y1={11.4} z0={z} z1={z + (2.2 * Math.min(100, Math.max(0, battery.soc))) / 100} color={NX.green} top={0.35} />
-                <polygon points={pts([[1, 11.4, z], [2.8, 11.4, z], [2.8, 11.4, z + 2.2], [1, 11.4, z + 2.2]])} fill="none" stroke={NX.green} strokeOpacity={0.6} />
-                <polygon points={pts([[2.8, 9.9, z], [2.8, 11.4, z], [2.8, 11.4, z + 2.2], [2.8, 9.9, z + 2.2]])} fill="none" stroke={NX.green} strokeOpacity={0.6} />
+                <Box
+                  x0={1}
+                  y0={9.9}
+                  x1={2.8}
+                  y1={11.4}
+                  z0={z}
+                  z1={z + (2.2 * Math.min(100, Math.max(0, battery.soc))) / 100}
+                  color={NX.green}
+                  top={0.35}
+                />
+                <polygon
+                  points={pts([
+                    [1, 11.4, z],
+                    [2.8, 11.4, z],
+                    [2.8, 11.4, z + 2.2],
+                    [1, 11.4, z + 2.2],
+                  ])}
+                  fill="none"
+                  stroke={NX.green}
+                  strokeOpacity={0.6}
+                />
+                <polygon
+                  points={pts([
+                    [2.8, 9.9, z],
+                    [2.8, 11.4, z],
+                    [2.8, 11.4, z + 2.2],
+                    [2.8, 9.9, z + 2.2],
+                  ])}
+                  fill="none"
+                  stroke={NX.green}
+                  strokeOpacity={0.6}
+                />
                 <polygon points={pts(rect(1, 9.9, 2.8, 11.4, z + 2.2))} fill="none" stroke={NX.green} strokeOpacity={0.6} />
               </g>
             )}
@@ -286,7 +512,12 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
         ))}
         {levels.length > 0 && (
           <>
-            {[[0, 0], [W, 0], [W, D], [0, D]].map(([x, y]) => {
+            {[
+              [0, 0],
+              [W, 0],
+              [W, D],
+              [0, D],
+            ].map(([x, y]) => {
               const [a, b] = P([x, y, geo.top + RH]);
               const [c2, e] = P([x, y, geo.roofBase]);
               return <line key={`r${x}-${y}`} x1={a} y1={b} x2={c2} y2={e} stroke={NX.cyan} strokeOpacity={0.45} strokeDasharray="2 4" />;
@@ -305,7 +536,13 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
           return (
             <g key={p.id} className="nx-flash" style={{ color: c.color }}>
               <polygon className="f" points={pts(rect(t.x0, t.y0, t.x1, t.y1, t.z))} />
-              <polygon points={pts(rect(t.x0, t.y0, t.x1, t.y1, t.z + RH))} fill="none" stroke="currentColor" strokeWidth={2.5} filter="url(#nxGlow2)" />
+              <polygon
+                points={pts(rect(t.x0, t.y0, t.x1, t.y1, t.z + RH))}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                filter="url(#nxGlow2)"
+              />
             </g>
           );
         })}
@@ -333,7 +570,16 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
               <path className="nx-head" d={`M${ax} ${ay} L${edge} ${y} L${target} ${y}`} pathLength={100} />
             </g>
           ) : pulse ? (
-            <circle key={`r${pulse.id}`} className="nx-burst nx-arrive" cx={target} cy={y} r={6} fill="none" stroke={c.color} strokeWidth={2} />
+            <circle
+              key={`r${pulse.id}`}
+              className="nx-burst nx-arrive"
+              cx={target}
+              cy={y}
+              r={6}
+              fill="none"
+              stroke={c.color}
+              strokeWidth={2}
+            />
           ) : null;
           if (rail) {
             const x = target;
@@ -346,18 +592,51 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
                 <polyline points={`${ax},${ay} ${edge},${y} ${x},${y}`} fill="none" stroke={c.color} strokeOpacity={0.6} />
                 <circle cx={c.anchor[0]} cy={c.anchor[1]} r={7} fill="none" stroke={c.color} strokeOpacity={0.45} />
                 <circle cx={c.anchor[0]} cy={c.anchor[1]} r={2.8} fill={c.color} filter="url(#nxGlow2)" />
-                <path key={vkey} className={`nx-card${upd}`} style={upd ? { color: c.color } : undefined} d={`M${x + 8} ${y - half} H${x + cw} V${y + half - 8} L${x + cw - 8} ${y + half} H${x} V${y - half + 8} Z`} stroke={c.color} />
+                <path
+                  key={vkey}
+                  className={`nx-card${upd}`}
+                  style={upd ? { color: c.color } : undefined}
+                  d={`M${x + 8} ${y - half} H${x + cw} V${y + half - 8} L${x + cw - 8} ${y + half} H${x} V${y - half + 8} Z`}
+                  stroke={c.color}
+                />
                 <rect x={x} y={y - half + 8} width={3} height={half * 2 - 16} fill={c.color} filter="url(#nxGlow2)" />
                 {tall ? (
                   <>
-                    <text className="nx-cn" x={x + 14} y={y - 7}>{c.name.toUpperCase()}</text>
-                    <text key={vkey} className={`nx-cv${upd}`} style={upd ? { color: c.color } : undefined} x={x + 14} y={y + 19} fill={c.color}>{value}</text>
-                    {sub && <text className="nx-cs" x={x + cw - 10} y={y + 17} textAnchor="end">{sub}</text>}
+                    <text className="nx-cn" x={x + 14} y={y - 7}>
+                      {c.name.toUpperCase()}
+                    </text>
+                    <text
+                      key={vkey}
+                      className={`nx-cv${upd}`}
+                      style={upd ? { color: c.color } : undefined}
+                      x={x + 14}
+                      y={y + 19}
+                      fill={c.color}
+                    >
+                      {value}
+                    </text>
+                    {sub && (
+                      <text className="nx-cs" x={x + cw - 10} y={y + 17} textAnchor="end">
+                        {sub}
+                      </text>
+                    )}
                   </>
                 ) : (
                   <>
-                    <text className="nx-cn" x={x + 14} y={y + 5}>{c.name.length > 12 ? `${c.name.slice(0, 11).toUpperCase()}…` : c.name.toUpperCase()}</text>
-                    <text key={vkey} className={`nx-cv nx-cv-sm${upd}`} style={upd ? { color: c.color } : undefined} x={x + cw - 10} y={y + 7} textAnchor="end" fill={c.color}>{value}</text>
+                    <text className="nx-cn" x={x + 14} y={y + 5}>
+                      {c.name.length > 12 ? `${c.name.slice(0, 11).toUpperCase()}…` : c.name.toUpperCase()}
+                    </text>
+                    <text
+                      key={vkey}
+                      className={`nx-cv nx-cv-sm${upd}`}
+                      style={upd ? { color: c.color } : undefined}
+                      x={x + cw - 10}
+                      y={y + 7}
+                      textAnchor="end"
+                      fill={c.color}
+                    >
+                      {value}
+                    </text>
                   </>
                 )}
                 {stream}
@@ -370,9 +649,25 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
               <circle cx={c.anchor[0]} cy={c.anchor[1]} r={7} fill="none" stroke={c.color} strokeOpacity={0.45} />
               <circle cx={c.anchor[0]} cy={c.anchor[1]} r={2.8} fill={c.color} filter="url(#nxGlow2)" />
               <rect x={end - 3} y={y - 3} width={6} height={6} fill={c.color} transform={`rotate(45 ${end} ${y})`} />
-              <text className="nx-cn" x={tx} y={y - 15} textAnchor={anchor}>{c.name.toUpperCase()}</text>
-              <text key={vkey} className={`nx-cv${upd}`} style={upd ? { color: c.color } : undefined} x={tx} y={y + 8} textAnchor={anchor} fill={c.color}>{value}</text>
-              {subText && <text className="nx-cs" x={tx} y={y + 26} textAnchor={anchor}>{subText}</text>}
+              <text className="nx-cn" x={tx} y={y - 15} textAnchor={anchor}>
+                {c.name.toUpperCase()}
+              </text>
+              <text
+                key={vkey}
+                className={`nx-cv${upd}`}
+                style={upd ? { color: c.color } : undefined}
+                x={tx}
+                y={y + 8}
+                textAnchor={anchor}
+                fill={c.color}
+              >
+                {value}
+              </text>
+              {subText && (
+                <text className="nx-cs" x={tx} y={y + 26} textAnchor={anchor}>
+                  {subText}
+                </text>
+              )}
               {stream}
             </g>
           );

@@ -90,9 +90,11 @@ export function IntegrationsCard() {
       {data?.demo && <p className="text-xs text-muted mb-2">{t('integrations.demoNote')}</p>}
       {data && (
         <ul className="grid gap-2">
-          {[...data.integrations].sort((a, b) => areaRank(a) - areaRank(b)).map((item) => (
-            <IntegrationRow key={item.id} item={item} demo={data.demo} />
-          ))}
+          {[...data.integrations]
+            .sort((a, b) => areaRank(a) - areaRank(b))
+            .map((item) => (
+              <IntegrationRow key={item.id} item={item} demo={data.demo} />
+            ))}
         </ul>
       )}
       {data && data.profileErrors.length > 0 && (

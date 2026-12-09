@@ -14,7 +14,15 @@ import { useNow } from '../lib/hooks';
 import { clamp } from '../lib/format';
 
 /** Small offsets (px) the picture cycles through in kiosk mode. */
-const SHIFTS: [number, number][] = [[0, 0], [2, 1], [-1, 2], [1, -2], [-2, -1], [2, -1], [-2, 2]];
+const SHIFTS: [number, number][] = [
+  [0, 0],
+  [2, 1],
+  [-1, 2],
+  [1, -2],
+  [-2, -1],
+  [2, -1],
+  [-2, 2],
+];
 const SHIFT_MS = 4 * 60 * 1000;
 /** The mouse pointer disappears after this idle time in kiosk mode. */
 const CURSOR_IDLE_MS = 5000;
@@ -94,5 +102,7 @@ export function DisplayEffects() {
   const now = useNow(60000);
   const night = d.nightDim && inTimeWindow(d.nightFrom, d.nightTo, new Date(now));
   if (!night && !(d.lightDim && dark)) return null;
-  return <div className="fixed inset-0 z-[90] pointer-events-none bg-black" style={{ opacity: clamp(d.nightLevel, 0.1, 0.85) }} aria-hidden />;
+  return (
+    <div className="fixed inset-0 z-[90] pointer-events-none bg-black" style={{ opacity: clamp(d.nightLevel, 0.1, 0.85) }} aria-hidden />
+  );
 }

@@ -90,7 +90,7 @@ export const isExtensionView = (view: string): view is `ext-${string}` => /^ext-
 function extensionDefaults(manifest: ExtensionManifest): ExtensionConfig {
   return {
     enabled: false,
-    settings: Object.fromEntries(manifest.settings.map((s) => [s.key, s.type === 'datapoint' ? '' : s.default ?? null])),
+    settings: Object.fromEntries(manifest.settings.map((s) => [s.key, s.type === 'datapoint' ? '' : (s.default ?? null)])),
   };
 }
 
@@ -110,7 +110,9 @@ export const extensionPages = (list: readonly ExtensionManifest[], all: Record<s
 
 /** Required settings slots that are still empty (the module is shown with a hint). */
 export const missingSettings = (manifest: ExtensionManifest, cfg: ExtensionConfig) =>
-  manifest.settings.filter((s) => s.required && (cfg.settings[s.key] === '' || cfg.settings[s.key] === null || cfg.settings[s.key] === undefined));
+  manifest.settings.filter(
+    (s) => s.required && (cfg.settings[s.key] === '' || cfg.settings[s.key] === null || cfg.settings[s.key] === undefined),
+  );
 
 /** Real datapoint id behind a settings slot of type datapoint ('' if not mapped). */
 export function datapointOf(manifest: ExtensionManifest, cfg: ExtensionConfig, key: string): string {
@@ -135,7 +137,10 @@ export function extensionValues(manifest: ExtensionManifest, cfg: ExtensionConfi
 }
 
 /** Values that changed between two snapshots of {@link extensionValues}. */
-export function changedValues(prev: Record<string, { val: unknown; ts: number } | null>, next: Record<string, { val: unknown; ts: number } | null>) {
+export function changedValues(
+  prev: Record<string, { val: unknown; ts: number } | null>,
+  next: Record<string, { val: unknown; ts: number } | null>,
+) {
   const out: typeof next = {};
   for (const [k, v] of Object.entries(next)) {
     const p = prev[k];
@@ -147,12 +152,18 @@ export function changedValues(prev: Record<string, { val: unknown; ts: number } 
 
 /** Message the module page receives first and after every change of the settings or the theme. */
 export function initMessage(
-  manifest: ExtensionManifest, cfg: ExtensionConfig, states: Record<string, StateEntry>, view: 'page' | 'widget', theme: string, colors: Record<string, string> = {},
+  manifest: ExtensionManifest,
+  cfg: ExtensionConfig,
+  states: Record<string, StateEntry>,
+  view: 'page' | 'widget',
+  theme: string,
+  colors: Record<string, string> = {},
 ) {
   const settings: Record<string, ExtensionValue> = {};
   const datapoints: Record<string, { label: string; write: boolean; mapped: boolean }> = {};
   for (const s of manifest.settings) {
-    if (s.type === 'datapoint') datapoints[s.key] = { label: s.label, write: s.write === true, mapped: Boolean(datapointOf(manifest, cfg, s.key)) };
+    if (s.type === 'datapoint')
+      datapoints[s.key] = { label: s.label, write: s.write === true, mapped: Boolean(datapointOf(manifest, cfg, s.key)) };
     else settings[s.key] = cfg.settings[s.key] ?? s.default ?? null;
   }
   return {
@@ -170,9 +181,7 @@ export function initMessage(
 
 /** Requests a sandboxed module page may send (see client/public/module-sdk.js). */
 export type BridgeRequest =
-  | { type: 'ready' }
-  | { type: 'resize'; height: number }
-  | { type: 'set'; requestId: number; key: string; value: unknown };
+  { type: 'ready' } | { type: 'resize'; height: number } | { type: 'set'; requestId: number; key: string; value: unknown };
 
 /** Message of a module page, or null for foreign / malformed messages. */
 export function parseBridgeMessage(data: unknown): BridgeRequest | null {
@@ -181,7 +190,8 @@ export function parseBridgeMessage(data: unknown): BridgeRequest | null {
   if (m.protocol !== BRIDGE_PROTOCOL) return null;
   if (m.type === 'ready') return { type: 'ready' };
   if (m.type === 'resize' && typeof m.height === 'number' && Number.isFinite(m.height)) return { type: 'resize', height: m.height };
-  if (m.type === 'set' && typeof m.key === 'string' && typeof m.requestId === 'number') return { type: 'set', requestId: m.requestId, key: m.key, value: m.value };
+  if (m.type === 'set' && typeof m.key === 'string' && typeof m.requestId === 'number')
+    return { type: 'set', requestId: m.requestId, key: m.key, value: m.value };
   return null;
 }
 
@@ -189,13 +199,19 @@ export function parseBridgeMessage(data: unknown): BridgeRequest | null {
  * Checks a write request of a module: only datapoint slots released with `write: true` that are mapped,
  * and only plain values. Returns the real datapoint id or the reason for the refusal.
  */
-export function resolveWrite(manifest: ExtensionManifest, cfg: ExtensionConfig, key: string, value: unknown): { id: string } | { error: string } {
+export function resolveWrite(
+  manifest: ExtensionManifest,
+  cfg: ExtensionConfig,
+  key: string,
+  value: unknown,
+): { id: string } | { error: string } {
   const s = manifest.settings.find((x) => x.key === key);
   if (!s || s.type !== 'datapoint') return { error: t('extensions.unknownDatapointKey', { key }) };
   if (!s.write) return { error: t('extensions.keyIsReadOnly', { key }) };
   const id = datapointOf(manifest, cfg, key);
   if (!id) return { error: t('extensions.keyIsNotMapped', { key }) };
-  const ok = value === null || typeof value === 'boolean' || typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value));
+  const ok =
+    value === null || typeof value === 'boolean' || typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value));
   if (!ok) return { error: t('extensions.onlyTextNumbersBooleansOrNull') };
   if (typeof value === 'string' && value.length > 1000) return { error: t('extensions.theTextIsTooLong') };
   return { id };
@@ -206,7 +222,10 @@ export function formatCardValue(val: unknown, unit = '', decimals?: number): str
   if (val === null || val === undefined || val === '') return '–';
   if (typeof val === 'boolean') return t(val ? 'common.on' : 'common.off');
   if (typeof val === 'number') {
-    const text = decimals === undefined ? val.toLocaleString(intlLocale(), { maximumFractionDigits: 2 }) : val.toLocaleString(intlLocale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const text =
+      decimals === undefined
+        ? val.toLocaleString(intlLocale(), { maximumFractionDigits: 2 })
+        : val.toLocaleString(intlLocale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     return unit ? `${text} ${unit}` : text;
   }
   const text = String(val);

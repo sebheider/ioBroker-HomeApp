@@ -81,7 +81,8 @@ export function useScreensaver(active: boolean, ms = SCREENSAVER_WAKE_MS, hold =
  * 1280×800) or portrait from 768×1100 (designed for 800×1280, e.g. a 10" display with 1200×1920). Narrower
  * portrait screens get the phone shell, so they keep the normal scrolling overview.
  */
-const KIOSK_SCREEN = '(orientation: landscape) and (min-width: 900px) and (min-height: 560px), (orientation: portrait) and (min-width: 768px) and (min-height: 1100px)';
+const KIOSK_SCREEN =
+  '(orientation: landscape) and (min-width: 900px) and (min-height: 560px), (orientation: portrait) and (min-width: 768px) and (min-height: 1100px)';
 /** Portrait format (taller than wide); the kiosk overview then stacks its panels. */
 const PORTRAIT = '(orientation: portrait)';
 

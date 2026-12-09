@@ -31,7 +31,11 @@ export function MowerPanel({ d, compact = false }: { d: Device; compact?: boolea
   const kpis = (
     <div className={beside ? 'kiosk-kpis grid grid-rows-3 gap-2 w-[6.5rem] shrink-0 content-center' : 'grid grid-cols-3 gap-2 mt-2'}>
       <Kpi label={t('common.progress')} value={progress == null ? '–' : `${num(progress, 0)} %`} color={status.color} />
-      <Kpi label={t('common.battery2')} value={battery == null ? '–' : `${num(battery, 0)} %`} color={battery != null && battery <= 20 ? C.alert : C.cyan} />
+      <Kpi
+        label={t('common.battery2')}
+        value={battery == null ? '–' : `${num(battery, 0)} %`}
+        color={battery != null && battery <= 20 ? C.alert : C.cyan}
+      />
       <Kpi label={t('dashboard.mowed')} value={areaText(area)} color={C.amber} />
     </div>
   );
@@ -42,9 +46,18 @@ export function MowerPanel({ d, compact = false }: { d: Device; compact?: boolea
   );
   return (
     <HudPanel
-      title={<span className="inline-flex items-center gap-1.5"><LawnMower size={13} />{d.name}</span>}
+      title={
+        <span className="inline-flex items-center gap-1.5">
+          <LawnMower size={13} />
+          {d.name}
+        </span>
+      }
       color={C.green}
-      right={<span className="inline-flex items-center gap-1.5"><i className="w-1.5 h-1.5 rounded-full anim-breathe" style={{ background: status.color }} /> {status.label}</span>}
+      right={
+        <span className="inline-flex items-center gap-1.5">
+          <i className="w-1.5 h-1.5 rounded-full anim-breathe" style={{ background: status.color }} /> {status.label}
+        </span>
+      }
       onClick={() => setView('mower')}
       className={compact ? 'h-full min-h-0 flex flex-col' : 'h-full'}
       bodyClassName={compact ? 'flex-1 min-h-0 flex flex-col' : ''}

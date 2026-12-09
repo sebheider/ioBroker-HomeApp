@@ -39,7 +39,10 @@ const AC_MODES = {
 };
 /** Fan speeds of an air conditioner (normalised texts): catalog key of the label. */
 const AC_FAN_SPEEDS = { auto: 'names.fanAuto', quiet: 'names.fanQuiet' };
-const normalise = (text) => String(text).toLowerCase().replace(/[^a-z]/g, '');
+const normalise = (text) =>
+  String(text)
+    .toLowerCase()
+    .replace(/[^a-z]/g, '');
 
 /**
  * Measurement roles of a local weather station (ioBroker role definitions) -> datapoint key of the weather
@@ -66,7 +69,10 @@ const FORECAST_ROLES = /^(weather\.icon|weather\.state|weather\.title)/;
  */
 function detectorObjectsOf(objects, byId) {
   const detectorObjects = Object.fromEntries(
-    [...objects].map(([id, o]) => [id, o.common ? o : { _id: id, type: 'state', common: { ...o, read: o.read !== false, write: o.write === true } }]),
+    [...objects].map(([id, o]) => [
+      id,
+      o.common ? o : { _id: id, type: 'state', common: { ...o, read: o.read !== false, write: o.write === true } },
+    ]),
   );
   for (const id of byId.keys()) {
     const parent = parentOf(id);
@@ -98,7 +104,11 @@ function airConditioner(detected, byId, t) {
     const label = AC_FAN_SPEEDS[normalise(text)];
     return { value, label: label ? t(label) : String(text) };
   });
-  return { type: 'climate', states, options: { min: setpoint?.min ?? 16, max: setpoint?.max ?? 30, step: setpoint?.step ?? 0.5, modes, fanModes } };
+  return {
+    type: 'climate',
+    states,
+    options: { min: setpoint?.min ?? 16, max: setpoint?.max ?? 30, step: setpoint?.step ?? 0.5, modes, fanModes },
+  };
 }
 
 /**
@@ -172,7 +182,9 @@ function controlDevice(type, detected, byId, t) {
 
 /** Datapoints the legacy adapter rules deliberately skipped (entertainment areas, heating relays). */
 function excluded(id, o) {
-  return (/^hue\./.test(id) && ENTERTAINMENT.test(o.name)) || (/^hm-rpc\./.test(id) && HEATING_ACTUATOR.test(o.name) && o.role === 'switch');
+  return (
+    (/^hue\./.test(id) && ENTERTAINMENT.test(o.name)) || (/^hm-rpc\./.test(id) && HEATING_ACTUATOR.test(o.name) && o.role === 'switch')
+  );
 }
 
 /**
@@ -194,7 +206,10 @@ export function discoverGeneric({ objects, byId, rooms, add, devices, locale, t,
     if (!id || claimed.has(id)) return;
     const o = byId.get(id);
     const name = o?.name || id.split('.').pop();
-    add({ id: `auto_${slug(id)}`, type: 'sensor', name, states: { value: id }, options: { kind, ...(o?.unit ? { unit: o.unit } : {}) } }, rooms.guess(o?.name || ''));
+    add(
+      { id: `auto_${slug(id)}`, type: 'sensor', name, states: { value: id }, options: { kind, ...(o?.unit ? { unit: o.unit } : {}) } },
+      rooms.guess(o?.name || ''),
+    );
     claimed.add(id);
   };
 
@@ -224,7 +239,8 @@ export function discoverGeneric({ objects, byId, rooms, add, devices, locale, t,
       const device = controlDevice(control.type, detected, byId, t);
       if (!device || !Object.values(device.states).some(Boolean)) continue;
       const { states } = device;
-      const primary = states.target || states.targetHeat || states.position || states.brightness || states.mode || states.power || states.color;
+      const primary =
+        states.target || states.targetHeat || states.position || states.brightness || states.mode || states.power || states.color;
       if (claimed.has(primary)) continue;
       const channel = detectorObjects[parentOf(primary)];
       const name = objectName(channel?.common?.name, locale) || byId.get(primary)?.name || parentOf(primary).split('.').pop();

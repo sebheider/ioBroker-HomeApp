@@ -42,7 +42,9 @@ export function Sidebar({ nav, view, appName, overlay = false }: { nav: NavItem[
       })}
       style={barStyle(overlay ? 90 : 40)}
     >
-      <div className={`flex items-center gap-3 px-1 py-2 mb-2 ${pick({ overlay: 'px-2', docked: 'lg:px-2 justify-center lg:justify-start', small: 'justify-center' })}`}>
+      <div
+        className={`flex items-center gap-3 px-1 py-2 mb-2 ${pick({ overlay: 'px-2', docked: 'lg:px-2 justify-center lg:justify-start', small: 'justify-center' })}`}
+      >
         <AppLogo className="w-10 h-10 rounded-2xl shrink-0" iconSize={20} />
         <div className={`${pick({ overlay: 'block', docked: 'hidden lg:block', small: 'hidden' })} min-w-0 flex-1`}>
           <div className="font-bold leading-tight truncate">{appName}</div>
@@ -59,16 +61,24 @@ export function Sidebar({ nav, view, appName, overlay = false }: { nav: NavItem[
         {nav.map((n) =>
           size === 'docked' ? (
             <span key={n.id} className="contents">
-              <span className="lg:hidden"><NavButton item={n} active={view === n.id} onClick={() => setView(n.id)} variant="rail" /></span>
-              <span className="hidden lg:block"><NavButton item={n} active={view === n.id} onClick={() => setView(n.id)} variant="side" /></span>
+              <span className="lg:hidden">
+                <NavButton item={n} active={view === n.id} onClick={() => setView(n.id)} variant="rail" />
+              </span>
+              <span className="hidden lg:block">
+                <NavButton item={n} active={view === n.id} onClick={() => setView(n.id)} variant="side" />
+              </span>
             </span>
           ) : (
             <NavButton key={n.id} item={n} active={view === n.id} onClick={() => setView(n.id)} variant={overlay ? 'side' : 'rail'} />
           ),
         )}
       </nav>
-      <div className={`mt-auto flex flex-col gap-3 ${pick({ overlay: 'items-stretch', docked: 'items-center lg:items-stretch', small: 'items-center' })}`}>
-        <div className={`${pick({ overlay: 'block', docked: 'hidden lg:block', small: 'hidden' })} px-2`}><ConnectionStatus /></div>
+      <div
+        className={`mt-auto flex flex-col gap-3 ${pick({ overlay: 'items-stretch', docked: 'items-center lg:items-stretch', small: 'items-center' })}`}
+      >
+        <div className={`${pick({ overlay: 'block', docked: 'hidden lg:block', small: 'hidden' })} px-2`}>
+          <ConnectionStatus />
+        </div>
         <div className={`flex gap-2 ${pick({ overlay: 'flex-row', docked: 'lg:flex-row flex-col', small: 'flex-col' })}`}>
           <NotificationBell />
           <ThemeButton />
@@ -91,7 +101,13 @@ export function MenuHandle() {
   const setMenuOpen = useStore((s) => s.setMenuOpen);
   return (
     <div className="fixed left-3 top-3 z-30 flex flex-col gap-2">
-      <button type="button" className="btn btn-icon shadow-lg" onClick={() => setMenuOpen(true)} aria-label={t('nav.openMenu')} title={t('nav.openMenu')}>
+      <button
+        type="button"
+        className="btn btn-icon shadow-lg"
+        onClick={() => setMenuOpen(true)}
+        aria-label={t('nav.openMenu')}
+        title={t('nav.openMenu')}
+      >
         <Menu size={20} />
       </button>
       <NotificationBell />
@@ -107,9 +123,21 @@ export function MenuOverlay({ nav, view, appName }: { nav: NavItem[]; view: View
   return (
     <AnimatePresence>
       {open && (
-        <motion.div key="menu-overlay" className="fixed inset-0 z-50" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div
+          key="menu-overlay"
+          className="fixed inset-0 z-50"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
           <div className="absolute inset-0 bg-black/45 backdrop-blur-[2px]" onClick={() => setMenuOpen(false)} />
-          <motion.div className="absolute left-0 top-0 bottom-0 shadow-2xl" initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }} transition={{ type: 'spring', stiffness: 380, damping: 36 }}>
+          <motion.div
+            className="absolute left-0 top-0 bottom-0 shadow-2xl"
+            initial={{ x: '-100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '-100%' }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+          >
             <Sidebar nav={nav} view={view} appName={appName} overlay />
           </motion.div>
         </motion.div>

@@ -43,18 +43,63 @@ function useHints(o: Overview, energy: EnergyValues, max: number): Hint[] {
   const noted = new Set(visible.map((a) => a.room).filter(Boolean));
   const tip = (h: Hint) => hints.length < max && hints.push(h);
   if (energy.enabled && energy.grid < -800) {
-    tip({ key: 'pv', color: NX.amber, icon: <Sun size={17} />, title: t('nexus.solarSurplusPower', { power: powerText(-energy.grid) }), text: t('nexus.aGoodTimeToRun'), onClick: () => setView('energy') });
+    tip({
+      key: 'pv',
+      color: NX.amber,
+      icon: <Sun size={17} />,
+      title: t('nexus.solarSurplusPower', { power: powerText(-energy.grid) }),
+      text: t('nexus.aGoodTimeToRun'),
+      onClick: () => setView('energy'),
+    });
   }
   for (const r of o.rooms) {
     if (noted.has(r.room.id)) continue;
-    if (r.open.length && r.heating) tip({ key: `heat-${r.room.id}`, color: NX.orange, icon: <Flame size={17} />, title: t('nexus.roomNameOpen', { room: r.room.name, name: r.open[0].name }), text: t('nexus.theHeatingIsOnTurning'), onClick: () => setView('rooms', r.room.id) });
-    else if (r.co2 != null && r.co2 >= co2Max) tip({ key: `co2-${r.room.id}`, color: NX.cyan, icon: <Wind size={17} />, title: t('nexus.roomCoValuePpm', { room: r.room.name, value: num(r.co2, 0) }), text: t('nexus.ventilationRecommendedFreshAirHelps'), onClick: () => setView('rooms', r.room.id) });
-    else if (r.humidity != null && r.humidity > 65 && !OUTSIDE.test(r.room.name)) tip({ key: `hum-${r.room.id}`, color: NX.cyan, icon: <Droplets size={17} />, title: t('nexus.roomHumidityValue', { room: r.room.name, value: num(r.humidity, 0) }), text: t('nexus.ventilationHelpsPreventMold'), onClick: () => setView('rooms', r.room.id) });
+    if (r.open.length && r.heating)
+      tip({
+        key: `heat-${r.room.id}`,
+        color: NX.orange,
+        icon: <Flame size={17} />,
+        title: t('nexus.roomNameOpen', { room: r.room.name, name: r.open[0].name }),
+        text: t('nexus.theHeatingIsOnTurning'),
+        onClick: () => setView('rooms', r.room.id),
+      });
+    else if (r.co2 != null && r.co2 >= co2Max)
+      tip({
+        key: `co2-${r.room.id}`,
+        color: NX.cyan,
+        icon: <Wind size={17} />,
+        title: t('nexus.roomCoValuePpm', { room: r.room.name, value: num(r.co2, 0) }),
+        text: t('nexus.ventilationRecommendedFreshAirHelps'),
+        onClick: () => setView('rooms', r.room.id),
+      });
+    else if (r.humidity != null && r.humidity > 65 && !OUTSIDE.test(r.room.name))
+      tip({
+        key: `hum-${r.room.id}`,
+        color: NX.cyan,
+        icon: <Droplets size={17} />,
+        title: t('nexus.roomHumidityValue', { room: r.room.name, value: num(r.humidity, 0) }),
+        text: t('nexus.ventilationHelpsPreventMold'),
+        onClick: () => setView('rooms', r.room.id),
+      });
   }
   if (energy.enabled && energy.soc != null && energy.soc < 15 && energy.battery > IDLE_W) {
-    tip({ key: 'soc', color: NX.amber, icon: <BatteryLow size={17} />, title: t('nexus.batteryAtValue', { value: num(energy.soc, 0) }), text: t('nexus.theBatteryIsNearlyEmpty'), onClick: () => setView('energy') });
+    tip({
+      key: 'soc',
+      color: NX.amber,
+      icon: <BatteryLow size={17} />,
+      title: t('nexus.batteryAtValue', { value: num(energy.soc, 0) }),
+      text: t('nexus.theBatteryIsNearlyEmpty'),
+      onClick: () => setView('energy'),
+    });
   }
-  if (!hints.length) hints.push({ key: 'ok', color: NX.green, icon: <CircleCheck size={17} />, title: t('common.everythingIsInTheGreen'), text: t('nexus.noNoticesAllSystemsAre') });
+  if (!hints.length)
+    hints.push({
+      key: 'ok',
+      color: NX.green,
+      icon: <CircleCheck size={17} />,
+      title: t('common.everythingIsInTheGreen'),
+      text: t('nexus.noNoticesAllSystemsAre'),
+    });
   return hints;
 }
 
@@ -63,16 +108,31 @@ export function Hints({ o, energy, max }: { o: Overview; energy: EnergyValues; m
   const hints = useHints(o, energy, max);
   const count = useNotifications().visible.length;
   return (
-    <Panel title={t('common.notices')} right={count ? t('nexus.countActive', { count }) : t('nexus.none')} color={count ? NX.amber : NX.cyan}>
+    <Panel
+      title={t('common.notices')}
+      right={count ? t('nexus.countActive', { count }) : t('nexus.none')}
+      color={count ? NX.amber : NX.cyan}
+    >
       {hints.map((h) => {
         const body = (
           <>
             <span className="ic">{h.icon}</span>
-            <span className="min-w-0"><h4>{h.title}</h4><p>{h.text}</p></span>
+            <span className="min-w-0">
+              <h4>{h.title}</h4>
+              <p>{h.text}</p>
+            </span>
             {h.onClick && <ChevronRight size={14} className="text-[var(--nx-muted)]" />}
           </>
         );
-        return h.onClick ? <button key={h.key} className="nx-tip" style={tc(h.color)} onClick={h.onClick}>{body}</button> : <div key={h.key} className="nx-tip" style={tc(h.color)}>{body}</div>;
+        return h.onClick ? (
+          <button key={h.key} className="nx-tip" style={tc(h.color)} onClick={h.onClick}>
+            {body}
+          </button>
+        ) : (
+          <div key={h.key} className="nx-tip" style={tc(h.color)}>
+            {body}
+          </div>
+        );
       })}
     </Panel>
   );

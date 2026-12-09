@@ -43,26 +43,52 @@ const SRC_COLOR = { local: '#34d399', web: '#38bdf8' } as const;
 /** Coloured dot that marks where a value comes from. */
 export function SrcDot({ src }: { src: Src }) {
   if (!src) return null;
-  return <i className="inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: SRC_COLOR[src] }} title={t(src === 'local' ? 'common.localWeatherStation' : 'weather.internetOpenMeteo')} />;
+  return (
+    <i
+      className="inline-block w-1.5 h-1.5 rounded-full align-middle"
+      style={{ background: SRC_COLOR[src] }}
+      title={t(src === 'local' ? 'common.localWeatherStation' : 'weather.internetOpenMeteo')}
+    />
+  );
 }
 
 /** Heading of a weather card with icon and optional element on the right. */
 export function CardTitle({ icon, children, right }: { icon: ReactNode; children: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 mb-3">
-      <h2 className="section-title flex items-center gap-2">{icon}{children}</h2>
+      <h2 className="section-title flex items-center gap-2">
+        {icon}
+        {children}
+      </h2>
       {right}
     </div>
   );
 }
 
 /** One column of a small bar chart: fixed rows for value, bar and label so all bars share one baseline. */
-export function BarColumn({ value, fraction, color, label, title, opacity = 1 }: { value?: string; fraction: number; color: string; label?: string; title: string; opacity?: number }) {
+export function BarColumn({
+  value,
+  fraction,
+  color,
+  label,
+  title,
+  opacity = 1,
+}: {
+  value?: string;
+  fraction: number;
+  color: string;
+  label?: string;
+  title: string;
+  opacity?: number;
+}) {
   return (
     <div className="flex-1 min-w-0 flex flex-col items-center h-full" title={title}>
       <span className="h-4 text-[0.6rem] leading-4 tabular-nums text-muted">{value ?? ''}</span>
       <div className="flex-1 w-full flex items-end">
-        <div className="w-full rounded-t-md" style={{ background: color, opacity, minHeight: 3, height: `${Math.max(4, clamp(fraction, 0, 1) * 100)}%` }} />
+        <div
+          className="w-full rounded-t-md"
+          style={{ background: color, opacity, minHeight: 3, height: `${Math.max(4, clamp(fraction, 0, 1) * 100)}%` }}
+        />
       </div>
       <span className="h-4 text-[0.6rem] leading-4 tabular-nums text-muted whitespace-nowrap">{label ?? ''}</span>
     </div>

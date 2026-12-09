@@ -18,7 +18,16 @@ import { t } from '../lib/i18n';
 import type { Device } from '../lib/types';
 import { ArcGauge, LiquidGauge, toneStyle } from '../components/Hud';
 import { Empty, Modal, OpenSettingsButton, PageHeader, Panel, Rise, Stagger } from '../components/ui';
-import { MAP_COLORS, MowerCommandButtons, MowerMap, MowerStateChip, hasMapData, msOrNull, numOrNull, useMowerCommand } from '../components/Mower';
+import {
+  MAP_COLORS,
+  MowerCommandButtons,
+  MowerMap,
+  MowerStateChip,
+  hasMapData,
+  msOrNull,
+  numOrNull,
+  useMowerCommand,
+} from '../components/Mower';
 import { DataSourceNote } from '../components/DataSource';
 
 /** A position counts as live while it is younger than this (the mower reports about every two seconds). */
@@ -29,7 +38,19 @@ const DRIVE_COMMANDS = ['start', 'pause', 'resume', 'home'];
 const MAINTENANCE_COMMANDS = ['refresh', 'resetMap'];
 
 /** Button that asks once more before it acts (the second tap within four seconds confirms). */
-function ConfirmButton({ icon, label, question, busy, onConfirm }: { icon: ReactNode; label: string; question: string; busy: boolean; onConfirm: () => void }) {
+function ConfirmButton({
+  icon,
+  label,
+  question,
+  busy,
+  onConfirm,
+}: {
+  icon: ReactNode;
+  label: string;
+  question: string;
+  busy: boolean;
+  onConfirm: () => void;
+}) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -87,14 +108,27 @@ function MapCard({ d, v, onExpand }: { d: Device; v: Record<string, unknown>; on
       title={t('mower.map')}
       right={
         <div className="flex items-center gap-2">
-          {live && <span className="chip on !cursor-default" style={toneStyle(status.color)}><i className="w-1.5 h-1.5 rounded-full bg-white anim-breathe" /> {t('common.live')}</span>}
-          {data && <button type="button" className="btn btn-icon" onClick={onExpand} aria-label={t('mower.showMapFullSize')}><Expand size={16} /></button>}
+          {live && (
+            <span className="chip on !cursor-default" style={toneStyle(status.color)}>
+              <i className="w-1.5 h-1.5 rounded-full bg-white anim-breathe" /> {t('common.live')}
+            </span>
+          )}
+          {data && (
+            <button type="button" className="btn btn-icon" onClick={onExpand} aria-label={t('mower.showMapFullSize')}>
+              <Expand size={16} />
+            </button>
+          )}
         </div>
       }
     >
       {data ? (
         <>
-          <button type="button" className="mower-ground block w-full p-0 cursor-zoom-in" onClick={onExpand} aria-label={t('mower.showMapFullSize')}>
+          <button
+            type="button"
+            className="mower-ground block w-full p-0 cursor-zoom-in"
+            onClick={onExpand}
+            aria-label={t('mower.showMapFullSize')}
+          >
             <MowerMap d={d} values={v} className="mower-map-page" />
           </button>
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-xs text-muted">
@@ -106,11 +140,7 @@ function MapCard({ d, v, onExpand }: { d: Device; v: Record<string, unknown>; on
           </div>
         </>
       ) : (
-        <p className="text-sm text-muted">
-          {mapped
-            ? t('mower.noMapDataYetThe')
-            : t('mower.toShowTheMapAssign')}
-        </p>
+        <p className="text-sm text-muted">{mapped ? t('mower.noMapDataYetThe') : t('mower.toShowTheMapAssign')}</p>
       )}
     </Panel>
   );
@@ -129,13 +159,30 @@ function StatusCard({ d, v }: { d: Device; v: Record<string, unknown> }) {
     <Panel title={t('common.status')} className="h-full">
       {(showProgress || d.states.battery) && (
         <div className="grid grid-cols-2 gap-3 justify-items-center">
-          {showProgress && <div className="w-full max-w-[10rem]"><ArcGauge value={progress} max={100} unit="%" colors={['#0ea5e9', status.color]} label={t('common.progress')} /></div>}
-          {d.states.battery && <div className="w-full max-w-[10rem]"><LiquidGauge percent={battery} color={battery !== null && battery <= 20 ? '#f43f5e' : '#34d399'} charging={charging} label={t(charging ? 'mower.batteryCharging' : 'common.battery2')} /></div>}
+          {showProgress && (
+            <div className="w-full max-w-[10rem]">
+              <ArcGauge value={progress} max={100} unit="%" colors={['#0ea5e9', status.color]} label={t('common.progress')} />
+            </div>
+          )}
+          {d.states.battery && (
+            <div className="w-full max-w-[10rem]">
+              <LiquidGauge
+                percent={battery}
+                color={battery !== null && battery <= 20 ? '#f43f5e' : '#34d399'}
+                charging={charging}
+                label={t(charging ? 'mower.batteryCharging' : 'common.battery2')}
+              />
+            </div>
+          )}
         </div>
       )}
       {(d.states.area || d.states.weekArea || area !== null) && (
         <div className="grid grid-cols-2 gap-2.5 mt-4">
-          <Fact label={t('mower.thisSession')} value={areaText(area)} sub={progress !== null ? t('mower.valueOfTheArea', { value: num(progress, 0) }) : undefined} />
+          <Fact
+            label={t('mower.thisSession')}
+            value={areaText(area)}
+            sub={progress !== null ? t('mower.valueOfTheArea', { value: num(progress, 0) }) : undefined}
+          />
           {d.states.weekArea && <Fact label={t('mower.thisWeek')} value={areaText(numOrNull(v.weekArea))} />}
         </div>
       )}
@@ -169,12 +216,23 @@ function MaintenanceCard({ d }: { d: Device }) {
       {hasMaintenance && (
         <div className="flex flex-wrap gap-2 mb-4">
           {commandTarget(d, 'refresh') && (
-            <button type="button" className="btn" aria-busy={busy === 'refresh'} onClick={() => send('refresh', t(MAINTENANCE_LABELS.refresh))}>
+            <button
+              type="button"
+              className="btn"
+              aria-busy={busy === 'refresh'}
+              onClick={() => send('refresh', t(MAINTENANCE_LABELS.refresh))}
+            >
               <RefreshCw size={15} className={busy === 'refresh' ? 'anim-spin-fast anim-loader' : ''} /> {t(MAINTENANCE_LABELS.refresh)}
             </button>
           )}
           {commandTarget(d, 'resetMap') && (
-            <ConfirmButton icon={<Eraser size={15} />} label={t(MAINTENANCE_LABELS.resetMap)} question={t('mower.areYouSureYouWant')} busy={busy === 'resetMap'} onConfirm={() => send('resetMap', t(MAINTENANCE_LABELS.resetMap))} />
+            <ConfirmButton
+              icon={<Eraser size={15} />}
+              label={t(MAINTENANCE_LABELS.resetMap)}
+              question={t('mower.areYouSureYouWant')}
+              busy={busy === 'resetMap'}
+              onConfirm={() => send('resetMap', t(MAINTENANCE_LABELS.resetMap))}
+            />
           )}
           {d.states.station && (
             <ConfirmButton
@@ -211,7 +269,11 @@ function DetailsCard({ d, v }: { d: Device; v: Record<string, unknown> }) {
   if (updated) rows.push([t('mower.lastStatusUpdate'), at(updated)]);
   if (located) rows.push([t('mower.lastPosition'), at(located)]);
   if (x !== null && y !== null) rows.push([t('common.position'), `x ${num(x, 2)} m · y ${num(y, 2)} m`]);
-  if (d.states.station) rows.push([t('mower.chargingStation'), station ? `x ${num(station.x, 2)} m · y ${num(station.y, 2)} m` : t('mower.unknownDetectedWhenDocking')]);
+  if (d.states.station)
+    rows.push([
+      t('mower.chargingStation'),
+      station ? `x ${num(station.x, 2)} m · y ${num(station.y, 2)} m` : t('mower.unknownDetectedWhenDocking'),
+    ]);
   if (d.states.online) rows.push([t('mower.cloudConnection'), isOn(v.online) ? t('mower.connected') : t('mower.disconnected')]);
   if (!rows.length) return null;
   return (
@@ -257,7 +319,10 @@ function MowerPanels({ d, chooser }: { d: Device; chooser: ReactNode }) {
   const [big, setBig] = useState(false);
   useNow(30000);
   const updated = msOrNull(v.updated);
-  const subtitle = [v.model ? t('mower.modelName', { name: String(v.model) }) : null, updated ? t('mower.statusTime', { time: timeAgo(updated) }) : null].filter(Boolean).join(' · ') || undefined;
+  const subtitle =
+    [v.model ? t('mower.modelName', { name: String(v.model) }) : null, updated ? t('mower.statusTime', { time: timeAgo(updated) }) : null]
+      .filter(Boolean)
+      .join(' · ') || undefined;
   // two columns only when the page itself is wide enough (map | state, controls, maintenance, details); below,
   // state and controls side by side above the map (from about 32rem, e.g. a 1200×1920 display at DPR 2),
   // on phones everything in one column: state, controls, map, maintenance, details
@@ -273,13 +338,23 @@ function MowerPanels({ d, chooser }: { d: Device; chooser: ReactNode }) {
       <Problem d={d} v={v} />
       <Stagger className="grid gap-4 @lg:grid-cols-2 @5xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] @5xl:items-start">
         <Rise className={col}>
-          <div className={`order-3 ${wide}`}><MapCard d={d} v={v} onExpand={() => setBig(true)} /></div>
+          <div className={`order-3 ${wide}`}>
+            <MapCard d={d} v={v} onExpand={() => setBig(true)} />
+          </div>
         </Rise>
         <Rise className={col}>
-          <div className="min-w-0 order-1 @5xl:order-none"><StatusCard d={d} v={v} /></div>
-          <div className="min-w-0 order-2 @5xl:order-none"><ControlsCard d={d} v={v} /></div>
-          <div className={`order-4 ${wide}`}><MaintenanceCard d={d} /></div>
-          <div className={`order-5 ${wide}`}><DetailsCard d={d} v={v} /></div>
+          <div className="min-w-0 order-1 @5xl:order-none">
+            <StatusCard d={d} v={v} />
+          </div>
+          <div className="min-w-0 order-2 @5xl:order-none">
+            <ControlsCard d={d} v={v} />
+          </div>
+          <div className={`order-4 ${wide}`}>
+            <MaintenanceCard d={d} />
+          </div>
+          <div className={`order-5 ${wide}`}>
+            <DetailsCard d={d} v={v} />
+          </div>
         </Rise>
       </Stagger>
       <Modal open={big} onClose={() => setBig(false)} wide zoom>
@@ -287,9 +362,13 @@ function MowerPanels({ d, chooser }: { d: Device; chooser: ReactNode }) {
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-semibold flex-1 truncate">{d.name}</h2>
             <MowerStateChip value={v.state} stateMap={d.options.stateMap} />
-            <button type="button" className="btn btn-icon" onClick={() => setBig(false)} aria-label={t('common.close')}><X size={18} /></button>
+            <button type="button" className="btn btn-icon" onClick={() => setBig(false)} aria-label={t('common.close')}>
+              <X size={18} />
+            </button>
           </div>
-          <div className="mower-ground"><MowerMap d={d} values={v} className="mower-map-large" /></div>
+          <div className="mower-ground">
+            <MowerMap d={d} values={v} className="mower-map-large" />
+          </div>
         </div>
       </Modal>
     </div>
@@ -306,11 +385,7 @@ export function MowerView() {
     return (
       <div>
         <PageHeader title={t('common.lawnMower')} />
-        <Empty
-          icon={<LawnMower size={28} />}
-          title={t('mower.noMowerConfigured')}
-          text={t('mower.addAMowerUnder')}
-        >
+        <Empty icon={<LawnMower size={28} />} title={t('mower.noMowerConfigured')} text={t('mower.addAMowerUnder')}>
           <OpenSettingsButton />
         </Empty>
       </div>
@@ -319,7 +394,13 @@ export function MowerView() {
   const chooser = mowers.length > 1 && (
     <div className="flex flex-wrap gap-2">
       {mowers.map((m) => (
-        <button key={m.id} type="button" className={`chip ${m.id === d.id ? 'on' : ''}`} onClick={() => setSelected(m.id)} aria-pressed={m.id === d.id}>
+        <button
+          key={m.id}
+          type="button"
+          className={`chip ${m.id === d.id ? 'on' : ''}`}
+          onClick={() => setSelected(m.id)}
+          aria-pressed={m.id === d.id}
+        >
           {m.name}
         </button>
       ))}

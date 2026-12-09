@@ -50,7 +50,15 @@ export function autoRooms(rooms: Room[], devices: Device[]): VentilationRoom[] {
     const co2 = sensor('co2');
     if (!humidity && !co2) continue;
     const thermo = devs.find((d) => (d.type === 'thermostat' || d.type === 'climate') && d.states?.current)?.states.current;
-    out.push({ id: room.id, room: room.id, name: '', temperature: sensor('temperature') || thermo || '', humidity, co2, window: sensor('window') });
+    out.push({
+      id: room.id,
+      room: room.id,
+      name: '',
+      temperature: sensor('temperature') || thermo || '',
+      humidity,
+      co2,
+      window: sensor('window'),
+    });
   }
   return out;
 }

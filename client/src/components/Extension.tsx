@@ -13,8 +13,19 @@ import { api, appPath } from '../lib/api';
 import { useStateEntries, useStore } from '../lib/store';
 import { ICONS } from '../lib/icons';
 import {
-  BRIDGE_PROTOCOL, changedValues, datapointOf, extensionConfig, extensionValues, formatCardValue, initMessage, missingSettings, parseBridgeMessage, resolveWrite,
-  type ExtensionCard, type ExtensionConfig, type ExtensionManifest,
+  BRIDGE_PROTOCOL,
+  changedValues,
+  datapointOf,
+  extensionConfig,
+  extensionValues,
+  formatCardValue,
+  initMessage,
+  missingSettings,
+  parseBridgeMessage,
+  resolveWrite,
+  type ExtensionCard,
+  type ExtensionConfig,
+  type ExtensionManifest,
 } from '../lib/extensions';
 import { Empty, PageHeader, Slider, Toggle } from './ui';
 import { t } from '../lib/i18n';
@@ -40,7 +51,15 @@ function useExtension(id: string) {
 function themeColors() {
   const css = getComputedStyle(document.documentElement);
   const pick = (v: string) => css.getPropertyValue(v).trim();
-  return { bg: pick('--bg'), bg2: pick('--bg2'), fg: pick('--fg'), muted: pick('--muted'), card: pick('--card'), line: pick('--line'), accent: '#7c5cff' };
+  return {
+    bg: pick('--bg'),
+    bg2: pick('--bg2'),
+    fg: pick('--fg'),
+    muted: pick('--muted'),
+    card: pick('--card'),
+    line: pick('--line'),
+    accent: '#7c5cff',
+  };
 }
 
 /* ------------------------------------------------------------------ cards */
@@ -68,7 +87,9 @@ function ExtensionCardView({ card, manifest, cfg }: { card: ExtensionCard; manif
     return (
       <div className="glass tile p-4">
         <div className="text-xs text-muted">{label}</div>
-        <div className="text-2xl font-bold tabular-nums leading-tight mt-1">{id ? formatCardValue(value, card.unit, card.decimals) : <CardMissing />}</div>
+        <div className="text-2xl font-bold tabular-nums leading-tight mt-1">
+          {id ? formatCardValue(value, card.unit, card.decimals) : <CardMissing />}
+        </div>
       </div>
     );
   }
@@ -78,7 +99,7 @@ function ExtensionCardView({ card, manifest, cfg }: { card: ExtensionCard; manif
       <div className={`glass tile p-4 flex items-center justify-between gap-3 ${on ? 'active' : ''}`}>
         <div className="min-w-0">
           <div className="text-sm font-semibold truncate">{label}</div>
-          <div className="text-xs text-muted">{id ? (on ? t('common.on') : t('common.off')) : <CardMissing />}</div>
+          <div className="text-xs text-muted">{id ? on ? t('common.on') : t('common.off') : <CardMissing />}</div>
         </div>
         {id && <Toggle checked={on} onChange={(v) => set(id, v)} label={label} />}
       </div>
@@ -91,7 +112,9 @@ function ExtensionCardView({ card, manifest, cfg }: { card: ExtensionCard; manif
       <div className="glass tile p-4">
         <div className="flex items-baseline justify-between gap-2 mb-2">
           <div className="text-sm font-semibold truncate">{label}</div>
-          <div className="text-sm tabular-nums text-muted">{id ? formatCardValue(Number.isFinite(n) ? n : null, card.unit) : <CardMissing />}</div>
+          <div className="text-sm tabular-nums text-muted">
+            {id ? formatCardValue(Number.isFinite(n) ? n : null, card.unit) : <CardMissing />}
+          </div>
         </div>
         {id && <Slider value={current} min={card.min} max={card.max} step={card.step} onCommit={(v) => set(id, v)} label={label} />}
       </div>
@@ -104,8 +127,16 @@ function ExtensionCardView({ card, manifest, cfg }: { card: ExtensionCard; manif
     <div className="glass tile p-4 flex items-center justify-between gap-3">
       <div className="text-sm font-semibold min-w-0">{title}</div>
       {id ? (
-        <button type="button" className="btn primary shrink-0" onClick={() => (!card.confirm || window.confirm(card.confirm)) && set(id, card.value)}>{action}</button>
-      ) : <CardMissing />}
+        <button
+          type="button"
+          className="btn primary shrink-0"
+          onClick={() => (!card.confirm || window.confirm(card.confirm)) && set(id, card.value)}
+        >
+          {action}
+        </button>
+      ) : (
+        <CardMissing />
+      )}
     </div>
   );
 }
@@ -113,7 +144,9 @@ function ExtensionCardView({ card, manifest, cfg }: { card: ExtensionCard; manif
 function ExtensionCards({ cards, manifest, cfg }: { cards: ExtensionCard[]; manifest: ExtensionManifest; cfg: ExtensionConfig }) {
   return (
     <div className="grid-cards">
-      {cards.map((card, i) => <ExtensionCardView key={i} card={card} manifest={manifest} cfg={cfg} />)}
+      {cards.map((card, i) => (
+        <ExtensionCardView key={i} card={card} manifest={manifest} cfg={cfg} />
+      ))}
     </div>
   );
 }
@@ -121,7 +154,17 @@ function ExtensionCards({ cards, manifest, cfg }: { cards: ExtensionCard[]; mani
 /* ------------------------------------------------------------------ sandboxed page */
 
 /** The module's own HTML page in a sandbox, connected through the postMessage bridge. */
-function ExtensionFrame({ manifest, cfg, entry, view }: { manifest: ExtensionManifest; cfg: ExtensionConfig; entry: string; view: 'page' | 'widget' }) {
+function ExtensionFrame({
+  manifest,
+  cfg,
+  entry,
+  view,
+}: {
+  manifest: ExtensionManifest;
+  cfg: ExtensionConfig;
+  entry: string;
+  view: 'page' | 'widget';
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   // subscribe only to the module's own datapoints: an iframe page must not re-render (and diff its
   // values) on every state change of the whole house
@@ -158,7 +201,8 @@ function ExtensionFrame({ manifest, cfg, entry, view }: { manifest: ExtensionMan
       else if (msg.type === 'resize') {
         if (view === 'page') setHeight(Math.min(10000, Math.max(120, Math.ceil(msg.height))));
       } else {
-        const reply = (ok: boolean, error?: string) => post({ protocol: BRIDGE_PROTOCOL, type: 'result', requestId: msg.requestId, ok, ...(error ? { error } : {}) });
+        const reply = (ok: boolean, error?: string) =>
+          post({ protocol: BRIDGE_PROTOCOL, type: 'result', requestId: msg.requestId, ok, ...(error ? { error } : {}) });
         const target = resolveWrite(latest.current.manifest, latest.current.cfg, msg.key, msg.value);
         if ('error' in target) reply(false, target.error);
         else {
@@ -214,11 +258,15 @@ function MissingHint({ manifest, cfg, compact = false }: { manifest: ExtensionMa
   const missing = missingSettings(manifest, cfg);
   if (!missing.length) return null;
   return (
-    <div className={`flex items-start gap-2 text-xs rounded-xl px-3 py-2 bg-amber-500/10 border border-amber-400/30 ${compact ? 'mb-2' : 'mb-4'}`}>
+    <div
+      className={`flex items-start gap-2 text-xs rounded-xl px-3 py-2 bg-amber-500/10 border border-amber-400/30 ${compact ? 'mb-2' : 'mb-4'}`}
+    >
       <TriangleAlert size={14} className="shrink-0 mt-0.5 text-amber-400" />
       <span>
         {t('extensions.notConfiguredYetSettings', { settings: missing.map((s) => s.label).join(', ') })}{' '}
-        <button type="button" className="underline" onClick={openModuleSettings}>{t('extensions.settingsModules')}</button>
+        <button type="button" className="underline" onClick={openModuleSettings}>
+          {t('extensions.settingsModules')}
+        </button>
       </span>
     </div>
   );
@@ -239,8 +287,14 @@ export function ExtensionPage({ id }: { id: string }) {
   const reason = unavailable(manifest, cfg, 'page');
   if (reason || !manifest || !cfg) {
     return (
-      <Empty icon={<Puzzle size={28} />} title={t('extensions.moduleUnavailable')} text={reason + ' ' + t('extensions.externalModulesAreInstalledAnd')}>
-        <button type="button" className="btn primary" onClick={openModuleSettings}>{t('extensions.openModules')}</button>
+      <Empty
+        icon={<Puzzle size={28} />}
+        title={t('extensions.moduleUnavailable')}
+        text={reason + ' ' + t('extensions.externalModulesAreInstalledAnd')}
+      >
+        <button type="button" className="btn primary" onClick={openModuleSettings}>
+          {t('extensions.openModules')}
+        </button>
       </Empty>
     );
   }

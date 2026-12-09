@@ -23,12 +23,19 @@ test('sanitizeDashboard keeps known widgets inside the grid', () => {
 test('sanitizeDashboard makes ids unique and cleans the options', () => {
   const d = sanitizeDashboard({
     widgets: [
-      { id: 'a', type: 'devices', options: { devices: ['d1', 'd1', 3, ''], title: 'x'.repeat(3000), evil: { nested: true }, 'bad-key': 1, n: Infinity } },
+      {
+        id: 'a',
+        type: 'devices',
+        options: { devices: ['d1', 'd1', 3, ''], title: 'x'.repeat(3000), evil: { nested: true }, 'bad-key': 1, n: Infinity },
+      },
       { id: 'a', type: 'text' },
       { type: 'room' },
     ],
   });
-  assert.deepEqual(d.widgets.map((w) => w.id), ['a', 'a-2', 'room']);
+  assert.deepEqual(
+    d.widgets.map((w) => w.id),
+    ['a', 'a-2', 'room'],
+  );
   assert.deepEqual(d.widgets[0].options.devices, ['d1']);
   assert.equal(d.widgets[0].options.title.length, 2000);
   assert.deepEqual(Object.keys(d.widgets[0].options), ['devices', 'title']);
@@ -45,11 +52,14 @@ test('sanitizeDashboard keeps the detail widgets and their display options', () 
     ],
   });
 
-  assert.deepEqual(d.widgets.map((w) => [w.type, w.options]), [
-    ['weatherPart', { part: 'uv', scale: false }],
-    ['energyPart', { part: 'production' }],
-    ['lights', { compact: true }],
-  ]);
+  assert.deepEqual(
+    d.widgets.map((w) => [w.type, w.options]),
+    [
+      ['weatherPart', { part: 'uv', scale: false }],
+      ['energyPart', { part: 'production' }],
+      ['lights', { compact: true }],
+    ],
+  );
 });
 
 test('kiosk sensor widget survives server sanitization', () => {

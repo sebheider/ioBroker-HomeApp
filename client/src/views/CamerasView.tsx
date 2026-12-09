@@ -24,7 +24,10 @@ export function CamerasView() {
 
   return (
     <div>
-      <PageHeader title={t('common.cameras')} subtitle={survError ?? t('cameras.countCamerasMotionEventsAppear', { count: cameras.length })} />
+      <PageHeader
+        title={t('common.cameras')}
+        subtitle={survError ?? t('cameras.countCamerasMotionEventsAppear', { count: cameras.length })}
+      />
       {cameras.length === 0 ? (
         <Empty icon={<Camera size={28} />} title={t('cameras.noCamerasFound')} text={t('cameras.connectSynologySurveillanceStationIn')}>
           <OpenSettingsButton />
@@ -32,7 +35,11 @@ export function CamerasView() {
       ) : (
         <>
           <Stagger className="grid-wide">
-            {cameras.map((c) => <Rise key={c.id}><CameraTile cam={c} onOpen={() => open(c.id)} /></Rise>)}
+            {cameras.map((c) => (
+              <Rise key={c.id}>
+                <CameraTile cam={c} onOpen={() => open(c.id)} />
+              </Rise>
+            ))}
           </Stagger>
           <h2 className="section-title mt-8 mb-3">{t('cameras.recentMotion')}</h2>
           {motion.length === 0 ? (
@@ -40,12 +47,23 @@ export function CamerasView() {
           ) : (
             <div className="glass divide-y divide-[var(--line)]">
               {motion.slice(0, 12).map((e) => (
-                <button key={motionKey(e)} className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[var(--card-hover)] transition-colors first:rounded-t-3xl last:rounded-b-3xl" onClick={() => open(e.cameraId)}>
+                <button
+                  key={motionKey(e)}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[var(--card-hover)] transition-colors first:rounded-t-3xl last:rounded-b-3xl"
+                  onClick={() => open(e.cameraId)}
+                >
                   <ColoredKindIcon kind={e.kind} size={16} />
                   <span className="font-medium">{e.name}</span>
-                  <span className="text-xs font-semibold" style={{ color: KIND_STYLE[e.kind].color }}>{t(MOTION_LABEL[e.kind])}</span>
-                  <span className="text-xs text-muted hidden sm:inline">{e.source}{e.reason !== null && e.reason !== '' ? ' · ' + t('cameras.typeReason', { reason: e.reason }) : ''}</span>
-                  <span className="ml-auto text-xs text-muted whitespace-nowrap">{new Date(e.ts).toLocaleTimeString(intlLocale())} · {timeAgo(e.ts)}</span>
+                  <span className="text-xs font-semibold" style={{ color: KIND_STYLE[e.kind].color }}>
+                    {t(MOTION_LABEL[e.kind])}
+                  </span>
+                  <span className="text-xs text-muted hidden sm:inline">
+                    {e.source}
+                    {e.reason !== null && e.reason !== '' ? ' · ' + t('cameras.typeReason', { reason: e.reason }) : ''}
+                  </span>
+                  <span className="ml-auto text-xs text-muted whitespace-nowrap">
+                    {new Date(e.ts).toLocaleTimeString(intlLocale())} · {timeAgo(e.ts)}
+                  </span>
                 </button>
               ))}
             </div>

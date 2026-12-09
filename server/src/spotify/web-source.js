@@ -58,7 +58,11 @@ export class SpotifyWebSource {
     const res = await this.fetch(`${ACCOUNTS}/api/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: this.cfg.refreshToken, client_id: this.cfg.clientId }).toString(),
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token: this.cfg.refreshToken,
+        client_id: this.cfg.clientId,
+      }).toString(),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -124,7 +128,9 @@ export class SpotifyWebSource {
   /** Playlists of the account. */
   async playlists() {
     const r = await this.call('GET', '/me/playlists', { query: { limit: PLAYLIST_LIMIT } });
-    return list(r?.items).filter((p) => p.uri).map(playlistCollection);
+    return list(r?.items)
+      .filter((p) => p.uri)
+      .map(playlistCollection);
   }
 
   /** Playback queue. */
@@ -196,7 +202,7 @@ async function readJson(res) {
 /** SpotifyError for an error answer (`error` is an object with message and reason, or a string). */
 function apiError(res, error) {
   const reason = error?.reason ?? null;
-  const message = typeof error === 'string' ? error : error?.message ?? '';
+  const message = typeof error === 'string' ? error : (error?.message ?? '');
   const err = new SpotifyError(res.status, spotifyMessage(res.status, reason, message), { reason });
   if (res.status === 429) err.retryAfter = Number(res.headers.get('retry-after')) || DEFAULT_RETRY_AFTER_S;
   return err;

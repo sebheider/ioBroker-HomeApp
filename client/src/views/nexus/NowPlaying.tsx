@@ -15,7 +15,9 @@ export function NowPlaying({ compact }: { compact: boolean }) {
       <div className="nx-music">
         <SpotifyCover track={s.track} small className="nx-music-cover" />
         <div className="min-w-0 flex-1 nx-music-meta">
-          <div className="nx-pfile !mt-0 flex items-center gap-2"><Equalizer playing={s.playing} className="shrink-0" /> <span className="truncate">{s.track.name}</span></div>
+          <div className="nx-pfile !mt-0 flex items-center gap-2">
+            <Equalizer playing={s.playing} className="shrink-0" /> <span className="truncate">{s.track.name}</span>
+          </div>
           <div className="nx-music-artist">{s.track.artists}</div>
           {compact && <SpotifyProgress s={s} compact />}
         </div>

@@ -98,7 +98,9 @@ export class ExtensionRegistry {
 
   /** Manifests of the modules that can be used. */
   manifests() {
-    return this.list().filter((i) => i.manifest).map((i) => i.manifest);
+    return this.list()
+      .filter((i) => i.manifest)
+      .map((i) => i.manifest);
   }
 
   /**

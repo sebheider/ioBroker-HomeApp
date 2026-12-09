@@ -41,16 +41,36 @@
 }
 
 /* accent colours, selected per card via the tone-* classes */
-.tone-light { --tone: #fbbf24; }
-.tone-heat { --tone: #fb7185; }
-.tone-warm { --tone: #fb923c; }
-.tone-cool { --tone: #38bdf8; }
-.tone-green { --tone: #34d399; }
-.tone-energy { --tone: #facc15; }
-.tone-violet { --tone: #a78bfa; }
-.tone-alert { --tone: #f43f5e; }
+.tone-light {
+  --tone: #fbbf24;
+}
+.tone-heat {
+  --tone: #fb7185;
+}
+.tone-warm {
+  --tone: #fb923c;
+}
+.tone-cool {
+  --tone: #38bdf8;
+}
+.tone-green {
+  --tone: #34d399;
+}
+.tone-energy {
+  --tone: #facc15;
+}
+.tone-violet {
+  --tone: #a78bfa;
+}
+.tone-alert {
+  --tone: #f43f5e;
+}
 
-html, body, #root { height: 100%; }
+html,
+body,
+#root {
+  height: 100%;
+}
 body {
   margin: 0;
   background: var(--bg);
@@ -61,5 +81,12 @@ body {
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
-input, select, textarea { user-select: text; }
-* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+input,
+select,
+textarea {
+  user-select: text;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}

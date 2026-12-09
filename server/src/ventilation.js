@@ -130,7 +130,15 @@ export function autoRooms(cfg) {
     const co2 = sensor('co2');
     if (!humidity && !co2) continue;
     const thermostat = devices.find((d) => ['thermostat', 'climate'].includes(d.type) && d.states?.current)?.states.current;
-    rooms.push({ id: room.id, room: room.id, name: '', temperature: sensor('temperature') || thermostat || '', humidity, co2, window: sensor('window') });
+    rooms.push({
+      id: room.id,
+      room: room.id,
+      name: '',
+      temperature: sensor('temperature') || thermostat || '',
+      humidity,
+      co2,
+      window: sensor('window'),
+    });
   }
   return rooms;
 }

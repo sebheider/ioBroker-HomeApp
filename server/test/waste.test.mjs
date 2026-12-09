@@ -3,7 +3,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseIcs, dayKey, shortLabel, wasteKind, groupByDay, wasteHints, sanitizeWaste, previewWaste, WasteService, demoWasteEvents } from '../src/waste.js';
+import {
+  parseIcs,
+  dayKey,
+  shortLabel,
+  wasteKind,
+  groupByDay,
+  wasteHints,
+  sanitizeWaste,
+  previewWaste,
+  WasteService,
+  demoWasteEvents,
+} from '../src/waste.js';
 import { getServerLocale, setServerLocale } from '../src/i18n/index.js';
 
 const SAMPLE = fs.readFileSync(new URL('./fixtures/waste-sample.ics', import.meta.url), 'utf8');
@@ -49,7 +60,10 @@ test('line folding, escaped text, UTC times, RRULE and EXDATE', () => {
     'END:VCALENDAR',
   ].join('\r\n');
   const ev = parseIcs(ics);
-  assert.deepEqual(ev.filter((e) => e.summary === 'Restmüll').map((e) => e.date), ['2026-01-01', '2026-01-29', '2026-02-12']);
+  assert.deepEqual(
+    ev.filter((e) => e.summary === 'Restmüll').map((e) => e.date),
+    ['2026-01-01', '2026-01-29', '2026-02-12'],
+  );
   assert.equal(ev.find((e) => e.summary === 'Papier, Pappe').date, dayKey(new Date(Date.UTC(2026, 0, 5, 23))));
   assert.ok(!ev.some((e) => e.summary === 'Bio'));
 });
@@ -118,7 +132,10 @@ test('ICS edge cases: escaped backslash, monthly rules on the 31st, old rules re
   const ev = (lines) => ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', ...lines, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   assert.equal(parseIcs(ev(['DTSTART;VALUE=DATE:20260105', 'SUMMARY:A\\\\nB\\nC']))[0].summary, 'A\\nB\nC');
   const monthly = parseIcs(ev(['DTSTART;VALUE=DATE:20260131', 'RRULE:FREQ=MONTHLY;COUNT=3', 'SUMMARY:M']), { until: '2026-12-31' });
-  assert.deepEqual(monthly.map((e) => e.date), ['2026-01-31', '2026-03-31', '2026-05-31']);
+  assert.deepEqual(
+    monthly.map((e) => e.date),
+    ['2026-01-31', '2026-03-31', '2026-05-31'],
+  );
   const weekly = parseIcs(ev(['DTSTART;VALUE=DATE:20150105', 'RRULE:FREQ=WEEKLY', 'SUMMARY:W']), { until: '2026-12-31' });
   assert.ok(weekly.some((e) => e.date >= '2026-12-01'));
 });
@@ -146,13 +163,19 @@ test('disabled service and demo calendar', () => {
 });
 
 test('previewWaste summarises a calendar', async () => {
-  const p = await previewWaste('webcal://example.org/x', { fetchImpl: async () => ({ ok: true, text: async () => SAMPLE }), now: new Date(2026, 10, 20) });
+  const p = await previewWaste('webcal://example.org/x', {
+    fetchImpl: async () => ({ ok: true, text: async () => SAMPLE }),
+    now: new Date(2026, 10, 20),
+  });
   assert.equal(p.url, 'https://example.org/x');
   assert.equal(p.count, 15);
   assert.equal(p.kinds.length, 4);
   assert.equal(p.next[0].date, '2026-11-26');
   await assert.rejects(previewWaste('ftp://x'), /http/);
-  await assert.rejects(previewWaste('https://x', { fetchImpl: async () => ({ ok: true, text: async () => '<html>' }) }), /not an iCalendar/);
+  await assert.rejects(
+    previewWaste('https://x', { fetchImpl: async () => ({ ok: true, text: async () => '<html>' }) }),
+    /not an iCalendar/,
+  );
 });
 
 test('hints are worded in the language of the receiver, the calendar names stay as they are', () => {

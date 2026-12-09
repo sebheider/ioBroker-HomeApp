@@ -32,8 +32,27 @@ const DEFAULT_WIDGET_SIZE = [4, 3];
 
 /** Ids that would be confusing next to the pages and built-in modules of the app. */
 const RESERVED_IDS = new Set([
-  'home', 'weather', 'rooms', 'lights', 'climate', 'energy', 'cameras', 'spotify', 'printer', 'mower', 'radar', 'settings',
-  'modules', 'module', 'extensions', 'extension', 'homeapp', 'api', 'demo', 'iobroker', 'kiosk',
+  'home',
+  'weather',
+  'rooms',
+  'lights',
+  'climate',
+  'energy',
+  'cameras',
+  'spotify',
+  'printer',
+  'mower',
+  'radar',
+  'settings',
+  'modules',
+  'module',
+  'extensions',
+  'extension',
+  'homeapp',
+  'api',
+  'demo',
+  'iobroker',
+  'kiosk',
 ]);
 
 export const SETTING_TYPES = ['datapoint', 'text', 'number', 'boolean', 'select'];
@@ -69,7 +88,8 @@ function numberSetting(s, field) {
   const step = number(s.step, `${field}.step`);
   if (step !== undefined && step <= 0) fail('extensions.fieldNotPositive', { field: `${field}.step` });
   const def = number(s.default, `${field}.default`);
-  if (def !== undefined && ((min !== undefined && def < min) || (max !== undefined && def > max))) fail('extensions.defaultOutOfRange', { field: `${field}.default` });
+  if (def !== undefined && ((min !== undefined && def < min) || (max !== undefined && def > max)))
+    fail('extensions.defaultOutOfRange', { field: `${field}.default` });
   const out = { default: def ?? null, unit: text(s.unit, `${field}.unit`, { max: MAX_UNIT }) };
   if (min !== undefined) out.min = min;
   if (max !== undefined) out.max = max;
@@ -122,7 +142,8 @@ function valueCard(c, field) {
   const out = { unit: text(c.unit, `${field}.unit`, { max: MAX_UNIT }) };
   const decimals = number(c.decimals, `${field}.decimals`);
   if (decimals !== undefined) {
-    if (!Number.isInteger(decimals) || decimals < 0 || decimals > MAX_DECIMALS) fail('extensions.decimalsInvalid', { field: `${field}.decimals`, max: MAX_DECIMALS });
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > MAX_DECIMALS)
+      fail('extensions.decimalsInvalid', { field: `${field}.decimals`, max: MAX_DECIMALS });
     out.decimals = decimals;
   }
   return out;
@@ -142,7 +163,8 @@ function sliderCard(c, field) {
 function buttonCard(c, field) {
   const valid = ['string', 'number', 'boolean'].includes(typeof c.value) && (typeof c.value !== 'number' || Number.isFinite(c.value));
   if (!valid) fail('extensions.buttonValueInvalid', { field: `${field}.value` });
-  if (typeof c.value === 'string' && c.value.length > MAX_TEXT_VALUE) fail('extensions.fieldTooLong', { field: `${field}.value`, max: MAX_TEXT_VALUE });
+  if (typeof c.value === 'string' && c.value.length > MAX_TEXT_VALUE)
+    fail('extensions.fieldTooLong', { field: `${field}.value`, max: MAX_TEXT_VALUE });
   return { value: c.value, confirm: text(c.confirm, `${field}.confirm`, { max: MAX_CONFIRM }) };
 }
 

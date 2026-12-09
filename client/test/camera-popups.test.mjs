@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { CAMERA_POPUP_PAUSE_MINUTES, loadCameraPopupPause, saveCameraPopupPause, shouldShowCameraPopup } from '../src/lib/cameraPopups.ts';
 
 const event = (kind = 'motion', popup = true) => ({
-  cameraId: '1', name: 'Eingang', ts: 1000, source: 'Webhook', kind, reason: null, popup,
+  cameraId: '1',
+  name: 'Eingang',
+  ts: 1000,
+  source: 'Webhook',
+  kind,
+  reason: null,
+  popup,
 });
 
 function storage(t) {
@@ -81,7 +87,9 @@ test('unavailable browser storage does not break loading, pausing or resuming', 
   storage(t);
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
-    get() { throw new Error('Storage unavailable'); },
+    get() {
+      throw new Error('Storage unavailable');
+    },
   });
   assert.equal(loadCameraPopupPause(1000), 0);
   assert.doesNotThrow(() => saveCameraPopupPause(2000));
@@ -93,9 +101,18 @@ test('cameras stay on the overview for their pop-up time plus the hold time', as
   const seconds = { motion: 30, people: 60 };
   const at = (cameraId, ts, kind = 'motion', popup = true) => ({ ...event(kind, popup), cameraId, ts });
   const now = 1_000_000;
-  const events = [at('2', now - 10_000), at('1', now - 20_000), at('1', now - 100_000, 'people'), at('3', now - 300_000), at('4', now - 5_000, 'motion', false)];
+  const events = [
+    at('2', now - 10_000),
+    at('1', now - 20_000),
+    at('1', now - 100_000, 'people'),
+    at('3', now - 300_000),
+    at('4', now - 5_000, 'motion', false),
+  ];
   const list = recentMotionCameras(events, seconds, now, 180);
-  assert.deepEqual(list.map((e) => e.cameraId), ['2', '1']);
+  assert.deepEqual(
+    list.map((e) => e.cameraId),
+    ['2', '1'],
+  );
   assert.equal(list[1].kind, 'people');
   assert.equal(list[1].ts, now - 20_000);
   // motion: 30 s pop-up + 180 s hold

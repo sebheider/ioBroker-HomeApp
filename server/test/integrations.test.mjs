@@ -127,7 +127,12 @@ test('a weather station profile adds sensors (keeping the short ids of the defau
     'mqtt.0.fridge.temperatur': {},
   });
   const { weatherStates } = await applyProfiles([profile('mqtt-weatherman')], ctx);
-  assert.deepEqual(devices.map((d) => d.id).sort(), ['weather_mqtt_0_garden_barometer', 'weather_mqtt_0_garden_temperatur', 'weather_temperatur', 'weather_wind_mittel']);
+  assert.deepEqual(devices.map((d) => d.id).sort(), [
+    'weather_mqtt_0_garden_barometer',
+    'weather_mqtt_0_garden_temperatur',
+    'weather_temperatur',
+    'weather_wind_mittel',
+  ]);
   assert.deepEqual(weatherStates, { temperature: 'mqtt.0.WeatherMan.temperatur', windSpeed: 'mqtt.0.WeatherMan.wind_mittel' });
 });
 
@@ -140,14 +145,26 @@ test('own profiles add manufacturers without code, replace built-in ones and inv
       vendor: 'ACME',
       adapter: 'acme',
       units: { anchor: ['^acme\\.\\d+\\.[^.]+\\.activity$'], base: 'strip:.activity' },
-      devices: [{ type: 'mower', id: 'acme_{path}', name: { fallback: 'My mower' }, room: { named: 'names.garden' }, states: { state: 'activity', command: 'command' }, options: { commandValues: [{ value: 'start', label: 'START' }] } }],
+      devices: [
+        {
+          type: 'mower',
+          id: 'acme_{path}',
+          name: { fallback: 'My mower' },
+          room: { named: 'names.garden' },
+          states: { state: 'activity', command: 'command' },
+          options: { commandValues: [{ value: 'start', label: 'START' }] },
+        },
+      ],
     };
     fs.writeFileSync(path.join(dir, 'acme.json'), JSON.stringify(own));
     fs.writeFileSync(path.join(dir, 'broken.json'), JSON.stringify({ id: 'x', categories: ['toaster'] }));
     fs.writeFileSync(path.join(dir, 'navimow.json'), JSON.stringify({ ...own, id: 'navimow', vendor: 'Replaced' }));
     const registry = new IntegrationRegistry({ ownDir: dir });
     assert.equal(registry.profiles.find((p) => p.id === 'navimow').vendor, 'Replaced');
-    assert.deepEqual(registry.errors.map((e) => e.file), ['broken.json']);
+    assert.deepEqual(
+      registry.errors.map((e) => e.file),
+      ['broken.json'],
+    );
     const { ctx, devices } = context({ 'acme.0.m1.activity': {}, 'acme.0.m1.command': {} });
     await applyProfiles(registry.profiles, ctx);
     assert.deepEqual(devices.find((d) => d.id === 'acme_0_m1')?.options, { commandValues: [{ value: 'start', label: 'START' }] });
@@ -157,9 +174,18 @@ test('own profiles add manufacturers without code, replace built-in ones and inv
 });
 
 test('profiles are validated', () => {
-  assert.throws(() => compileProfile({ id: 'x', categories: ['mower'], vendor: 'X', adapter: 'x', units: { anchor: ['('] }, devices: [] }), /regular expression/);
-  assert.throws(() => compileProfile({ id: 'x', categories: ['mower'], vendor: 'X', adapter: 'Not An Adapter', units: { anchor: ['x'] }, devices: [] }), /adapter/);
-  assert.throws(() => compileProfile({ id: 'x', categories: ['mower'], vendor: 'X', adapter: 'x', units: { anchor: ['x'] } }), /provides nothing/);
+  assert.throws(
+    () => compileProfile({ id: 'x', categories: ['mower'], vendor: 'X', adapter: 'x', units: { anchor: ['('] }, devices: [] }),
+    /regular expression/,
+  );
+  assert.throws(
+    () => compileProfile({ id: 'x', categories: ['mower'], vendor: 'X', adapter: 'Not An Adapter', units: { anchor: ['x'] }, devices: [] }),
+    /adapter/,
+  );
+  assert.throws(
+    () => compileProfile({ id: 'x', categories: ['mower'], vendor: 'X', adapter: 'x', units: { anchor: ['x'] } }),
+    /provides nothing/,
+  );
 });
 
 test('the status tells which adapters are installed and running and how many devices they feed', async () => {

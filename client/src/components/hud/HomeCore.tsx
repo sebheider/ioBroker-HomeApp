@@ -9,13 +9,28 @@ import { toneStyle, polar, arcPath } from './shared';
  * state of the house (OK / warning / alarm); on a warning or alarm a warning symbol replaces the house,
  * shock waves run outwards and the core pulses faster.
  */
-export function HomeCore({ color, label, sub, size = 'clamp(210px, 64vw, 290px)', state = 'ok' }: { color: string; label: string; sub?: string; size?: string; state?: 'ok' | 'warning' | 'alarm' }) {
+export function HomeCore({
+  color,
+  label,
+  sub,
+  size = 'clamp(210px, 64vw, 290px)',
+  state = 'ok',
+}: {
+  color: string;
+  label: string;
+  sub?: string;
+  size?: string;
+  state?: 'ok' | 'warning' | 'alarm';
+}) {
   const gid = useSvgId('core');
   const ticks = Array.from({ length: 72 }, (_, i) => i);
   const alert = state !== 'ok';
   const StateIcon = state === 'alarm' ? Siren : state === 'warning' ? TriangleAlert : House;
   return (
-    <div className={`hud-core relative shrink-0 mx-auto ${alert ? `is-${state}` : ''}`} style={{ ...toneStyle(color), width: size, height: size }}>
+    <div
+      className={`hud-core relative shrink-0 mx-auto ${alert ? `is-${state}` : ''}`}
+      style={{ ...toneStyle(color), width: size, height: size }}
+    >
       <div className="hud-core-sweep" aria-hidden />
       {alert && (
         <>
@@ -34,19 +49,40 @@ export function HomeCore({ color, label, sub, size = 'clamp(210px, 64vw, 290px)'
         {/* outer ring with four brackets */}
         <g className="hud-spin hud-spin-60" style={{ transformOrigin: '130px 130px' }}>
           <circle cx="130" cy="130" r="126" fill="none" stroke="var(--tone)" strokeOpacity="0.3" strokeWidth="1" strokeDasharray="2 10" />
-          {[0, 90, 180, 270].map((a) => <path key={a} d={arcPath(130, 130, 126, a - 12, a + 12)} fill="none" stroke="var(--tone)" strokeWidth="2.5" strokeLinecap="round" />)}
+          {[0, 90, 180, 270].map((a) => (
+            <path
+              key={a}
+              d={arcPath(130, 130, 126, a - 12, a + 12)}
+              fill="none"
+              stroke="var(--tone)"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          ))}
         </g>
         {/* tick ring, turning the other way */}
         <g className="hud-spin hud-spin-90 hud-spin-rev" style={{ transformOrigin: '130px 130px' }}>
           {ticks.map((i) => {
             const [x1, y1] = polar(130, 130, i % 6 ? 108 : 103, i * 5);
             const [x2, y2] = polar(130, 130, 112, i * 5);
-            return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--tone)" strokeOpacity={i % 6 ? 0.35 : 0.8} strokeWidth="1.2" />;
+            return (
+              <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--tone)" strokeOpacity={i % 6 ? 0.35 : 0.8} strokeWidth="1.2" />
+            );
           })}
         </g>
         {/* three fast arcs */}
         <g className="hud-spin hud-spin-14" style={{ transformOrigin: '130px 130px' }}>
-          {[0, 120, 240].map((a) => <path key={a} d={arcPath(130, 130, 94, a, a + 70)} fill="none" stroke="var(--tone)" strokeOpacity="0.75" strokeWidth="3" strokeLinecap="round" />)}
+          {[0, 120, 240].map((a) => (
+            <path
+              key={a}
+              d={arcPath(130, 130, 94, a, a + 70)}
+              fill="none"
+              stroke="var(--tone)"
+              strokeOpacity="0.75"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          ))}
         </g>
         {/* orbit with satellites */}
         <g className="hud-spin hud-spin-9" style={{ transformOrigin: '130px 130px' }}>
@@ -61,8 +97,17 @@ export function HomeCore({ color, label, sub, size = 'clamp(210px, 64vw, 290px)'
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center pointer-events-none">
         <div className="flex flex-col items-center leading-tight">
-          <StateIcon size={alert ? 32 : 30} className={state === 'alarm' ? 'anim-alarm' : ''} style={{ color, filter: `drop-shadow(0 0 ${alert ? 12 : 8}px ${color})` }} />
-          <div className={`mt-1 font-bold uppercase tracking-[0.18em] ${alert ? 'text-[0.85rem] hud-glow-text' : 'text-[0.72rem]'}`} style={{ color }}>{label}</div>
+          <StateIcon
+            size={alert ? 32 : 30}
+            className={state === 'alarm' ? 'anim-alarm' : ''}
+            style={{ color, filter: `drop-shadow(0 0 ${alert ? 12 : 8}px ${color})` }}
+          />
+          <div
+            className={`mt-1 font-bold uppercase tracking-[0.18em] ${alert ? 'text-[0.85rem] hud-glow-text' : 'text-[0.72rem]'}`}
+            style={{ color }}
+          >
+            {label}
+          </div>
           {sub && <div className="text-[0.65rem] text-muted mt-0.5 max-w-[6.5rem]">{sub}</div>}
         </div>
       </div>

@@ -19,7 +19,9 @@ import {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, '..', 'src');
 const CATALOG_DIR = path.join(HERE, '..', '..', 'i18n');
-const catalogs = Object.fromEntries(Object.keys(LOCALES).map((code) => [code, JSON.parse(fs.readFileSync(path.join(CATALOG_DIR, code, 'frontend.json'), 'utf8'))]));
+const catalogs = Object.fromEntries(
+  Object.keys(LOCALES).map((code) => [code, JSON.parse(fs.readFileSync(path.join(CATALOG_DIR, code, 'frontend.json'), 'utf8'))]),
+);
 const de = catalogs.de;
 
 /** Restores the language state of the module after a test. */
@@ -120,7 +122,12 @@ test('every catalog has the same keys, non-empty texts and the same placeholders
     }
   }
   // the catalogs are kept sorted, so diffs stay small and entries easy to find
-  for (const [code, catalog] of Object.entries(catalogs)) assert.deepEqual(Object.keys(catalog), [...Object.keys(catalog)].sort((a, b) => a.localeCompare(b)), `order of ${code}`);
+  for (const [code, catalog] of Object.entries(catalogs))
+    assert.deepEqual(
+      Object.keys(catalog),
+      [...Object.keys(catalog)].sort((a, b) => a.localeCompare(b)),
+      `order of ${code}`,
+    );
 });
 
 /** Every `.ts` / `.tsx` file below src/. */
@@ -160,12 +167,21 @@ test('every key the code names exists in the catalogs, and every catalog key is 
     if (!(text in de)) missing.push(`${file}: ${text}`);
   }
   assert.deepEqual(missing, []);
-  assert.deepEqual(Object.keys(de).filter((key) => !used.has(key)), []);
+  assert.deepEqual(
+    Object.keys(de).filter((key) => !used.has(key)),
+    [],
+  );
 });
 
 test('the code contains no texts of the catalogs (they belong into i18n/)', () => {
   // texts that read the same in every language (brand names, units) may appear in the code
-  const languageSpecific = new Set(Object.keys(de).filter((key) => Object.values(catalogs).some((catalog) => catalog[key] !== de[key])).map((key) => de[key]));
-  const found = literals().filter(({ text }) => languageSpecific.has(text)).map(({ file, text }) => `${file}: ${text}`);
+  const languageSpecific = new Set(
+    Object.keys(de)
+      .filter((key) => Object.values(catalogs).some((catalog) => catalog[key] !== de[key]))
+      .map((key) => de[key]),
+  );
+  const found = literals()
+    .filter(({ text }) => languageSpecific.has(text))
+    .map(({ file, text }) => `${file}: ${text}`);
   assert.deepEqual(found, []);
 });

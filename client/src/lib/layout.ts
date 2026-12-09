@@ -29,9 +29,24 @@ export const usePageLayout = (page: LayoutPage): PageLayout => useStore((s) => s
 
 /** Labels (catalog keys) of the grouping modes per page (the built-in layout differs between the pages). */
 export const GROUP_MODE_LABELS: Record<LayoutPage, Record<GroupMode, string>> = {
-  lights: { default: 'settings.layout.defaultByRoom', room: 'settings.layout.byRoom', type: 'settings.layout.byDeviceType', none: 'settings.layout.noGroups' },
-  climate: { default: 'settings.layout.defaultSystemsThermostatsByRoom', room: 'settings.layout.byRoom', type: 'settings.layout.byDeviceType', none: 'settings.layout.noGroups' },
-  rooms: { default: 'settings.layout.byRoom', room: 'settings.layout.byRoom', type: 'settings.layout.byDeviceType', none: 'settings.layout.noGroups' },
+  lights: {
+    default: 'settings.layout.defaultByRoom',
+    room: 'settings.layout.byRoom',
+    type: 'settings.layout.byDeviceType',
+    none: 'settings.layout.noGroups',
+  },
+  climate: {
+    default: 'settings.layout.defaultSystemsThermostatsByRoom',
+    room: 'settings.layout.byRoom',
+    type: 'settings.layout.byDeviceType',
+    none: 'settings.layout.noGroups',
+  },
+  rooms: {
+    default: 'settings.layout.byRoom',
+    room: 'settings.layout.byRoom',
+    type: 'settings.layout.byDeviceType',
+    none: 'settings.layout.noGroups',
+  },
 };
 
 /** Sensor kinds shown on the climate page. */
@@ -41,7 +56,13 @@ const CLIMATE_SENSOR_KINDS = ['temperature', 'humidity', 'co2'];
 function pageDevices(page: LayoutPage, devices: Device[]): Device[] {
   if (page === 'rooms') return devices;
   if (page === 'lights') return devices.filter((d) => d.type === 'light' || d.type === 'switch');
-  return devices.filter((d) => d.type === 'heatpump' || d.type === 'climate' || d.type === 'thermostat' || (d.type === 'sensor' && CLIMATE_SENSOR_KINDS.includes(d.options.kind)));
+  return devices.filter(
+    (d) =>
+      d.type === 'heatpump' ||
+      d.type === 'climate' ||
+      d.type === 'thermostat' ||
+      (d.type === 'sensor' && CLIMATE_SENSOR_KINDS.includes(d.options.kind)),
+  );
 }
 
 /** Type key of a device; sensors are split by their kind (e.g. "sensor:humidity"). */
@@ -58,7 +79,11 @@ function typeGroup(key: string): { title: string; icon: string } {
 }
 
 /** Groups devices by a key; groups appear in the order of their first device. */
-function groupBy(devices: Device[], keyOf: (d: Device) => string, describe: (key: string) => { title: string; icon: string }): DeviceGroup[] {
+function groupBy(
+  devices: Device[],
+  keyOf: (d: Device) => string,
+  describe: (key: string) => { title: string; icon: string },
+): DeviceGroup[] {
   const groups = new Map<string, DeviceGroup>();
   for (const d of devices) {
     const key = keyOf(d);
@@ -78,10 +103,14 @@ function byRoom(devices: Device[], rooms: Room[]): DeviceGroup[] {
     if (!order.has(r.id)) order.set(r.id, i);
   });
   const rank = (id: string) => order.get(id) ?? rooms.length;
-  const groups = groupBy(devices, (d) => d.room || 'none', (key) => {
-    const r = known.get(key);
-    return { title: r?.name ?? (key === 'none' ? t('common.noRoom') : key), icon: r?.icon ?? 'home' };
-  });
+  const groups = groupBy(
+    devices,
+    (d) => d.room || 'none',
+    (key) => {
+      const r = known.get(key);
+      return { title: r?.name ?? (key === 'none' ? t('common.noRoom') : key), icon: r?.icon ?? 'home' };
+    },
+  );
   return groups.sort((a, b) => rank(a.key) - rank(b.key));
 }
 
@@ -114,7 +143,13 @@ function sortByOrder<T>(items: T[], keyOf: (x: T) => string, order: string[]): T
  * Groups of a page according to its layout.
  * @param includeHidden true for the settings editor (it lists hidden devices too)
  */
-export function pageGroups(page: LayoutPage, allDevices: Device[], rooms: Room[], layout: PageLayout = DEFAULT_LAYOUT, includeHidden = false): DeviceGroup[] {
+export function pageGroups(
+  page: LayoutPage,
+  allDevices: Device[],
+  rooms: Room[],
+  layout: PageLayout = DEFAULT_LAYOUT,
+  includeHidden = false,
+): DeviceGroup[] {
   const hidden = new Set(page === 'rooms' ? [] : layout.hidden);
   const devices = sortByOrder(
     pageDevices(page, allDevices).filter((d) => includeHidden || !hidden.has(d.id)),

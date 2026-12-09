@@ -35,7 +35,9 @@ const NOISE = [/\s*\(?\d+\s*-?\s*w(ö|oe)(ch)?\.?(entlich)?\)?/gi, /\s+regelabfu
  */
 export function shortLabel(summary) {
   const full = String(summary || '').trim();
-  const short = NOISE.reduce((text, re) => text.replace(re, ''), full).replace(/\s+/g, ' ').trim();
+  const short = NOISE.reduce((text, re) => text.replace(re, ''), full)
+    .replace(/\s+/g, ' ')
+    .trim();
   return short || full || translate(getServerLocale(), 'waste.pickup');
 }
 
@@ -47,5 +49,7 @@ export function shortLabel(summary) {
 export function wasteKind(summary) {
   const label = shortLabel(summary);
   const kind = KINDS.find((k) => k.re.test(label));
-  return kind ? { key: kind.key, label, color: kind.color } : { key: `x:${label.toLowerCase().slice(0, MAX_LABEL_KEY)}`, label, color: OTHER_COLOR };
+  return kind
+    ? { key: kind.key, label, color: kind.color }
+    : { key: `x:${label.toLowerCase().slice(0, MAX_LABEL_KEY)}`, label, color: OTHER_COLOR };
 }

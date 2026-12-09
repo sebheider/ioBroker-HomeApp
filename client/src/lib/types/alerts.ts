@@ -55,8 +55,19 @@ export interface ActiveAlert {
 
 /** Kinds of events that can be sent as push notification (see server pushover.js). */
 export type PushEvent =
-  | 'alarm' | 'warning' | 'info' | 'cleared' | 'waste' | 'ventilation'
-  | 'printerDone' | 'printerError' | 'printerCancelled' | 'printerPaused' | 'printerProgress' | 'people' | 'motion';
+  | 'alarm'
+  | 'warning'
+  | 'info'
+  | 'cleared'
+  | 'waste'
+  | 'ventilation'
+  | 'printerDone'
+  | 'printerError'
+  | 'printerCancelled'
+  | 'printerPaused'
+  | 'printerProgress'
+  | 'people'
+  | 'motion';
 
 /** Pushover priority: -2 no notification, -1 silent, 0 normal, 1 high, 2 emergency (repeated until confirmed). */
 export type PushPriority = -2 | -1 | 0 | 1 | 2;

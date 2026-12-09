@@ -10,7 +10,10 @@
  * @param {number} max
  * @returns {string}
  */
-export const trimText = (v, max) => String(v ?? '').trim().slice(0, max);
+export const trimText = (v, max) =>
+  String(v ?? '')
+    .trim()
+    .slice(0, max);
 
 /**
  * Escapes all characters with a special meaning in regular expressions.

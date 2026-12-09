@@ -54,10 +54,18 @@ export function NotificationBell({ className = '' }: { className?: string }) {
   const show = useStore((s) => s.showNotifications);
   const Icon = top ? BellRing : Bell;
   return (
-    <button type="button" className={`btn btn-icon relative ${className}`} onClick={() => show(true)} aria-label={t('notifications.notificationsCount', { count: visible.length })}>
+    <button
+      type="button"
+      className={`btn btn-icon relative ${className}`}
+      onClick={() => show(true)}
+      aria-label={t('notifications.notificationsCount', { count: visible.length })}
+    >
       <Icon size={18} style={top ? { color: SEVERITY[top].color } : undefined} className={open.length ? 'anim-breathe' : ''} />
       {visible.length > 0 && (
-        <span className="absolute -top-1 -right-1 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full text-[0.65rem] font-bold text-white grid place-items-center" style={{ background: SEVERITY[top!].color }}>
+        <span
+          className="absolute -top-1 -right-1 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full text-[0.65rem] font-bold text-white grid place-items-center"
+          style={{ background: SEVERITY[top!].color }}
+        >
           {visible.length > 99 ? '99+' : visible.length}
         </span>
       )}
@@ -102,7 +110,13 @@ function NotificationItem({ a, onOpen, onHide }: { a: ActiveAlert; onOpen?: () =
       {onOpen && <ChevronRight size={16} className="text-muted mt-1 shrink-0" />}
       {open && <AckButton id={a.id} />}
       {!open && onHide && (
-        <button type="button" className="btn !p-1.5" onClick={onHide} aria-label={t('common.hidden')} title={t('notifications.hideUntilItHappensAgain')}>
+        <button
+          type="button"
+          className="btn !p-1.5"
+          onClick={onHide}
+          aria-label={t('common.hidden')}
+          title={t('notifications.hideUntilItHappensAgain')}
+        >
           <EyeOff size={14} />
         </button>
       )}
@@ -120,7 +134,13 @@ export function NotificationCenter() {
   const { visible, hidden, open } = useNotifications();
   const [showHidden, setShowHidden] = useState(false);
   useNow(30000); // keeps the "vor x min" texts current
-  const jump = (a: ActiveAlert) => (a.view ? () => { show(false); openTarget(a.view, a.room); } : undefined);
+  const jump = (a: ActiveAlert) =>
+    a.view
+      ? () => {
+          show(false);
+          openTarget(a.view, a.room);
+        }
+      : undefined;
 
   return (
     <Modal open={isOpen} onClose={() => show(false)} title={t('common.notifications')}>
@@ -137,7 +157,9 @@ export function NotificationCenter() {
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          {visible.map((a) => <NotificationItem key={a.id} a={a} onOpen={jump(a)} onHide={a.id.startsWith('system:') ? undefined : () => dismiss(a)} />)}
+          {visible.map((a) => (
+            <NotificationItem key={a.id} a={a} onOpen={jump(a)} onHide={a.id.startsWith('system:') ? undefined : () => dismiss(a)} />
+          ))}
         </div>
       )}
       {hidden.length > 0 && (
@@ -145,18 +167,29 @@ export function NotificationCenter() {
           <button type="button" className="text-xs text-muted hover:text-fg" onClick={() => setShowHidden(!showHidden)}>
             {showHidden ? t('notifications.hideHidden') : t('notifications.showHiddenCount', { count: hidden.length })}
           </button>
-          {showHidden && <div className="flex flex-col gap-2 mt-2 opacity-60">{hidden.map((a) => <NotificationItem key={a.id} a={a} onOpen={jump(a)} />)}</div>}
+          {showHidden && (
+            <div className="flex flex-col gap-2 mt-2 opacity-60">
+              {hidden.map((a) => (
+                <NotificationItem key={a.id} a={a} onOpen={jump(a)} />
+              ))}
+            </div>
+          )}
         </div>
       )}
-      <p className="text-[0.7rem] text-muted mt-4">
-        {t('notifications.acknowledgementRequiredAlertsRemainVisible')}
-      </p>
+      <p className="text-[0.7rem] text-muted mt-4">{t('notifications.acknowledgementRequiredAlertsRemainVisible')}</p>
     </Modal>
   );
 }
 
 /** Text of an entry for the bar: rules without own text already start with their name. */
-const barText = (a: ActiveAlert) => (a.message.startsWith(a.name) ? a.message : <><b>{a.name}:</b> {a.message}</>);
+const barText = (a: ActiveAlert) =>
+  a.message.startsWith(a.name) ? (
+    a.message
+  ) : (
+    <>
+      <b>{a.name}:</b> {a.message}
+    </>
+  );
 
 /**
  * Bar above every page.
@@ -176,7 +209,13 @@ export function AlertBanner() {
   return (
     <AnimatePresence initial={false}>
       {a && (
-        <motion.div key="alert-banner" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mx-4 md:mx-8 mt-2 overflow-hidden">
+        <motion.div
+          key="alert-banner"
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          className="mx-4 md:mx-8 mt-2 overflow-hidden"
+        >
           <div
             className={`rounded-xl px-3 py-2 text-sm flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1.5 border ${latched ? 'anim-ring' : ''}`}
             style={{
@@ -196,13 +235,14 @@ export function AlertBanner() {
                 {t('notifications.countMore', { count: important.length - 1 })}
               </button>
             )}
-            {latched && (open.length > 1 ? (
-              <button type="button" className="btn !py-1.5 !px-3 !text-xs ack shrink-0" onClick={() => ack()}>
-                <CheckCheck size={14} /> {t('notifications.acknowledgeAll')}
-              </button>
-            ) : (
-              <AckButton id={a.id} />
-            ))}
+            {latched &&
+              (open.length > 1 ? (
+                <button type="button" className="btn !py-1.5 !px-3 !text-xs ack shrink-0" onClick={() => ack()}>
+                  <CheckCheck size={14} /> {t('notifications.acknowledgeAll')}
+                </button>
+              ) : (
+                <AckButton id={a.id} />
+              ))}
           </div>
         </motion.div>
       )}

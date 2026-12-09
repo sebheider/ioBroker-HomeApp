@@ -28,7 +28,14 @@
  */
 export { ExtensionError } from './extensions/fields.js';
 export { safePath } from './extensions/paths.js';
-export { CARD_TYPES, MANIFEST_FILE, MANIFEST_VERSION, SETTING_TYPES, sanitizeExtensionSettings, validateManifest } from './extensions/manifest.js';
+export {
+  CARD_TYPES,
+  MANIFEST_FILE,
+  MANIFEST_VERSION,
+  SETTING_TYPES,
+  sanitizeExtensionSettings,
+  validateManifest,
+} from './extensions/manifest.js';
 export { ASSET_TYPES, MAX_PACKAGE_BYTES, readPackage, unzip } from './extensions/package.js';
 export { ExtensionRegistry } from './extensions/registry.js';
 export { SANDBOX_CSP, registerExtensionRoutes } from './extensions/routes.js';

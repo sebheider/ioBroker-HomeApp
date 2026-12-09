@@ -2,8 +2,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setLocale } from '../src/lib/i18n.ts';
 import {
-  PRINTER_POPUP_HIDDEN_KEY, PRINTER_STATE, amsHumidity, bambuJobLine, duration, fileLabel, filamentText, finishTime, loadHiddenPrinterJob, percent, printerStatus, saveHiddenPrinterJob,
-  isLightColor, shouldShowPrinterPopup, sourceName, webcamTransform, wifiText,
+  PRINTER_POPUP_HIDDEN_KEY,
+  PRINTER_STATE,
+  amsHumidity,
+  bambuJobLine,
+  duration,
+  fileLabel,
+  filamentText,
+  finishTime,
+  loadHiddenPrinterJob,
+  percent,
+  printerStatus,
+  saveHiddenPrinterJob,
+  isLightColor,
+  shouldShowPrinterPopup,
+  sourceName,
+  webcamTransform,
+  wifiText,
 } from '../src/lib/printer.ts';
 
 setLocale('de');
@@ -92,7 +107,12 @@ test('the hidden print is stored per browser and tolerates broken storage', (t) 
   assert.equal(values.size, 0);
   values.set(PRINTER_POPUP_HIDDEN_KEY, 'x'.repeat(200));
   assert.equal(loadHiddenPrinterJob(), null, 'implausible values are ignored');
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('Storage unavailable'); } });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get() {
+      throw new Error('Storage unavailable');
+    },
+  });
   assert.equal(loadHiddenPrinterJob(), null);
   assert.doesNotThrow(() => saveHiddenPrinterJob('a'));
 });

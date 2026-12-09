@@ -22,7 +22,19 @@ function Kpi(props: { icon: ReactNode; label: string; value: string; unit: strin
 }
 
 /** History chart card with title and legend; nothing without series. */
-function ChartCard({ title, series, unit, format, height }: { title: string; series: ChartSeries[]; unit: string; format: (v: number) => string; height?: number }) {
+function ChartCard({
+  title,
+  series,
+  unit,
+  format,
+  height,
+}: {
+  title: string;
+  series: ChartSeries[];
+  unit: string;
+  format: (v: number) => string;
+  height?: number;
+}) {
   if (!series.length) return null;
   return (
     <Rise>
@@ -62,9 +74,14 @@ export function EnergyView() {
 
   return (
     <div>
-      <PageHeader title="common.energy" subtitle={e.autarky !== null ? t('energy.valueEnergyIndependence', { value: num(e.autarky, 0) }) : 'energy.liveOverview'}>
+      <PageHeader
+        title="common.energy"
+        subtitle={e.autarky !== null ? t('energy.valueEnergyIndependence', { value: num(e.autarky, 0) }) : 'energy.liveOverview'}
+      >
         {RANGES.map((h) => (
-          <button key={h} className={`chip ${hours === h ? 'on' : ''}`} onClick={() => setHours(h)}>{h} h</button>
+          <button key={h} className={`chip ${hours === h ? 'on' : ''}`} onClick={() => setHours(h)}>
+            {h} h
+          </button>
         ))}
       </PageHeader>
       <DataSourceNote ids={Object.values(ids ?? {})} className="-mt-2 mb-4" />
@@ -77,19 +94,63 @@ export function EnergyView() {
               {e.soc !== null && (
                 <div className="mt-5 flex items-center gap-3 text-sm">
                   <Battery size={18} className="text-emerald-400" />
-                  <div className="flex-1"><BatteryBar soc={e.soc} charging={e.battery < -IDLE_W} /></div>
+                  <div className="flex-1">
+                    <BatteryBar soc={e.soc} charging={e.battery < -IDLE_W} />
+                  </div>
                   <b className="tabular-nums">{Math.round(e.soc)} %</b>
                 </div>
               )}
             </div>
           </Rise>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-            <Rise><Kpi tone="energy" icon={<Sun size={22} />} label="common.generation" value={pvP.value} unit={pvP.unit} sub={e.dailyYield !== null ? t('common.yieldKwhToday', { yield: num(e.dailyYield, 1) }) : undefined} /></Rise>
-            <Rise><Kpi tone="violet" icon={<Zap size={22} />} label="common.consumption" value={homeP.value} unit={homeP.unit} /></Rise>
-            {e.hasGrid && <Rise><Kpi tone={e.grid < 0 ? 'cool' : 'heat'} icon={<PlugZap size={22} />} label={e.grid < 0 ? 'common.gridExport' : 'common.gridImport'} value={gridP.value} unit={gridP.unit} /></Rise>}
-            {e.hasBattery && <Rise><Kpi tone="green" icon={<Battery size={22} />} label={e.battery < -IDLE_W ? 'energy.batteryCharging' : e.battery > IDLE_W ? 'energy.batteryDischarging' : 'common.battery'} value={batP.value} unit={batP.unit} sub={e.soc !== null ? t('energy.valueCharged', { value: Math.round(e.soc) }) : undefined} /></Rise>}
-            {e.autarky !== null && <Rise><Kpi tone="green" icon={<Leaf size={22} />} label="common.energyIndependence" value={num(e.autarky, 0)} unit="%" /></Rise>}
-            {e.selfConsumption !== null && <Rise><Kpi tone="cool" icon={<Gauge size={22} />} label="common.selfConsumption" value={num(e.selfConsumption, 0)} unit="%" /></Rise>}
+            <Rise>
+              <Kpi
+                tone="energy"
+                icon={<Sun size={22} />}
+                label="common.generation"
+                value={pvP.value}
+                unit={pvP.unit}
+                sub={e.dailyYield !== null ? t('common.yieldKwhToday', { yield: num(e.dailyYield, 1) }) : undefined}
+              />
+            </Rise>
+            <Rise>
+              <Kpi tone="violet" icon={<Zap size={22} />} label="common.consumption" value={homeP.value} unit={homeP.unit} />
+            </Rise>
+            {e.hasGrid && (
+              <Rise>
+                <Kpi
+                  tone={e.grid < 0 ? 'cool' : 'heat'}
+                  icon={<PlugZap size={22} />}
+                  label={e.grid < 0 ? 'common.gridExport' : 'common.gridImport'}
+                  value={gridP.value}
+                  unit={gridP.unit}
+                />
+              </Rise>
+            )}
+            {e.hasBattery && (
+              <Rise>
+                <Kpi
+                  tone="green"
+                  icon={<Battery size={22} />}
+                  label={
+                    e.battery < -IDLE_W ? 'energy.batteryCharging' : e.battery > IDLE_W ? 'energy.batteryDischarging' : 'common.battery'
+                  }
+                  value={batP.value}
+                  unit={batP.unit}
+                  sub={e.soc !== null ? t('energy.valueCharged', { value: Math.round(e.soc) }) : undefined}
+                />
+              </Rise>
+            )}
+            {e.autarky !== null && (
+              <Rise>
+                <Kpi tone="green" icon={<Leaf size={22} />} label="common.energyIndependence" value={num(e.autarky, 0)} unit="%" />
+              </Rise>
+            )}
+            {e.selfConsumption !== null && (
+              <Rise>
+                <Kpi tone="cool" icon={<Gauge size={22} />} label="common.selfConsumption" value={num(e.selfConsumption, 0)} unit="%" />
+              </Rise>
+            )}
           </div>
         </div>
 

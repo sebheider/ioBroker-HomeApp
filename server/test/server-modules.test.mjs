@@ -59,12 +59,24 @@ test('push notifications and wake-ups of camera and printer events are worded in
   ctx.motion.emit('motion', { cameraId: '22', name: 'Garage', kind: 'motion', popup: false });
   ctx.printer.emit('popup', { reason: 'done' });
 
-  assert.deepEqual(pushed.map(([event, n]) => [event, n.title, n.view]), [['people', 'Terrasse', 'cameras'], ['motion', 'Garage', 'cameras']]);
+  assert.deepEqual(
+    pushed.map(([event, n]) => [event, n.title, n.view]),
+    [
+      ['people', 'Terrasse', 'cameras'],
+      ['motion', 'Garage', 'cameras'],
+    ],
+  );
   assert.deepEqual(inServerLanguages(pushed.map(([, n]) => n.message)), {
     de: ['Person erkannt (Terrasse)', 'Bewegung erkannt (Garage)'],
     en: ['Person detected (Terrasse)', 'Motion detected (Garage)'],
   });
-  assert.deepEqual(wakes.map((w) => [w.reason, w.severity]), [['camera', 'alarm'], ['printer', 'info']]);
+  assert.deepEqual(
+    wakes.map((w) => [w.reason, w.severity]),
+    [
+      ['camera', 'alarm'],
+      ['printer', 'info'],
+    ],
+  );
   assert.deepEqual(inServerLanguages([wakes[1].title]), { de: ['3D-Druck'], en: ['3D print'] });
 });
 
@@ -82,7 +94,10 @@ test('an own notification that is over is pushed as an all-clear in the server l
   broadcastAlerts();
   list = [];
   broadcastAlerts();
-  assert.deepEqual(pushed.map(([event]) => event), ['warning', 'cleared']);
+  assert.deepEqual(
+    pushed.map(([event]) => event),
+    ['warning', 'cleared'],
+  );
   const [, cleared] = pushed[1];
   assert.deepEqual(inServerLanguages([cleared.title, cleared.message]), {
     de: ['Entwarnung: Frost', 'Vorbei: Garten bei -2 °C'],
@@ -116,9 +131,15 @@ test('buildCameraList: overrides, configured-only cameras, motion fallback, hidd
       { id: '3', hidden: true },
       { id: '9' },
     ],
-    recentMotion: [{ cameraId: '21', name: 'Terrasse' }, { cameraId: '1', name: 'ignored' }],
+    recentMotion: [
+      { cameraId: '21', name: 'Terrasse' },
+      { cameraId: '1', name: 'ignored' },
+    ],
   });
-  assert.deepEqual(list.map((c) => c.id), ['1', '2', '9', '21']);
+  assert.deepEqual(
+    list.map((c) => c.id),
+    ['1', '2', '9', '21'],
+  );
   assert.deepEqual(list[0], {
     id: '1',
     name: 'Eingang',
@@ -137,8 +158,16 @@ test('buildCameraList: overrides, configured-only cameras, motion fallback, hidd
 });
 
 test('buildCameraList: in demo mode only the configured cameras count', () => {
-  const list = buildCameraList({ isDemo: true, reported: [{ id: '7', name: 'x' }], configured: [{ id: '1', name: 'Eingang' }], recentMotion: [{ cameraId: '5', name: 'y' }] });
-  assert.deepEqual(list.map((c) => [c.id, c.name]), [['1', 'Eingang']]);
+  const list = buildCameraList({
+    isDemo: true,
+    reported: [{ id: '7', name: 'x' }],
+    configured: [{ id: '1', name: 'Eingang' }],
+    recentMotion: [{ cameraId: '5', name: 'y' }],
+  });
+  assert.deepEqual(
+    list.map((c) => [c.id, c.name]),
+    [['1', 'Eingang']],
+  );
 });
 
 test('util helpers', () => {
@@ -147,7 +176,10 @@ test('util helpers', () => {
     { id: 'hm.0.b.STATE', name: 'Bad Licht' },
     { id: 'hm.0.c.LEVEL', name: 'Küche Rollladen' },
   ];
-  assert.deepEqual(searchObjects(objects, 'küche state').map((o) => o.id), ['hm.0.a.STATE']);
+  assert.deepEqual(
+    searchObjects(objects, 'küche state').map((o) => o.id),
+    ['hm.0.a.STATE'],
+  );
   assert.equal(searchObjects(objects, '', 2).length, 2, 'stops at the limit');
   assert.equal(round(1.23456, 2), 1.23);
   assert.equal(round(2.25), 2.3);
@@ -158,12 +190,21 @@ test('util helpers', () => {
 });
 
 test('number helpers: clampNumber, finiteOrNull, round1, nextDelay', () => {
-  assert.deepEqual([null, undefined, '', 'x', NaN].map((v) => clampNumber(v, 1, 10, 5)), [5, 5, 5, 5, 5]);
-  assert.deepEqual(['3', 0, 12, -4.5].map((v) => clampNumber(v, 1, 10, 5)), [3, 1, 10, 1]);
+  assert.deepEqual(
+    [null, undefined, '', 'x', NaN].map((v) => clampNumber(v, 1, 10, 5)),
+    [5, 5, 5, 5, 5],
+  );
+  assert.deepEqual(
+    ['3', 0, 12, -4.5].map((v) => clampNumber(v, 1, 10, 5)),
+    [3, 1, 10, 1],
+  );
   assert.deepEqual([1.5, '2', NaN, Infinity, null].map(finiteOrNull), [1.5, null, null, null, null]);
   assert.equal(round1(21.26), 21.3);
   assert.equal(round1(null), null);
-  assert.deepEqual([0, 1000, 8000, 16000].map((d) => nextDelay(d, 1000, 15000)), [1000, 2000, 15000, 15000]);
+  assert.deepEqual(
+    [0, 1000, 8000, 16000].map((d) => nextDelay(d, 1000, 15000)),
+    [1000, 2000, 15000, 15000],
+  );
 });
 
 test('writeFileAtomic replaces the file and retries a busy rename', (t) => {

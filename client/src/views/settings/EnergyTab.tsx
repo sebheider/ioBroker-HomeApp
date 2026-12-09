@@ -11,7 +11,10 @@ export function EnergyTab({ draft, setDraft }: TabProps) {
   const e = draft.energy;
   const set = sectionSetter(draft, setDraft, 'energy');
   return (
-    <Card title={t("settings.energy.energySystemSolarBatteryGrid")} right={<Toggle checked={e.enabled} onChange={(v) => set({ enabled: v })} label={t("settings.energy.energyEnabled")} />}>
+    <Card
+      title={t('settings.energy.energySystemSolarBatteryGrid')}
+      right={<Toggle checked={e.enabled} onChange={(v) => set({ enabled: v })} label={t('settings.energy.energyEnabled')} />}
+    >
       <p className="text-xs text-muted mb-2">{t('settings.energy.pvSystemSource')}</p>
       <DataSourceNote ids={Object.values(e.states)} className="mb-4" />
       <div className={`grid sm:grid-cols-2 gap-4 ${dimUnless(e.enabled)}`}>
@@ -22,8 +25,12 @@ export function EnergyTab({ draft, setDraft }: TabProps) {
         ))}
       </div>
       <div className={`mt-3 grid sm:grid-cols-2 gap-x-8 ${dimUnless(e.enabled)}`}>
-        <Switch label={t("settings.energy.reverseGridSignDefaultImport")} checked={e.gridInvert} onChange={(v) => set({ gridInvert: v })} />
-        <Switch label={t("settings.energy.reverseBatterySignDefaultDischarging")} checked={e.batteryInvert} onChange={(v) => set({ batteryInvert: v })} />
+        <Switch label={t('settings.energy.reverseGridSignDefaultImport')} checked={e.gridInvert} onChange={(v) => set({ gridInvert: v })} />
+        <Switch
+          label={t('settings.energy.reverseBatterySignDefaultDischarging')}
+          checked={e.batteryInvert}
+          onChange={(v) => set({ batteryInvert: v })}
+        />
       </div>
     </Card>
   );

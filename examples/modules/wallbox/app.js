@@ -5,7 +5,9 @@
  */
 (function () {
   'use strict';
-  var $ = function (id) { return document.getElementById(id); };
+  var $ = function (id) {
+    return document.getElementById(id);
+  };
   var ARC = 157; // length of the gauge's half circle (radius 50: π · 50); must match .arc in style.css
   var DEFAULT_MAX_POWER = 11000; // W, same default as the "maxPower" setting in module.json
   var maxPower = DEFAULT_MAX_POWER;
@@ -68,7 +70,9 @@
     el.toggle.disabled = true; // a second click before the answer would toggle back
     HomeApp.set('charging', HomeApp.get('charging') !== true)
       .catch(showError)
-      .then(function () { el.toggle.disabled = false; });
+      .then(function () {
+        el.toggle.disabled = false;
+      });
   });
 
   el.current.addEventListener('input', function () {

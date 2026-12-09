@@ -4,8 +4,26 @@ import { popupAllowed, sanitizeRules, toMinutes } from '../src/popup-rules.js';
 
 // 2026-10-16 is a Friday, 2026-10-17 a Saturday, 2026-10-18 a Sunday
 const at = (day, h, m = 0) => new Date(`2026-10-${day}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`);
-const day = { id: 'tag', name: 'Tag', enabled: true, kinds: ['people'], days: [0, 1, 2, 3, 4, 5, 6], from: '06:00', to: '22:00', cameras: [] };
-const night = { id: 'nacht', name: 'Nacht', enabled: true, kinds: ['motion', 'people'], days: [0, 1, 2, 3, 4, 5, 6], from: '22:00', to: '06:00', cameras: [] };
+const day = {
+  id: 'tag',
+  name: 'Tag',
+  enabled: true,
+  kinds: ['people'],
+  days: [0, 1, 2, 3, 4, 5, 6],
+  from: '06:00',
+  to: '22:00',
+  cameras: [],
+};
+const night = {
+  id: 'nacht',
+  name: 'Nacht',
+  enabled: true,
+  kinds: ['motion', 'people'],
+  days: [0, 1, 2, 3, 4, 5, 6],
+  from: '22:00',
+  to: '06:00',
+  cameras: [],
+};
 
 // no rules -> always allowed
 assert.equal(popupAllowed({ popupRules: [] }, 'motion', '1', at(17, 12)), true);
@@ -40,7 +58,10 @@ assert.equal(popupAllowed({ popupRules: [camRule] }, 'motion', '22', at(17, 12))
 assert.equal(popupAllowed({ popupRules: [camRule] }, 'people', '21', at(17, 12)), false);
 
 // sanitizing
-const clean = sanitizeRules([{ name: 'x', kinds: ['people', 'bogus'], days: [1, 9, 'a'], from: '25:99', to: '07:30', cameras: [21] }, null]);
+const clean = sanitizeRules([
+  { name: 'x', kinds: ['people', 'bogus'], days: [1, 9, 'a'], from: '25:99', to: '07:30', cameras: [21] },
+  null,
+]);
 assert.deepEqual(clean[0].kinds, ['people']);
 assert.deepEqual(clean[0].days, [1]);
 assert.equal(clean[0].from, '00:00');
@@ -49,7 +70,10 @@ assert.deepEqual(clean[0].cameras, ['21']);
 assert.equal(clean.length, 2);
 // a rule without a name gets a numbered name in the server language
 const serverLocale = getServerLocale();
-for (const [locale, name] of [['de', 'Regel 2'], ['en', 'Rule 2']]) {
+for (const [locale, name] of [
+  ['de', 'Regel 2'],
+  ['en', 'Rule 2'],
+]) {
   setServerLocale(locale);
   assert.equal(sanitizeRules([{ name: 'x' }, {}])[1].name, name);
 }

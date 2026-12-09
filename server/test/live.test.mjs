@@ -23,20 +23,26 @@ test('live push shares the HTTP server with a WebSocket server that upgrades eve
   const greedy = new WebSocketServer({ server });
   greedy.on('connection', (ws) => ws.send('web'));
   const live = createLivePush();
-  const detach = attachLivePush(server, live, { authorized: () => true, statusPayload: () => ({ ok: true }), onRadarWatch: () => {}, path: '/homeapp/ws' });
+  const detach = attachLivePush(server, live, {
+    authorized: () => true,
+    statusPayload: () => ({ ok: true }),
+    onRadarWatch: () => {},
+    path: '/homeapp/ws',
+  });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   t.after(() => {
     greedy.close();
     server.close();
   });
-  const firstMessage = (url) => new Promise((resolve, reject) => {
-    const ws = new WebSocket(url);
-    ws.once('message', (data) => {
-      ws.close();
-      resolve(String(data));
+  const firstMessage = (url) =>
+    new Promise((resolve, reject) => {
+      const ws = new WebSocket(url);
+      ws.once('message', (data) => {
+        ws.close();
+        resolve(String(data));
+      });
+      ws.once('error', reject);
     });
-    ws.once('error', reject);
-  });
   const base = `ws://127.0.0.1:${server.address().port}`;
 
   assert.deepEqual(JSON.parse(await firstMessage(`${base}/homeapp/ws?token=x`)), { t: 'status', status: { ok: true } });

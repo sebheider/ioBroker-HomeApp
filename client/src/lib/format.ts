@@ -47,10 +47,10 @@ export function positionScale(min: number, max: number, invert = false) {
   if (max <= min) throw new Error(t('format.invalidPositionRangeMaximumMust'));
   return {
     percent: (value: unknown) => {
-      const percent = clamp((toNum(value, min) - min) / (max - min) * 100, 0, 100);
+      const percent = clamp(((toNum(value, min) - min) / (max - min)) * 100, 0, 100);
       return invert ? 100 - percent : percent;
     },
-    value: (percent: number) => min + (invert ? 100 - percent : percent) / 100 * (max - min),
+    value: (percent: number) => min + ((invert ? 100 - percent : percent) / 100) * (max - min),
   };
 }
 
@@ -92,5 +92,4 @@ export const parseList = (text: string) =>
     });
 
 /** Inverse of `parseList`. */
-export const stringifyList = (list?: { value: string; label: string }[]) =>
-  (list || []).map((o) => `${o.value}:${o.label}`).join(', ');
+export const stringifyList = (list?: { value: string; label: string }[]) => (list || []).map((o) => `${o.value}:${o.label}`).join(', ');

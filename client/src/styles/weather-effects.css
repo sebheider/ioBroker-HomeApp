@@ -1,82 +1,366 @@
 /* Weather symbols and their moods, rain / snow of the overview hero and the UV bars of its weather. */
 /* weather symbol */
-@keyframes wx-rays { to { transform: rotate(360deg); } }
-@keyframes wx-drift { 0%,100% { transform: translateX(-4px); } 50% { transform: translateX(5px); } }
-@keyframes wx-fall { 0% { transform: translate(2px, -4px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(-2px, 7px); opacity: 0; } }
-@keyframes wx-snow { 0% { transform: translate(-2px, -5px); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(3px, 9px); opacity: 0; } }
-@keyframes wx-flash { 0%,55%,100% { opacity: 1; } 60% { opacity: .15; } 66% { opacity: 1; } 72% { opacity: .3; } }
-@keyframes wx-slide { 0%,100% { transform: translateX(-3px); opacity: .6; } 50% { transform: translateX(3px); opacity: 1; } }
-@keyframes wx-sparkle { 0%,100% { opacity: .5; transform: scale(.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1.1) rotate(12deg); } }
-@keyframes wx-ping { 0% { transform: scale(.6); opacity: .8; } 100% { transform: scale(2.6); opacity: 0; } }
-@keyframes wx-hail { 0% { transform: translateY(-5px); opacity: 0; } 20% { opacity: 1; } 70% { transform: translateY(9px); } 82% { transform: translateY(6px); } 100% { transform: translateY(10px); opacity: 0; } }
-@keyframes wx-gust { 0% { transform: translateX(-6px); opacity: 0; } 30%, 60% { opacity: 1; } 100% { transform: translateX(8px); opacity: 0; } }
-.wx-rays { animation: wx-rays 24s linear infinite; }
-.wx-drift { animation: wx-drift 7s ease-in-out infinite; }
-.wx-bob { animation: bob 4s ease-in-out infinite; }
-.wx-fall { animation: wx-fall 1.3s ease-in infinite; }
-.wx-snow { animation: wx-snow 2.8s ease-in-out infinite; }
-.wx-flash { animation: wx-flash 3.2s linear infinite; }
-.wx-slide { animation: wx-slide 4s ease-in-out infinite; }
-.wx-sparkle { animation: wx-sparkle 3.2s ease-in-out infinite; }
-.wx-ping { animation: wx-ping 2s ease-out infinite; }
-.wx-hail { animation: wx-hail 1.1s ease-in infinite; }
-.wx-gust { animation: wx-gust 2.2s ease-in-out infinite; }
+@keyframes wx-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wx-drift {
+  0%,
+  100% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+}
+@keyframes wx-fall {
+  0% {
+    transform: translate(2px, -4px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-2px, 7px);
+    opacity: 0;
+  }
+}
+@keyframes wx-snow {
+  0% {
+    transform: translate(-2px, -5px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(3px, 9px);
+    opacity: 0;
+  }
+}
+@keyframes wx-flash {
+  0%,
+  55%,
+  100% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.15;
+  }
+  66% {
+    opacity: 1;
+  }
+  72% {
+    opacity: 0.3;
+  }
+}
+@keyframes wx-slide {
+  0%,
+  100% {
+    transform: translateX(-3px);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateX(3px);
+    opacity: 1;
+  }
+}
+@keyframes wx-sparkle {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.7) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1) rotate(12deg);
+  }
+}
+@keyframes wx-ping {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes wx-hail {
+  0% {
+    transform: translateY(-5px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(9px);
+  }
+  82% {
+    transform: translateY(6px);
+  }
+  100% {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+}
+@keyframes wx-gust {
+  0% {
+    transform: translateX(-6px);
+    opacity: 0;
+  }
+  30%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(8px);
+    opacity: 0;
+  }
+}
+.wx-rays {
+  animation: wx-rays 24s linear infinite;
+}
+.wx-drift {
+  animation: wx-drift 7s ease-in-out infinite;
+}
+.wx-bob {
+  animation: bob 4s ease-in-out infinite;
+}
+.wx-fall {
+  animation: wx-fall 1.3s ease-in infinite;
+}
+.wx-snow {
+  animation: wx-snow 2.8s ease-in-out infinite;
+}
+.wx-flash {
+  animation: wx-flash 3.2s linear infinite;
+}
+.wx-slide {
+  animation: wx-slide 4s ease-in-out infinite;
+}
+.wx-sparkle {
+  animation: wx-sparkle 3.2s ease-in-out infinite;
+}
+.wx-ping {
+  animation: wx-ping 2s ease-out infinite;
+}
+.wx-hail {
+  animation: wx-hail 1.1s ease-in infinite;
+}
+.wx-gust {
+  animation: wx-gust 2.2s ease-in-out infinite;
+}
 /* moods of the sun (WeatherIcon `temp`): shivering with chattering teeth from -5 °C downwards, sweat drops from 30 °C */
-@keyframes wx-shiver { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-.45px); } 75% { transform: translateX(.45px); } }
-@keyframes wx-chatter { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
-@keyframes wx-sweat { 0% { transform: translateY(-1px); opacity: 0; } 15% { opacity: 1; } 80% { opacity: .9; } 100% { transform: translateY(6px); opacity: 0; } }
-.wx-shiver { animation: wx-shiver .22s linear infinite; }
-.wx-chatter { animation: wx-chatter .18s steps(2) infinite; }
-.wx-sweat { animation: wx-sweat 1.9s ease-in infinite; }
+@keyframes wx-shiver {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-0.45px);
+  }
+  75% {
+    transform: translateX(0.45px);
+  }
+}
+@keyframes wx-chatter {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.55);
+  }
+}
+@keyframes wx-sweat {
+  0% {
+    transform: translateY(-1px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+.wx-shiver {
+  animation: wx-shiver 0.22s linear infinite;
+}
+.wx-chatter {
+  animation: wx-chatter 0.18s steps(2) infinite;
+}
+.wx-sweat {
+  animation: wx-sweat 1.9s ease-in infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .wx-rays, .wx-drift, .wx-bob, .wx-fall, .wx-snow, .wx-flash, .wx-slide, .wx-sparkle, .wx-ping, .wx-hail, .wx-gust, .wx-shiver, .wx-chatter, .wx-sweat { animation: none; }
+  .wx-rays,
+  .wx-drift,
+  .wx-bob,
+  .wx-fall,
+  .wx-snow,
+  .wx-flash,
+  .wx-slide,
+  .wx-sparkle,
+  .wx-ping,
+  .wx-hail,
+  .wx-gust,
+  .wx-shiver,
+  .wx-chatter,
+  .wx-sweat {
+    animation: none;
+  }
 }
 /* Weather effects through the hero panel (only on effects level 'high', see HeroPrecip). */
-.hero-precip { position: absolute; inset: -2rem; overflow: hidden; pointer-events: none; z-index: 0; }
-.hero-precip i { position: absolute; top: 0; will-change: transform; animation: precip-fall linear infinite; }
+.hero-precip {
+  position: absolute;
+  inset: -2rem;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-precip i {
+  position: absolute;
+  top: 0;
+  will-change: transform;
+  animation: precip-fall linear infinite;
+}
 .hero-precip.rain i,
-.hero-precip.thunder .hero-rain-drop { width: 1.5px; height: 1.3rem; background: linear-gradient(transparent, color-mix(in srgb, #7dd3fc 70%, transparent)); }
+.hero-precip.thunder .hero-rain-drop {
+  width: 1.5px;
+  height: 1.3rem;
+  background: linear-gradient(transparent, color-mix(in srgb, #7dd3fc 70%, transparent));
+}
 .hero-precip.snow i {
-  width: .42rem; height: .42rem; border-radius: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #fff 0 22%, #dbeafe 42%, transparent 48%);
-  box-shadow: 0 0 7px rgba(224, 242, 254, .75);
+  box-shadow: 0 0 7px rgba(224, 242, 254, 0.75);
   animation-name: precip-snow;
 }
-.hero-precip.snow .snowflake-1 { width: .62rem; height: .62rem; opacity: .8; }
-.hero-precip.snow .snowflake-1::before {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(90deg, transparent 42%, #fff 43% 57%, transparent 58%), linear-gradient(transparent 42%, #fff 43% 57%, transparent 58%);
-  transform: rotate(45deg); filter: drop-shadow(0 0 2px #bae6fd);
+.hero-precip.snow .snowflake-1 {
+  width: 0.62rem;
+  height: 0.62rem;
+  opacity: 0.8;
 }
-.hero-precip.snow .snowflake-2 { width: .28rem; height: .28rem; opacity: .55; }
-@keyframes precip-fall { from { transform: translate3d(0, -2rem, 0) rotate(12deg); } to { transform: translate3d(-3rem, 26rem, 0) rotate(12deg); } }
-@keyframes precip-snow { from { transform: translate3d(0, -1rem, 0); } 50% { transform: translate3d(1.2rem, 12rem, 0); } to { transform: translate3d(-.6rem, 25rem, 0); } }
+.hero-precip.snow .snowflake-1::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, transparent 42%, #fff 43% 57%, transparent 58%), linear-gradient(transparent 42%, #fff 43% 57%, transparent 58%);
+  transform: rotate(45deg);
+  filter: drop-shadow(0 0 2px #bae6fd);
+}
+.hero-precip.snow .snowflake-2 {
+  width: 0.28rem;
+  height: 0.28rem;
+  opacity: 0.55;
+}
+@keyframes precip-fall {
+  from {
+    transform: translate3d(0, -2rem, 0) rotate(12deg);
+  }
+  to {
+    transform: translate3d(-3rem, 26rem, 0) rotate(12deg);
+  }
+}
+@keyframes precip-snow {
+  from {
+    transform: translate3d(0, -1rem, 0);
+  }
+  50% {
+    transform: translate3d(1.2rem, 12rem, 0);
+  }
+  to {
+    transform: translate3d(-0.6rem, 25rem, 0);
+  }
+}
 .hero-precip.fog i {
-  left: -35%; width: 170%; height: 4.5rem; border-radius: 50%;
-  background: linear-gradient(90deg, transparent, rgba(226, 232, 240, .24) 20%, rgba(226, 232, 240, .48) 50%, rgba(226, 232, 240, .24) 80%, transparent);
-  filter: blur(9px); animation: hero-fog 14s ease-in-out infinite alternate;
+  left: -35%;
+  width: 170%;
+  height: 4.5rem;
+  border-radius: 50%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(226, 232, 240, 0.24) 20%,
+    rgba(226, 232, 240, 0.48) 50%,
+    rgba(226, 232, 240, 0.24) 80%,
+    transparent
+  );
+  filter: blur(9px);
+  animation: hero-fog 14s ease-in-out infinite alternate;
 }
 @keyframes hero-fog {
-  from { transform: translate3d(-12%, 0, 0) scaleX(.9); opacity: .55; }
-  to { transform: translate3d(14%, 2.5rem, 0) scaleX(1.08); opacity: .95; }
+  from {
+    transform: translate3d(-12%, 0, 0) scaleX(0.9);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate3d(14%, 2.5rem, 0) scaleX(1.08);
+    opacity: 0.95;
+  }
 }
-.hero-precip.thunder { background: linear-gradient(180deg, transparent 68%, rgba(15, 23, 42, .12)); }
+.hero-precip.thunder {
+  background: linear-gradient(180deg, transparent 68%, rgba(15, 23, 42, 0.12));
+}
 .hero-precip.thunder::before {
-  content: ''; position: absolute; z-index: 3; inset: 0; pointer-events: none;
-  background: rgba(221, 214, 254, .7);
-  opacity: 0; animation: hero-flash 7.2s linear infinite;
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(221, 214, 254, 0.7);
+  opacity: 0;
+  animation: hero-flash 7.2s linear infinite;
 }
 @keyframes hero-flash {
-  0%, 70%, 73%, 76%, 79%, 82%, 100% { opacity: 0; }
-  71% { opacity: .22; }
-  72% { opacity: .02; }
-  74% { opacity: .14; }
-  75% { opacity: .04; }
-  77% { opacity: .1; }
-  78% { opacity: 0; }
+  0%,
+  70%,
+  73%,
+  76%,
+  79%,
+  82%,
+  100% {
+    opacity: 0;
+  }
+  71% {
+    opacity: 0.22;
+  }
+  72% {
+    opacity: 0.02;
+  }
+  74% {
+    opacity: 0.14;
+  }
+  75% {
+    opacity: 0.04;
+  }
+  77% {
+    opacity: 0.1;
+  }
+  78% {
+    opacity: 0;
+  }
 }
 .hero-lightning {
-  position: absolute; z-index: 4; width: 6rem; height: 10rem; left: 50%; top: 10%; opacity: 0;
+  position: absolute;
+  z-index: 4;
+  width: 6rem;
+  height: 10rem;
+  left: 50%;
+  top: 10%;
+  opacity: 0;
   margin-left: -3rem;
   background: linear-gradient(135deg, #fff, #dbeafe 55%, #a78bfa);
   clip-path: polygon(48% 0, 78% 0, 57% 34%, 84% 34%, 28% 100%, 43% 49%, 18% 49%);
@@ -84,18 +368,52 @@
   animation: hero-lightning 7.2s linear infinite;
 }
 @keyframes hero-lightning {
-  0%, 70%, 73%, 76%, 79%, 82%, 100% { opacity: 0; }
-  71% { opacity: 1; transform: translateX(-3px) scaleY(1.08); }
-  72% { opacity: .08; }
-  74% { opacity: .9; transform: translateX(3px) scaleY(1); }
-  75% { opacity: .18; }
-  77% { opacity: .65; }
-  78% { opacity: 0; }
+  0%,
+  70%,
+  73%,
+  76%,
+  79%,
+  82%,
+  100% {
+    opacity: 0;
+  }
+  71% {
+    opacity: 1;
+    transform: translateX(-3px) scaleY(1.08);
+  }
+  72% {
+    opacity: 0.08;
+  }
+  74% {
+    opacity: 0.9;
+    transform: translateX(3px) scaleY(1);
+  }
+  75% {
+    opacity: 0.18;
+  }
+  77% {
+    opacity: 0.65;
+  }
+  78% {
+    opacity: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-precip { display: none; }
+  .hero-precip {
+    display: none;
+  }
 }
 /* UV forecast of the hero weather (views/dashboard/HeroWeather.tsx `HeroUv`): one thin bar per hour, as high as the text line */
-.hero-uv-bars { display: inline-flex; align-items: flex-end; gap: 1px; height: .95em; }
-.hero-uv-bars i { width: 3px; border-radius: 1px 1px 0 0; }
-.hero-uv-bars.large i { width: 4px; }
+.hero-uv-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 0.95em;
+}
+.hero-uv-bars i {
+  width: 3px;
+  border-radius: 1px 1px 0 0;
+}
+.hero-uv-bars.large i {
+  width: 4px;
+}

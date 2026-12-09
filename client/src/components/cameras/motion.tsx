@@ -37,5 +37,9 @@ export function KindIcon({ kind, size = 14, className = '' }: { kind: MotionKind
 
 /** `KindIcon` in the colour of its kind, used in motion event lists. */
 export function ColoredKindIcon({ kind, size }: { kind: MotionKind; size: number }) {
-  return <span style={{ color: KIND_STYLE[kind].color }} className="shrink-0"><KindIcon kind={kind} size={size} /></span>;
+  return (
+    <span style={{ color: KIND_STYLE[kind].color }} className="shrink-0">
+      <KindIcon kind={kind} size={size} />
+    </span>
+  );
 }

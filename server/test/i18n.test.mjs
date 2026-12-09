@@ -140,7 +140,11 @@ test('every catalog file is sorted by key', () => {
   for (const code of Object.keys(CATALOGS)) {
     for (const name of fs.readdirSync(path.join(root, code)).filter((n) => /^server(\.[\w-]+)?\.json$/.test(n))) {
       const keys = Object.keys(JSON.parse(fs.readFileSync(path.join(root, code, name), 'utf8')));
-      assert.deepEqual(keys, [...keys].sort((a, b) => a.localeCompare(b)), `order of i18n/${code}/${name}`);
+      assert.deepEqual(
+        keys,
+        [...keys].sort((a, b) => a.localeCompare(b)),
+        `order of i18n/${code}/${name}`,
+      );
     }
   }
 });
@@ -184,5 +188,8 @@ test('every key the server code names exists in the catalogs, and every catalog 
     }
   }
   assert.deepEqual(missing, []);
-  assert.deepEqual(Object.keys(CATALOGS.de).filter((key) => !used.has(key)), []);
+  assert.deepEqual(
+    Object.keys(CATALOGS.de).filter((key) => !used.has(key)),
+    [],
+  );
 });

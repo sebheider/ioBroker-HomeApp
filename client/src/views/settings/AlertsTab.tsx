@@ -12,9 +12,47 @@ import { t } from '../../lib/i18n';
  * keys; the rule stores their text in the current language (it is part of the user's configuration).
  */
 const PRESETS: { label: string; icon: typeof Plus; rule: Partial<AlertRule> }[] = [
-  { label: 'settings.alerts.highHumidity', icon: Droplets, rule: { name: 'settings.alerts.humidityTooHigh', op: '>', value: 65, hysteresis: 3, delaySeconds: 300, severity: 'warning', message: 'settings.alerts.humidityAtValuePleaseVentilate', view: 'climate' } },
-  { label: 'settings.alerts.lowTemperature', icon: Thermometer, rule: { name: 'settings.alerts.temperatureTooLow', op: '<', value: 16, hysteresis: 0.5, delaySeconds: 300, severity: 'warning', message: 'settings.alerts.onlyValueC', view: 'climate' } },
-  { label: 'settings.alerts.doorWindowOpen', icon: DoorOpen, rule: { name: 'settings.alerts.windowOpen', op: 'on', value: '', delaySeconds: 600, severity: 'info', message: 'settings.alerts.theWindowHasBeenOpen', view: 'rooms' } },
+  {
+    label: 'settings.alerts.highHumidity',
+    icon: Droplets,
+    rule: {
+      name: 'settings.alerts.humidityTooHigh',
+      op: '>',
+      value: 65,
+      hysteresis: 3,
+      delaySeconds: 300,
+      severity: 'warning',
+      message: 'settings.alerts.humidityAtValuePleaseVentilate',
+      view: 'climate',
+    },
+  },
+  {
+    label: 'settings.alerts.lowTemperature',
+    icon: Thermometer,
+    rule: {
+      name: 'settings.alerts.temperatureTooLow',
+      op: '<',
+      value: 16,
+      hysteresis: 0.5,
+      delaySeconds: 300,
+      severity: 'warning',
+      message: 'settings.alerts.onlyValueC',
+      view: 'climate',
+    },
+  },
+  {
+    label: 'settings.alerts.doorWindowOpen',
+    icon: DoorOpen,
+    rule: {
+      name: 'settings.alerts.windowOpen',
+      op: 'on',
+      value: '',
+      delaySeconds: 600,
+      severity: 'info',
+      message: 'settings.alerts.theWindowHasBeenOpen',
+      view: 'rooms',
+    },
+  },
 ];
 
 /** Datapoints of the configured devices as quick choices: "Bad · Luftfeuchte (value)". */
@@ -42,7 +80,25 @@ export function AlertsTab({ draft, setDraft }: TabProps) {
   const update = (id: string, p: Partial<AlertRule>) => setRules(patchById(rules, id, p));
   const add = (preset: Partial<AlertRule> = {}) => {
     const name = preset.name ?? t('settings.alerts.newNotification');
-    const rule: AlertRule = { id: uid(name, rules.map((r) => r.id)), name, enabled: true, state: '', op: '>', value: 0, hysteresis: 0, delaySeconds: 0, severity: 'warning', message: '', view: '', room: '', requireAck: false, ...preset };
+    const rule: AlertRule = {
+      id: uid(
+        name,
+        rules.map((r) => r.id),
+      ),
+      name,
+      enabled: true,
+      state: '',
+      op: '>',
+      value: 0,
+      hysteresis: 0,
+      delaySeconds: 0,
+      severity: 'warning',
+      message: '',
+      view: '',
+      room: '',
+      requireAck: false,
+      ...preset,
+    };
     setRules([...rules, rule]);
   };
   /** Takes the datapoint of a device; the room of the device becomes the jump target if none is set. */
@@ -54,19 +110,37 @@ export function AlertsTab({ draft, setDraft }: TabProps) {
 
   return (
     <>
-      <p className="text-sm text-muted mb-4">{t("settings.alerts.notificationsAppearAtTheTop")}{' '}<code>{t('settings.alerts.value')}</code>{' '}{t("settings.alerts.isReplacedByItsCurrent")}</p>
+      <p className="text-sm text-muted mb-4">
+        {t('settings.alerts.notificationsAppearAtTheTop')} <code>{t('settings.alerts.value')}</code>{' '}
+        {t('settings.alerts.isReplacedByItsCurrent')}
+      </p>
       <div className="flex flex-wrap gap-2 mb-4">
-        <button className="btn primary" onClick={() => add()}><Plus size={16} />{' '}{t("settings.alerts.notification")}</button>
+        <button className="btn primary" onClick={() => add()}>
+          <Plus size={16} /> {t('settings.alerts.notification')}
+        </button>
         {PRESETS.map((p) => (
-          <button key={p.label} className="btn" onClick={() => add({
-            ...p.rule,
-            ...(p.rule.name ? { name: t(p.rule.name) } : {}),
-            ...(p.rule.message ? { message: t(p.rule.message) } : {}),
-          })}><p.icon size={15} /> {t(p.label)}</button>
+          <button
+            key={p.label}
+            className="btn"
+            onClick={() =>
+              add({
+                ...p.rule,
+                ...(p.rule.name ? { name: t(p.rule.name) } : {}),
+                ...(p.rule.message ? { message: t(p.rule.message) } : {}),
+              })
+            }
+          >
+            <p.icon size={15} /> {t(p.label)}
+          </button>
         ))}
       </div>
-      {demo && !draft.alerts?.length && <p className="text-xs text-muted mb-3">{t("settings.alerts.inDemoModeSampleNotifications")}</p>}
-      {rules.length === 0 && <EmptyHint><BellPlus size={22} className="mx-auto mb-2" />{t("settings.alerts.noNotificationsConfiguredYet")}</EmptyHint>}
+      {demo && !draft.alerts?.length && <p className="text-xs text-muted mb-3">{t('settings.alerts.inDemoModeSampleNotifications')}</p>}
+      {rules.length === 0 && (
+        <EmptyHint>
+          <BellPlus size={22} className="mx-auto mb-2" />
+          {t('settings.alerts.noNotificationsConfiguredYet')}
+        </EmptyHint>
+      )}
       {rules.map((r) => {
         const numeric = NUMERIC_OPS.includes(r.op);
         const noValue = r.op === 'on' || r.op === 'off';
@@ -82,68 +156,118 @@ export function AlertsTab({ draft, setDraft }: TabProps) {
             }
           >
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label={t("common.name")}><input className="field" value={r.name} onChange={(e) => update(r.id, { name: e.target.value })} /></Field>
-              <Field label={t("common.type")}>
+              <Field label={t('common.name')}>
+                <input className="field" value={r.name} onChange={(e) => update(r.id, { name: e.target.value })} />
+              </Field>
+              <Field label={t('common.type')}>
                 {/* alarms require acknowledgement by default; changing the type applies that default */}
-                <select className="field" value={r.severity} onChange={(e) => update(r.id, { severity: e.target.value as Severity, requireAck: e.target.value === 'alarm' })}>
-                  {(Object.keys(SEVERITY) as Severity[]).map((s) => <option key={s} value={s}>{t(SEVERITY[s].label)}</option>)}
+                <select
+                  className="field"
+                  value={r.severity}
+                  onChange={(e) => update(r.id, { severity: e.target.value as Severity, requireAck: e.target.value === 'alarm' })}
+                >
+                  {(Object.keys(SEVERITY) as Severity[]).map((s) => (
+                    <option key={s} value={s}>
+                      {t(SEVERITY[s].label)}
+                    </option>
+                  ))}
                 </select>
               </Field>
               {choices.length > 0 && (
-                <Field label={t("settings.alerts.useADeviceDatapoint")} className="sm:col-span-2">
-                  <select className="field" value={choices.some((c) => c.id === r.state) ? r.state : ''} onChange={(e) => pickDevice(r, e.target.value)}>
-                    <option value="">{t("settings.alerts.selectADevice")}</option>
-                    {choices.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                <Field label={t('settings.alerts.useADeviceDatapoint')} className="sm:col-span-2">
+                  <select
+                    className="field"
+                    value={choices.some((c) => c.id === r.state) ? r.state : ''}
+                    onChange={(e) => pickDevice(r, e.target.value)}
+                  >
+                    <option value="">{t('settings.alerts.selectADevice')}</option>
+                    {choices.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
                   </select>
                 </Field>
               )}
-              <Field label={t("settings.alerts.iobrokerDatapoint")} className="sm:col-span-2"><StatePicker value={r.state} onChange={(v) => update(r.id, { state: v })} /></Field>
-              <Field label={t("settings.alerts.condition")}>
+              <Field label={t('settings.alerts.iobrokerDatapoint')} className="sm:col-span-2">
+                <StatePicker value={r.state} onChange={(v) => update(r.id, { state: v })} />
+              </Field>
+              <Field label={t('settings.alerts.condition')}>
                 <select className="field" value={r.op} onChange={(e) => update(r.id, { op: e.target.value as AlertOp })}>
-                  {ALERT_OPS.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
+                  {ALERT_OPS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {t(o.label)}
+                    </option>
+                  ))}
                 </select>
               </Field>
               {!noValue && (
-                <Field label={t("settings.alerts.thresholdComparisonValue")}>
+                <Field label={t('settings.alerts.thresholdComparisonValue')}>
                   {numeric ? (
-                    <NumInput value={typeof r.value === 'number' ? r.value : Number(r.value) || 0} onChange={(v) => update(r.id, { value: v ?? 0 })} />
+                    <NumInput
+                      value={typeof r.value === 'number' ? r.value : Number(r.value) || 0}
+                      onChange={(v) => update(r.id, { value: v ?? 0 })}
+                    />
                   ) : (
                     <input className="field" value={String(r.value ?? '')} onChange={(e) => update(r.id, { value: e.target.value })} />
                   )}
                 </Field>
               )}
               {numeric && (
-                <Field label={t("settings.alerts.hysteresis")} hint={t("settings.alerts.theNotificationEndsOnlyAfter")}>
+                <Field label={t('settings.alerts.hysteresis')} hint={t('settings.alerts.theNotificationEndsOnlyAfter')}>
                   <NumInput value={r.hysteresis} onChange={(v) => update(r.id, { hysteresis: v ?? 0 })} />
                 </Field>
               )}
-              <Field label={t("settings.alerts.delaySeconds")} hint={t("settings.alerts.theConditionMustRemainTrue")}>
+              <Field label={t('settings.alerts.delaySeconds')} hint={t('settings.alerts.theConditionMustRemainTrue')}>
                 <NumInput value={r.delaySeconds} onChange={(v) => update(r.id, { delaySeconds: v ?? 0 })} />
               </Field>
-              <Field label={t("common.text")} className="sm:col-span-2" hint={t("settings.alerts.blankNameAndCurrentValue")}>
-                <input className="field" value={r.message} placeholder={t("settings.alerts.eGBathroomHumidityAt")} onChange={(e) => update(r.id, { message: e.target.value })} />
+              <Field label={t('common.text')} className="sm:col-span-2" hint={t('settings.alerts.blankNameAndCurrentValue')}>
+                <input
+                  className="field"
+                  value={r.message}
+                  placeholder={t('settings.alerts.eGBathroomHumidityAt')}
+                  onChange={(e) => update(r.id, { message: e.target.value })}
+                />
               </Field>
-              <Field label={t("settings.alerts.openWhenTapped")}>
+              <Field label={t('settings.alerts.openWhenTapped')}>
                 <select className="field" value={r.view} onChange={(e) => update(r.id, { view: e.target.value })}>
-                  {TARGET_VIEWS.map((v) => <option key={v.value} value={v.value}>{t(v.label)}</option>)}
+                  {TARGET_VIEWS.map((v) => (
+                    <option key={v.value} value={v.value}>
+                      {t(v.label)}
+                    </option>
+                  ))}
                 </select>
               </Field>
               {r.view === 'rooms' && (
-                <Field label={t("common.room")}>
+                <Field label={t('common.room')}>
                   <select className="field" value={r.room} onChange={(e) => update(r.id, { room: e.target.value })}>
-                    <option value="">{t("settings.alerts.allRooms")}</option>
-                    {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
+                    <option value="">{t('settings.alerts.allRooms')}</option>
+                    {rooms.map((room) => (
+                      <option key={room.id} value={room.id}>
+                        {room.name}
+                      </option>
+                    ))}
                   </select>
                 </Field>
               )}
             </div>
             <div className="mt-2 grid sm:grid-cols-2 gap-x-8">
-              <Switch label={t("settings.alerts.enabled")} checked={r.enabled} onChange={(v) => update(r.id, { enabled: v })} />
-              <Switch label={t("settings.alerts.showUntilAcknowledged")} checked={r.requireAck ?? r.severity === 'alarm'} onChange={(v) => update(r.id, { requireAck: v })} />
-              {pushover && <Switch label={t("settings.alerts.sendToPhoneViaPushover")} checked={r.push !== false} onChange={(v) => update(r.id, { push: v })} />}
+              <Switch label={t('settings.alerts.enabled')} checked={r.enabled} onChange={(v) => update(r.id, { enabled: v })} />
+              <Switch
+                label={t('settings.alerts.showUntilAcknowledged')}
+                checked={r.requireAck ?? r.severity === 'alarm'}
+                onChange={(v) => update(r.id, { requireAck: v })}
+              />
+              {pushover && (
+                <Switch
+                  label={t('settings.alerts.sendToPhoneViaPushover')}
+                  checked={r.push !== false}
+                  onChange={(v) => update(r.id, { push: v })}
+                />
+              )}
             </div>
             {(r.requireAck ?? r.severity === 'alarm') && (
-              <p className="text-[0.7rem] text-muted mt-1">{t("settings.alerts.remainsVisibleRedBarOn")}</p>
+              <p className="text-[0.7rem] text-muted mt-1">{t('settings.alerts.remainsVisibleRedBarOn')}</p>
             )}
           </Card>
         );

@@ -15,8 +15,29 @@
       "minLength": 2,
       "maxLength": 40,
       "not": {
-        "enum": ["home", "weather", "rooms", "lights", "climate", "energy", "cameras", "spotify", "printer", "mower", "radar", "settings",
-          "modules", "module", "extensions", "extension", "homeapp", "api", "demo", "iobroker", "kiosk"]
+        "enum": [
+          "home",
+          "weather",
+          "rooms",
+          "lights",
+          "climate",
+          "energy",
+          "cameras",
+          "spotify",
+          "printer",
+          "mower",
+          "radar",
+          "settings",
+          "modules",
+          "module",
+          "extensions",
+          "extension",
+          "homeapp",
+          "api",
+          "demo",
+          "iobroker",
+          "kiosk"
+        ]
       },
       "description": "Eindeutige ID; zugleich Ordnername und Teil der Adresse (#ext-<id>). Eine neue Version mit gleicher ID ersetzt die installierte."
     },
@@ -64,13 +85,19 @@
           "items": {
             "type": "object",
             "required": ["value", "label"],
-            "properties": { "value": { "type": "string", "minLength": 1, "maxLength": 60 }, "label": { "type": "string", "minLength": 1, "maxLength": 60 } }
+            "properties": {
+              "value": { "type": "string", "minLength": 1, "maxLength": 60 },
+              "label": { "type": "string", "minLength": 1, "maxLength": 60 }
+            }
           }
         }
       },
       "allOf": [
         { "if": { "properties": { "type": { "const": "select" } } }, "then": { "required": ["options"] } },
-        { "if": { "properties": { "type": { "const": "text" } } }, "then": { "properties": { "default": { "type": "string", "maxLength": 200 } } } },
+        {
+          "if": { "properties": { "type": { "const": "text" } } },
+          "then": { "properties": { "default": { "type": "string", "maxLength": 200 } } }
+        },
         { "if": { "properties": { "type": { "const": "number" } } }, "then": { "properties": { "default": { "type": "number" } } } },
         { "if": { "properties": { "type": { "const": "boolean" } } }, "then": { "properties": { "default": { "type": "boolean" } } } }
       ]
@@ -93,7 +120,10 @@
       "properties": {
         "type": { "enum": ["value", "switch", "slider", "button", "text"] },
         "label": { "$ref": "#/$defs/text" },
-        "datapoint": { "$ref": "#/$defs/key", "description": "key einer Einstellung vom Typ datapoint; bei switch, slider und button mit write: true." },
+        "datapoint": {
+          "$ref": "#/$defs/key",
+          "description": "key einer Einstellung vom Typ datapoint; bei switch, slider und button mit write: true."
+        },
         "unit": { "type": "string", "maxLength": 12 },
         "decimals": { "type": "integer", "minimum": 0, "maximum": 4 },
         "min": { "type": "number" },
@@ -104,7 +134,11 @@
         "text": { "type": "string", "minLength": 1, "maxLength": 1000 }
       },
       "allOf": [
-        { "if": { "properties": { "type": { "const": "text" } } }, "then": { "required": ["text"] }, "else": { "required": ["datapoint"] } },
+        {
+          "if": { "properties": { "type": { "const": "text" } } },
+          "then": { "required": ["text"] },
+          "else": { "required": ["datapoint"] }
+        },
         { "if": { "properties": { "type": { "const": "button" } } }, "then": { "required": ["value"] } }
       ]
     },
@@ -124,7 +158,10 @@
       "properties": {
         "size": {
           "type": "array",
-          "prefixItems": [{ "type": "integer", "minimum": 1, "maximum": 12 }, { "type": "integer", "minimum": 1, "maximum": 24 }],
+          "prefixItems": [
+            { "type": "integer", "minimum": 1, "maximum": 12 },
+            { "type": "integer", "minimum": 1, "maximum": 24 }
+          ],
           "minItems": 2,
           "maxItems": 2,
           "description": "Startgröße [Breite, Höhe] in Rasterfeldern (Standard [4, 3])."

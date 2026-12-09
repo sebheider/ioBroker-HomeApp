@@ -10,7 +10,20 @@ import { useShallow } from 'zustand/react/shallow';
 import { useStateValues, useStore, watchRadar, type RadarSample } from '../lib/store';
 import { useNow } from '../lib/hooks';
 import { timeAgo } from '../lib/format';
-import { FOV, addTrail, arcPath, meters, metersShort, polar, radarAgentIds, radarRange, reportFrame, ringStep, sectorPath, type TrailPoint } from '../lib/radar';
+import {
+  FOV,
+  addTrail,
+  arcPath,
+  meters,
+  metersShort,
+  polar,
+  radarAgentIds,
+  radarRange,
+  reportFrame,
+  ringStep,
+  sectorPath,
+  type TrailPoint,
+} from '../lib/radar';
 import type { KioskAgent, RadarFrame, RadarTarget } from '../lib/types';
 import { Empty, OpenSettingsButton, PageHeader, Panel, useStaticVisuals } from '../components/ui';
 import { toneStyle } from '../components/Hud';
@@ -67,7 +80,19 @@ function describe(f: RadarFrame) {
 }
 
 /** Arc of one target at its distance across the field of view, thicker with more energy; dimmed beyond the presence limit. */
-function TargetArc({ target, color, rel, clip, dim }: { target: RadarTarget; color: string; rel: (cm: number) => number; clip: string; dim: boolean }) {
+function TargetArc({
+  target,
+  color,
+  rel,
+  clip,
+  dim,
+}: {
+  target: RadarTarget;
+  color: string;
+  rel: (cm: number) => number;
+  clip: string;
+  dim: boolean;
+}) {
   const r = rel(target.distance) * R;
   const width = 1.6 + ((target.energy ?? 50) / 100) * 4;
   return (
@@ -84,7 +109,9 @@ function TargetLabel({ target, color, side, rel }: { target: RadarTarget; color:
   return (
     <g className="radar-label" style={{ transform: `translate(${x}px, ${y}px)` }}>
       <rect x={-14} y={-5.5} width={28} height={9} rx={4.5} fill="var(--bg)" fillOpacity={0.85} stroke={color} strokeWidth={0.5} />
-      <text y={1.8} textAnchor="middle" fontSize={5.5} fontWeight={600} fill={color}>{meters(target.distance)}</text>
+      <text y={1.8} textAnchor="middle" fontSize={5.5} fontWeight={600} fill={color}>
+        {meters(target.distance)}
+      </text>
     </g>
   );
 }
@@ -108,7 +135,16 @@ function RadarScope({ frame, sample, limit }: { frame: RadarFrame; sample?: Rada
   if (frame.still) targets.push({ key: 'still', target: frame.still, color: STILL, side: 1 });
   if (frame.moving) targets.push({ key: 'moving', target: frame.moving, color: MOVING, side: -1 });
   const hasTargets = targets.length > 0;
-  const message = frame.mode === 'none' ? t('radar.noData') : hasTargets ? null : frame.presence ? t('radar.presenceDetected') : frame.presence === false ? t('radar.nobodyPresent') : null;
+  const message =
+    frame.mode === 'none'
+      ? t('radar.noData')
+      : hasTargets
+        ? null
+        : frame.presence
+          ? t('radar.presenceDetected')
+          : frame.presence === false
+            ? t('radar.nobodyPresent')
+            : null;
   const wedge = sectorPath(CX, CY, R, 0, 1);
 
   return (
@@ -123,25 +159,30 @@ function RadarScope({ frame, sample, limit }: { frame: RadarFrame; sample?: Rada
           <stop offset="0.5" stopColor={MOVING} stopOpacity={0.3} />
           <stop offset="1" stopColor={MOVING} stopOpacity={0} />
         </linearGradient>
-        <clipPath id={clip}><path d={wedge} /></clipPath>
+        <clipPath id={clip}>
+          <path d={wedge} />
+        </clipPath>
       </defs>
 
       <path d={wedge} fill={`url(#${uid}-bg)`} stroke={MOVING} strokeOpacity={0.35} strokeWidth={0.6} />
       {/* without distances (OUT pin) the whole field lights up while someone is there */}
       {!hasTargets && frame.presence && <path d={wedge} fill={MOVING} fillOpacity={0.2} className={still ? undefined : 'anim-breathe'} />}
 
-      {gates && Array.from({ length: gateCount }, (_, i) => {
-        const d = sectorPath(CX, CY, R, rel(i * frame.gateCm), rel((i + 1) * frame.gateCm));
-        return (
-          <g key={i}>
-            <path className="radar-band" d={d} fill={MOVING} style={{ fillOpacity: ((gates.moving[i] ?? 0) / 100) * 0.5 }} />
-            <path className="radar-band" d={d} fill={STILL} style={{ fillOpacity: ((gates.still[i] ?? 0) / 100) * 0.5 }} />
-          </g>
-        );
-      })}
+      {gates &&
+        Array.from({ length: gateCount }, (_, i) => {
+          const d = sectorPath(CX, CY, R, rel(i * frame.gateCm), rel((i + 1) * frame.gateCm));
+          return (
+            <g key={i}>
+              <path className="radar-band" d={d} fill={MOVING} style={{ fillOpacity: ((gates.moving[i] ?? 0) / 100) * 0.5 }} />
+              <path className="radar-band" d={d} fill={STILL} style={{ fillOpacity: ((gates.still[i] ?? 0) / 100) * 0.5 }} />
+            </g>
+          );
+        })}
 
       <g className="text-muted" fill="none" stroke="currentColor" strokeOpacity={0.3} strokeWidth={0.5}>
-        {rings.map((d) => <path key={d} d={arcPath(CX, CY, R, rel(d))} />)}
+        {rings.map((d) => (
+          <path key={d} d={arcPath(CX, CY, R, rel(d))} />
+        ))}
         {[-60, -30, 0, 30, 60].map((a) => {
           const [x, y] = polar(CX, CY, R, 1, a);
           return <line key={a} x1={CX} y1={CY} x2={x} y2={y} strokeDasharray={a % 60 ? '1.5 2.5' : undefined} />;
@@ -150,7 +191,11 @@ function RadarScope({ frame, sample, limit }: { frame: RadarFrame; sample?: Rada
       <g className="text-muted" fill="currentColor" fontSize={5.5}>
         {rings.map((d) => {
           const [x, y] = polar(CX, CY, R, rel(d), FOV);
-          return <text key={d} x={x + 2.5} y={y + 2}>{meters(d, d % 100 ? 1 : 0)}</text>;
+          return (
+            <text key={d} x={x + 2.5} y={y + 2}>
+              {meters(d, d % 100 ? 1 : 0)}
+            </text>
+          );
         })}
       </g>
 
@@ -160,7 +205,11 @@ function RadarScope({ frame, sample, limit }: { frame: RadarFrame; sample?: Rada
           <path d={arcPath(CX, CY, R, rel(limit))} fill="none" stroke={LIMIT} strokeWidth={0.8} strokeDasharray="3 2" />
           {(() => {
             const [x, y] = polar(CX, CY, R, rel(limit), -FOV);
-            return <text x={x - 2.5} y={y + 2} textAnchor="end" fontSize={5.5} fill={LIMIT}>{t('radar.limit')}</text>;
+            return (
+              <text x={x - 2.5} y={y + 2} textAnchor="end" fontSize={5.5} fill={LIMIT}>
+                {t('radar.limit')}
+              </text>
+            );
           })()}
         </g>
       )}
@@ -173,25 +222,36 @@ function RadarScope({ frame, sample, limit }: { frame: RadarFrame; sample?: Rada
         </g>
       )}
 
-      {sample && trail.current.slice(0, -1).map((p) => {
-        const opacity = Math.max(0, 0.4 * (1 - (sample.at - p.at) / TRAIL_MS));
-        return (
-          <g key={p.at} fill="none" strokeWidth={1}>
-            {p.moving !== null && <path d={arcPath(CX, CY, R, rel(p.moving))} stroke={MOVING} strokeOpacity={opacity} />}
-            {p.still !== null && <path d={arcPath(CX, CY, R, rel(p.still))} stroke={STILL} strokeOpacity={opacity} />}
-          </g>
-        );
-      })}
+      {sample &&
+        trail.current.slice(0, -1).map((p) => {
+          const opacity = Math.max(0, 0.4 * (1 - (sample.at - p.at) / TRAIL_MS));
+          return (
+            <g key={p.at} fill="none" strokeWidth={1}>
+              {p.moving !== null && <path d={arcPath(CX, CY, R, rel(p.moving))} stroke={MOVING} strokeOpacity={opacity} />}
+              {p.still !== null && <path d={arcPath(CX, CY, R, rel(p.still))} stroke={STILL} strokeOpacity={opacity} />}
+            </g>
+          );
+        })}
 
       {/* arcs first, so no arc covers the distance of the other target */}
-      {targets.map(({ key, target, color }) => <TargetArc key={key} target={target} color={color} rel={rel} clip={clip} dim={limit > 0 && target.distance > limit} />)}
-      {targets.map(({ key, target, color, side }) => <TargetLabel key={key} target={target} color={color} side={side} rel={rel} />)}
+      {targets.map(({ key, target, color }) => (
+        <TargetArc key={key} target={target} color={color} rel={rel} clip={clip} dim={limit > 0 && target.distance > limit} />
+      ))}
+      {targets.map(({ key, target, color, side }) => (
+        <TargetLabel key={key} target={target} color={color} side={side} rel={rel} />
+      ))}
 
-      {message && <text x={CX} y={CY - R * 0.55} textAnchor="middle" fontSize={8} fontWeight={600} className="text-muted" fill="currentColor">{message}</text>}
+      {message && (
+        <text x={CX} y={CY - R * 0.55} textAnchor="middle" fontSize={8} fontWeight={600} className="text-muted" fill="currentColor">
+          {message}
+        </text>
+      )}
 
       <circle cx={CX} cy={CY} r={6} fill={MOVING} fillOpacity={0.2} className={still ? undefined : 'anim-breathe'} />
       <circle cx={CX} cy={CY} r={3.2} fill={MOVING} />
-      <text x={CX} y={CY + 11} textAnchor="middle" fontSize={5} className="text-muted" fill="currentColor">LD2410</text>
+      <text x={CX} y={CY + 11} textAnchor="middle" fontSize={5} className="text-muted" fill="currentColor">
+        LD2410
+      </text>
     </svg>
   );
 }
@@ -210,7 +270,14 @@ function Dot({ color, children }: { color?: string; children: ReactNode }) {
 function EnergyBar({ value, color }: { value: number | null; color: string }) {
   if (value === null) return null;
   return (
-    <div className="h-1 mt-1 rounded-full bg-[var(--track)] overflow-hidden" role="meter" aria-label={t('common.energy')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
+    <div
+      className="h-1 mt-1 rounded-full bg-[var(--track)] overflow-hidden"
+      role="meter"
+      aria-label={t('common.energy')}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={value}
+    >
       <div className="radar-bar h-full rounded-full" style={{ width: `${value}%`, background: color }} />
     </div>
   );
@@ -219,7 +286,12 @@ function EnergyBar({ value, color }: { value: number | null; color: string }) {
 /** Presence, both targets with their energy, the screen and the presence limit. */
 function RadarFacts({ frame, screen, limit }: { frame: RadarFrame; screen: unknown; limit: number }) {
   const rows: { key: string; label: string; color?: string; value: string; energy?: number | null }[] = [
-    { key: 'presence', label: 'common.presence', color: frame.presence ? MOVING : undefined, value: frame.presence === null ? '–' : t(frame.presence ? 'common.someonePresent' : 'common.nobody') },
+    {
+      key: 'presence',
+      label: 'common.presence',
+      color: frame.presence ? MOVING : undefined,
+      value: frame.presence === null ? '–' : t(frame.presence ? 'common.someonePresent' : 'common.nobody'),
+    },
     { key: 'moving', label: 'common.motion', color: MOVING, value: targetText(frame.moving), energy: frame.moving?.energy ?? null },
     { key: 'still', label: 'radar.stationary', color: STILL, value: targetText(frame.still), energy: frame.still?.energy ?? null },
     { key: 'screen', label: 'radar.display', value: typeof screen === 'boolean' ? t(screen ? 'common.on' : 'common.off') : '–' },
@@ -229,7 +301,9 @@ function RadarFacts({ frame, screen, limit }: { frame: RadarFrame; screen: unkno
     <dl className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-1 gap-x-4 gap-y-3">
       {rows.map((r) => (
         <div key={r.key} className="min-w-0">
-          <dt className="text-[0.65rem] uppercase tracking-wider text-muted"><Dot color={r.color}>{t(r.label)}</Dot></dt>
+          <dt className="text-[0.65rem] uppercase tracking-wider text-muted">
+            <Dot color={r.color}>{t(r.label)}</Dot>
+          </dt>
           <dd className="font-semibold tabular-nums truncate">{r.value}</dd>
           {r.energy !== undefined && <EnergyBar value={r.energy} color={r.color ?? MOVING} />}
         </div>
@@ -245,7 +319,10 @@ function GateBars({ gates, gateCm, limit }: { gates: NonNullable<RadarFrame['gat
     <div className="mt-5">
       <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
         <h3 className="section-title">{t('radar.energyByDistanceGateDistance', { distance: meters(gateCm) })}</h3>
-        <span className="flex gap-3 text-xs text-muted"><Dot color={MOVING}>{t('common.motion')}</Dot><Dot color={STILL}>{t('radar.stationary')}</Dot></span>
+        <span className="flex gap-3 text-xs text-muted">
+          <Dot color={MOVING}>{t('common.motion')}</Dot>
+          <Dot color={STILL}>{t('radar.stationary')}</Dot>
+        </span>
       </div>
       <div className="flex gap-1.5 h-24">
         {Array.from({ length: count }, (_, i) => (
@@ -278,28 +355,40 @@ function RadarStatus({ live, online, canLive }: { live: boolean; online: boolean
 function RadarCard({ id, agent, limit, unavailable }: { id: string; agent?: KioskAgent; limit: number; unavailable: boolean }) {
   const sample = useStore((s) => s.radar[id]) as RadarSample | undefined;
   const p = `homeapp.kiosk.${id}.`;
-  const report = useStateValues({ presence: `${p}presence`, moving: `${p}moving`, still: `${p}still`, distance: `${p}distance`, screen: `${p}screen`, online: `${p}online` });
+  const report = useStateValues({
+    presence: `${p}presence`,
+    moving: `${p}moving`,
+    still: `${p}still`,
+    distance: `${p}distance`,
+    screen: `${p}screen`,
+    online: `${p}online`,
+  });
   const now = useNow(1000);
   const live = sample !== undefined && now - sample.at < LIVE_MS;
   const frame = live ? sample.frame : reportFrame(report);
   const online = agent?.online ?? report.online !== false;
   const canLive = agent?.features?.includes('radar') ?? false;
   let hint: string | null = null;
-  if (!online) hint = agent
-    ? t('radar.agentUnavailableLastSeenTime', { time: timeAgo(agent.lastSeen) })
-    : t('radar.agentUnavailableShowingTheLast');
+  if (!online)
+    hint = agent ? t('radar.agentUnavailableLastSeenTime', { time: timeAgo(agent.lastSeen) }) : t('radar.agentUnavailableShowingTheLast');
   else if (agent && !canLive) hint = t('radar.liveViewRequiresKioskAgent', { version: agent.version || t('radar.unknown') });
   else if (frame.mode === 'pin') hint = t('radar.onlyTheOutPinIs');
 
   return (
     <Panel title={agent?.name ?? id} right={<RadarStatus live={live} online={online} canLive={canLive} />}>
-      <div className="mb-5"><KioskSensorReadings agent={agent} unavailable={unavailable} /></div>
+      <div className="mb-5">
+        <KioskSensorReadings agent={agent} unavailable={unavailable} />
+      </div>
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_13rem] items-center">
         <RadarScope frame={frame} sample={live ? sample : undefined} limit={limit} />
         <RadarFacts frame={frame} screen={report.screen} limit={limit} />
       </div>
       {frame.gates && <GateBars gates={frame.gates} gateCm={frame.gateCm} limit={limit} />}
-      {frame.error && <p className="text-xs text-amber-400 mt-3 flex items-center gap-1.5"><TriangleAlert size={13} className="shrink-0" /> {frame.error}</p>}
+      {frame.error && (
+        <p className="text-xs text-amber-400 mt-3 flex items-center gap-1.5">
+          <TriangleAlert size={13} className="shrink-0" /> {frame.error}
+        </p>
+      )}
       {hint && <p className="text-xs text-muted mt-3">{hint}</p>}
     </Panel>
   );
@@ -315,7 +404,11 @@ export function RadarView() {
   return (
     <div>
       <PageHeader title={t('common.radar')} subtitle={t('radar.ld2410PresenceRadarOnWall')} />
-      {error && <p role="status" className="text-sm text-amber-400 mb-4">{error}</p>}
+      {error && (
+        <p role="status" className="text-sm text-amber-400 mb-4">
+          {error}
+        </p>
+      )}
       {ids.length === 0 ? (
         <Empty icon={<RadarIcon size={28} />} title={t('radar.noPresenceRadarReported')} text={t('radar.aRadarAppearsHereAs')}>
           <OpenSettingsButton />
@@ -323,11 +416,11 @@ export function RadarView() {
       ) : (
         <>
           <div className={`grid gap-4 ${ids.length > 1 ? '2xl:grid-cols-2' : ''}`}>
-            {ids.map((id) => <RadarCard key={id} id={id} agent={agents.find((a) => a.id === id)} limit={limit} unavailable={Boolean(error)} />)}
+            {ids.map((id) => (
+              <RadarCard key={id} id={id} agent={agents.find((a) => a.id === id)} limit={limit} unavailable={Boolean(error)} />
+            ))}
           </div>
-          <p className="text-xs text-muted mt-4 max-w-3xl">
-            {t('radar.theLd2410MeasuresHowFar', { field: FOV })}
-          </p>
+          <p className="text-xs text-muted mt-4 max-w-3xl">{t('radar.theLd2410MeasuresHowFar', { field: FOV })}</p>
         </>
       )}
     </div>

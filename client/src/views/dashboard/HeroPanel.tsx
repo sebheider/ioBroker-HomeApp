@@ -28,7 +28,9 @@ function HeroPrecip() {
   if (kind === 'fog') {
     return (
       <div className="hero-precip fog" aria-hidden>
-        {Array.from({ length: 7 }, (_, i) => <i key={i} style={{ top: `${18 + i * 11}%`, animationDelay: `${-i * 2.3}s`, animationDuration: `${18 + (i % 3) * 4}s` }} />)}
+        {Array.from({ length: 7 }, (_, i) => (
+          <i key={i} style={{ top: `${18 + i * 11}%`, animationDelay: `${-i * 2.3}s`, animationDuration: `${18 + (i % 3) * 4}s` }} />
+        ))}
       </div>
     );
   }
@@ -36,7 +38,11 @@ function HeroPrecip() {
     return (
       <div className="hero-precip thunder" aria-hidden>
         {particles(18, 'rain').map((p, i) => (
-          <i key={i} className="hero-rain-drop" style={{ left: `${p.left}%`, animationDelay: `${p.delay}s`, animationDuration: `${p.duration}s` }} />
+          <i
+            key={i}
+            className="hero-rain-drop"
+            style={{ left: `${p.left}%`, animationDelay: `${p.delay}s`, animationDuration: `${p.duration}s` }}
+          />
         ))}
         <b className="hero-lightning" />
       </div>
@@ -45,7 +51,11 @@ function HeroPrecip() {
   return (
     <div className={`hero-precip ${kind}`} aria-hidden>
       {particles(kind === 'rain' ? 26 : 28, kind).map((p, i) => (
-        <i key={i} className={kind === 'snow' ? `snowflake snowflake-${i % 3}` : undefined} style={{ left: `${p.left}%`, animationDelay: `${p.delay}s`, animationDuration: `${p.duration}s` }} />
+        <i
+          key={i}
+          className={kind === 'snow' ? `snowflake snowflake-${i % 3}` : undefined}
+          style={{ left: `${p.left}%`, animationDelay: `${p.delay}s`, animationDuration: `${p.duration}s` }}
+        />
       ))}
     </div>
   );
@@ -55,7 +65,17 @@ function HeroPrecip() {
  * Top panel: clock and status | Home Core (state of the house, opens the notifications) | weather.
  * `portrait` (kiosk in portrait format): narrower columns, the status chips below the clock.
  */
-export function HeroPanel({ o, energy, compact = false, portrait = false }: { o: Overview; energy: EnergyValues; compact?: boolean; portrait?: boolean }) {
+export function HeroPanel({
+  o,
+  energy,
+  compact = false,
+  portrait = false,
+}: {
+  o: Overview;
+  energy: EnergyValues;
+  compact?: boolean;
+  portrait?: boolean;
+}) {
   const { state, color } = useHouseState();
   const alert = state === 'ok' ? null : state;
   const today = new Date().toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' });

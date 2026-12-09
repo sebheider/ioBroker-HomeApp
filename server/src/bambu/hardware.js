@@ -134,7 +134,12 @@ export function readAms(p = {}) {
       humidity: humidityRaw !== null && humidityRaw > 0 ? humidityRaw : null,
       humidityLevel: num(u.humidity),
       temp: temp !== null && temp > 0 ? round1(temp) : null,
-      trays: (Array.isArray(u.tray) ? u.tray : []).filter(isObj).map((t) => readTray(t, mark((l) => l.unit === id && l.slot === num(t.id)))),
+      trays: (Array.isArray(u.tray) ? u.tray : []).filter(isObj).map((t) =>
+        readTray(
+          t,
+          mark((l) => l.unit === id && l.slot === num(t.id)),
+        ),
+      ),
     };
   });
   const slots = Array.isArray(p.vir_slot) ? p.vir_slot.filter(isObj) : isObj(p.vt_tray) ? [p.vt_tray] : [];
@@ -165,7 +170,10 @@ export function readFans(p = {}, model = null) {
   if (aux2) {
     const percent = num(aux2.state);
     const at = fans.findIndex((f) => f.key === 'aux');
-    fans.splice(at < 0 ? fans.length : at + 1, 0, { key: 'aux2', percent: percent !== null && percent >= 0 && percent <= 100 ? percent : null });
+    fans.splice(at < 0 ? fans.length : at + 1, 0, {
+      key: 'aux2',
+      percent: percent !== null && percent >= 0 && percent <= 100 ? percent : null,
+    });
   }
   return fans.map(({ key, percent }) => ({ key, label: fanLabel(key, model), percent }));
 }

@@ -109,10 +109,12 @@ export interface BambuDetails {
 }
 
 /** Commands for a Bambu Lab printer (POST /api/printer/command). */
-export type PrinterCommand = { action: 'pause' | 'resume' | 'stop' } | { action: 'light'; on: boolean } | { action: 'speed'; level: number };
+export type PrinterCommand =
+  { action: 'pause' | 'resume' | 'stop' } | { action: 'light'; on: boolean } | { action: 'speed'; level: number };
 
 /** Normalised printer state (see server octoprint.js `printerState`). */
-export type PrinterStateKey = 'offline' | 'connecting' | 'idle' | 'printing' | 'pausing' | 'paused' | 'cancelling' | 'finishing' | 'error' | 'unknown';
+export type PrinterStateKey =
+  'offline' | 'connecting' | 'idle' | 'printing' | 'pausing' | 'paused' | 'cancelling' | 'finishing' | 'error' | 'unknown';
 
 /** Temperature of a hotend, the bed or the chamber (°C; target 0 = heater off). */
 export interface PrinterTemp {

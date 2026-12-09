@@ -31,7 +31,10 @@ export function DiscoveryDialog({ draft, setDraft, onClose }: { draft: AppConfig
   // the discovery can take a while; ignore its result if the dialog was closed before it returned
   useEffect(() => {
     let alive = true;
-    api.discover().then((d) => alive && setFound(d)).catch((e: Error) => alive && setError(e.message));
+    api
+      .discover()
+      .then((d) => alive && setFound(d))
+      .catch((e: Error) => alive && setError(e.message));
     return () => {
       alive = false;
     };
@@ -53,19 +56,35 @@ export function DiscoveryDialog({ draft, setDraft, onClose }: { draft: AppConfig
   };
 
   // number of found devices per type
-  const types = found ? Object.entries(found.devices.reduce<Record<string, number>>((a, d) => ({ ...a, [d.type]: (a[d.type] ?? 0) + 1 }), {})) : [];
+  const types = found
+    ? Object.entries(found.devices.reduce<Record<string, number>>((a, d) => ({ ...a, [d.type]: (a[d.type] ?? 0) + 1 }), {}))
+    : [];
 
   return (
-    <Modal open onClose={onClose} title={t("settings.devices.automaticDiscovery")}>
+    <Modal open onClose={onClose} title={t('settings.devices.automaticDiscovery')}>
       {error && <p className="text-rose-400 text-sm">{error}</p>}
-      {!error && !found && <p className="text-muted text-sm">{t("settings.devices.searchingTheDataSourceThis")}</p>}
+      {!error && !found && <p className="text-muted text-sm">{t('settings.devices.searchingTheDataSourceThis')}</p>}
       {found && (
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-muted">{found.energy
-            ? t('settings.devices.foundDevicesDevicesInRooms', { devices: found.devices.length, rooms: found.rooms.length, scenes: found.scenes.length })
-            : t('settings.devices.foundDevicesDevicesInRoomsRooms', { devices: found.devices.length, rooms: found.rooms.length, scenes: found.scenes.length })}</p>
+          <p className="text-sm text-muted">
+            {found.energy
+              ? t('settings.devices.foundDevicesDevicesInRooms', {
+                  devices: found.devices.length,
+                  rooms: found.rooms.length,
+                  scenes: found.scenes.length,
+                })
+              : t('settings.devices.foundDevicesDevicesInRoomsRooms', {
+                  devices: found.devices.length,
+                  rooms: found.rooms.length,
+                  scenes: found.scenes.length,
+                })}
+          </p>
           <div className="flex flex-wrap gap-2">
-            {types.map(([type, n]) => <span key={type} className="chip">{DEVICE_TYPES[type as DeviceType] ? t(DEVICE_TYPES[type as DeviceType].label) : type}: {n}</span>)}
+            {types.map(([type, n]) => (
+              <span key={type} className="chip">
+                {DEVICE_TYPES[type as DeviceType] ? t(DEVICE_TYPES[type as DeviceType].label) : type}: {n}
+              </span>
+            ))}
           </div>
           {found.integrations && found.integrations.length > 0 && (
             <div className="text-sm">
@@ -81,11 +100,15 @@ export function DiscoveryDialog({ draft, setDraft, onClose }: { draft: AppConfig
             </div>
           )}
           <p className="text-xs text-muted">{t('integrations.discoveryMissingHint')}</p>
-          <Switch label={t("settings.devices.replaceExistingConfigurationOtherwiseEntries")} checked={replace} onChange={setReplace} />
-          <p className="text-xs text-muted">{t("settings.devices.suggestionsTakeEffectAfterSaving")}</p>
+          <Switch label={t('settings.devices.replaceExistingConfigurationOtherwiseEntries')} checked={replace} onChange={setReplace} />
+          <p className="text-xs text-muted">{t('settings.devices.suggestionsTakeEffectAfterSaving')}</p>
           <div className="flex justify-end gap-2">
-            <button className="btn" onClick={onClose}>{t("common.cancel")}</button>
-            <button className="btn primary" onClick={apply}><Download size={15} />{' '}{t("settings.devices.apply")}</button>
+            <button className="btn" onClick={onClose}>
+              {t('common.cancel')}
+            </button>
+            <button className="btn primary" onClick={apply}>
+              <Download size={15} /> {t('settings.devices.apply')}
+            </button>
           </div>
         </div>
       )}

@@ -12,8 +12,20 @@ export type V3 = [number, number, number];
 export type Pt = [number, number];
 /** Isometric projection of a point (x to the lower right, y to the lower left, z up). */
 export const P = ([x, y, z]: V3): Pt => [(x - y) * K * S, (x + y) * 0.5 * S - z * S];
-export const pts = (a: V3[]) => a.map((p) => P(p).map((v) => v.toFixed(1)).join(',')).join(' ');
-export const rect = (x0: number, y0: number, x1: number, y1: number, z: number): V3[] => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+export const pts = (a: V3[]) =>
+  a
+    .map((p) =>
+      P(p)
+        .map((v) => v.toFixed(1))
+        .join(','),
+    )
+    .join(' ');
+export const rect = (x0: number, y0: number, x1: number, y1: number, z: number): V3[] => [
+  [x0, y0, z],
+  [x1, y0, z],
+  [x1, y1, z],
+  [x0, y1, z],
+];
 
 export interface Tile {
   id: string;
@@ -48,7 +60,14 @@ export function layout(rooms: RoomSummary[], gap: number) {
     for (let row = 0; row < rows; row++) {
       const count = Math.floor(n / rows) + (row < n % rows ? 1 : 0);
       for (let c = 0; c < count; c++, k++) {
-        tiles.push({ id: list[k].room.id, x0: (c * W) / count, x1: ((c + 1) * W) / count, y0: (row * D) / rows, y1: ((row + 1) * D) / rows, z: level * gap });
+        tiles.push({
+          id: list[k].room.id,
+          x0: (c * W) / count,
+          x1: ((c + 1) * W) / count,
+          y0: (row * D) / rows,
+          y1: ((row + 1) * D) / rows,
+          z: level * gap,
+        });
       }
     }
   });

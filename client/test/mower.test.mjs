@@ -2,8 +2,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setLocale, t } from '../src/lib/i18n.ts';
 import {
-  MOWER_STATE, appendTail, areaText, commandTarget, gridStep, headingDeg, mapBounds, mapRotation, mowerActivity, mowerStatus, parseFrame, parsePoint, parseTrack,
-  pathOf, projection, rotateBounds, rotatePoint, suggestedCommands, unwrapDeg,
+  MOWER_STATE,
+  appendTail,
+  areaText,
+  commandTarget,
+  gridStep,
+  headingDeg,
+  mapBounds,
+  mapRotation,
+  mowerActivity,
+  mowerStatus,
+  parseFrame,
+  parsePoint,
+  parseTrack,
+  pathOf,
+  projection,
+  rotateBounds,
+  rotatePoint,
+  suggestedCommands,
+  unwrapDeg,
 } from '../src/lib/mower.ts';
 
 setLocale('de');
@@ -24,7 +41,11 @@ test('state texts of the navimow adapter (vehicleState and state) map to activit
 });
 
 test('other adapters: own state values come first, Husqvarna activities are known', () => {
-  const stateMap = [{ value: '7', label: 'mowing' }, { value: 'Home', label: 'Docked' }, { value: '9', label: 'flying' }];
+  const stateMap = [
+    { value: '7', label: 'mowing' },
+    { value: 'Home', label: 'Docked' },
+    { value: '9', label: 'flying' },
+  ];
   assert.equal(mowerActivity(7, stateMap), 'mowing', 'numbers match their text');
   assert.equal(mowerActivity('home ', stateMap), 'docked', 'case and blanks do not matter');
   assert.equal(mowerActivity(9, stateMap), 'unknown', 'entries naming no activity are ignored');
@@ -40,7 +61,13 @@ test('a command goes to its button, else to the shared command datapoint with it
   assert.equal(commandTarget(buttons, 'home'), null);
   const shared = {
     states: { command: 'worx.0.m.mower.sendCommand', resetMap: 'worx.0.m.reset' },
-    options: { commandValues: [{ value: 'start', label: '1' }, { value: 'Home', label: ' 3 ' }, { value: 'pause', label: '' }] },
+    options: {
+      commandValues: [
+        { value: 'start', label: '1' },
+        { value: 'Home', label: ' 3 ' },
+        { value: 'pause', label: '' },
+      ],
+    },
   };
   assert.deepEqual(commandTarget(shared, 'start'), { id: 'worx.0.m.mower.sendCommand', value: '1' });
   assert.deepEqual(commandTarget(shared, 'home'), { id: 'worx.0.m.mower.sendCommand', value: '3' });
@@ -57,11 +84,24 @@ test('suggested commands follow the activity, nothing is suggested in an error',
 
 test('track, frame and station from the adapter JSON', () => {
   const track = parseTrack('{"percentage":88,"area":75.85,"progressAt":1,"points":[[3,-14.25,2.39],[2.75,-14],["x",1],[0.75,-11,-2.6]]}');
-  assert.deepEqual(track, { points: [{ x: 3, y: -14.25, h: 2.39 }, { x: 2.75, y: -14 }, { x: 0.75, y: -11, h: -2.6 }], percentage: 88, area: 75.85 });
+  assert.deepEqual(track, {
+    points: [
+      { x: 3, y: -14.25, h: 2.39 },
+      { x: 2.75, y: -14 },
+      { x: 0.75, y: -11, h: -2.6 },
+    ],
+    percentage: 88,
+    area: 75.85,
+  });
   assert.equal(parseTrack('kaputt'), null);
   assert.equal(parseTrack(''), null);
   assert.deepEqual(parseTrack([[1, 2]])?.points, [{ x: 1, y: 2 }]);
-  assert.deepEqual(parseFrame('{"minX":-2,"maxX":5,"minY":-17,"maxY":-9,"width":700,"height":800,"scale":100}'), { minX: -2, maxX: 5, minY: -17, maxY: -9 });
+  assert.deepEqual(parseFrame('{"minX":-2,"maxX":5,"minY":-17,"maxY":-9,"width":700,"height":800,"scale":100}'), {
+    minX: -2,
+    maxX: 5,
+    minY: -17,
+    maxY: -9,
+  });
   assert.equal(parseFrame('{"minX":1,"maxX":1,"minY":0,"maxY":2}'), null);
   assert.deepEqual(parsePoint('{"x":4.5,"y":-12}'), { x: 4.5, y: -12 });
   assert.equal(parsePoint(''), null);
@@ -92,7 +132,16 @@ test('projection: the longer side spans 1000 units, y points down', () => {
   assert.equal(p.height, 1000);
   assert.deepEqual(p.at({ x: -2, y: -9 }), [0, 0]);
   assert.deepEqual(p.at({ x: 5, y: -17 }), [875, 1000]);
-  assert.equal(pathOf([{ x: -2, y: -9 }, { x: 0, y: -10 }], p.at), 'M0.0 0.0L250.0 125.0');
+  assert.equal(
+    pathOf(
+      [
+        { x: -2, y: -9 },
+        { x: 0, y: -10 },
+      ],
+      p.at,
+    ),
+    'M0.0 0.0L250.0 125.0',
+  );
   assert.equal(gridStep(8), 1);
   assert.equal(gridStep(20), 2);
   assert.equal(gridStep(60), 5);
@@ -112,7 +161,10 @@ test('live tail: ignores jitter, keeps the newest positions', () => {
   tail = appendTail(tail, { x: 1, y: 0 });
   assert.equal(tail.length, 2);
   const capped = appendTail(tail, { x: 2, y: 0 }, 0.05, 2);
-  assert.deepEqual(capped, [{ x: 1, y: 0 }, { x: 2, y: 0 }]);
+  assert.deepEqual(capped, [
+    { x: 1, y: 0 },
+    { x: 2, y: 0 },
+  ]);
 });
 
 test('area text', () => {

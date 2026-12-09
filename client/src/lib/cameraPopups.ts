@@ -62,7 +62,8 @@ export function recentMotionCameras(
     if (until <= now || e.ts > now + 60_000) continue;
     const seen = out.get(e.cameraId);
     // a person detection outranks a plain motion of the same camera
-    if (!seen || (seen.kind !== 'people' && e.kind === 'people')) out.set(e.cameraId, seen && e.kind === 'people' ? { ...e, ts: Math.max(e.ts, seen.ts) } : e);
+    if (!seen || (seen.kind !== 'people' && e.kind === 'people'))
+      out.set(e.cameraId, seen && e.kind === 'people' ? { ...e, ts: Math.max(e.ts, seen.ts) } : e);
   }
   return [...out.values()];
 }

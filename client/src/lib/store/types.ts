@@ -5,7 +5,23 @@
 import type { DisplaySettings } from '../display';
 import type { ExtensionManifest } from '../extensions';
 import type { CustomDashboard, Widget } from '../widgets';
-import type { ActiveAlert, AppConfig, CameraInfo, MotionEvent, PopupPosition, PopupSize, PrinterData, PrinterPopupEvent, RadarFrame, SpotifyCommand, SpotifyState, StateEntry, Status, VentilationData, WasteData } from '../types';
+import type {
+  ActiveAlert,
+  AppConfig,
+  CameraInfo,
+  MotionEvent,
+  PopupPosition,
+  PopupSize,
+  PrinterData,
+  PrinterPopupEvent,
+  RadarFrame,
+  SpotifyCommand,
+  SpotifyState,
+  StateEntry,
+  Status,
+  VentilationData,
+  WasteData,
+} from '../types';
 import type { View, Theme } from './views';
 
 /** Short-lived notification shown at the bottom of the screen. */

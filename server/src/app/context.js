@@ -70,7 +70,12 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
 
   /** Cameras as shown in the app (Surveillance Station / demo + the user's overrides), see cameras.js. */
   const cameraList = () =>
-    buildCameraList({ configured: store.effective.cameras, isDemo: store.isDemo, reported: surveillance.cameras, recentMotion: motion.recent });
+    buildCameraList({
+      configured: store.effective.cameras,
+      isDemo: store.isDemo,
+      reported: surveillance.cameras,
+      recentMotion: motion.recent,
+    });
 
   /** Merges motion signals from all sources (Surveillance Station, webhook, ioBroker states). */
   const motion = new MotionHub(

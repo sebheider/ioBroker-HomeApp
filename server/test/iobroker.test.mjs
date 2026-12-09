@@ -19,13 +19,23 @@ test('subscribes and reads only the wanted ids and unsubscribes the removed ones
   source.start();
   await settle();
   assert.equal(source.connected, true);
-  assert.deepEqual(stateCalls(adapter), [['subscribe', ['a.0.x', 'b.0.y']], ['getStates', ['a.0.x', 'b.0.y']]]);
-  assert.deepEqual(Object.fromEntries(source.states), { 'a.0.x': { val: 1, ts: 10, ack: true }, 'b.0.y': { val: 'on', ts: 20, ack: false } });
+  assert.deepEqual(stateCalls(adapter), [
+    ['subscribe', ['a.0.x', 'b.0.y']],
+    ['getStates', ['a.0.x', 'b.0.y']],
+  ]);
+  assert.deepEqual(Object.fromEntries(source.states), {
+    'a.0.x': { val: 1, ts: 10, ack: true },
+    'b.0.y': { val: 'on', ts: 20, ack: false },
+  });
 
   adapter.calls.length = 0;
   source.setIds(['b.0.y', 'c.0.z']);
   await settle();
-  assert.deepEqual(stateCalls(adapter), [['unsubscribe', ['a.0.x']], ['subscribe', ['c.0.z']], ['getStates', ['c.0.z']]]);
+  assert.deepEqual(stateCalls(adapter), [
+    ['unsubscribe', ['a.0.x']],
+    ['subscribe', ['c.0.z']],
+    ['getStates', ['c.0.z']],
+  ]);
   assert.deepEqual([...source.states.keys()], ['b.0.y'], 'a removed id is forgotten, an unknown one has no value');
 
   adapter.calls.length = 0;
@@ -91,13 +101,16 @@ test('set() converts the value to the type of the object and writes with the rig
   await source.set('b.0.text', 7, { user });
   await source.set('c.0.unknown', 'x', { user });
   await source.set('a.0.level', 5);
-  assert.deepEqual(adapter.calls.filter(([kind]) => kind === 'set'), [
-    ['set', 'a.0.switch', { val: true, ack: false }, { user }],
-    ['set', 'a.0.level', { val: 42, ack: false }, { user }],
-    ['set', 'b.0.text', { val: '7', ack: false }, { user }],
-    ['set', 'c.0.unknown', { val: 'x', ack: false }, { user }],
-    ['set', 'a.0.level', { val: 5, ack: false }, undefined],
-  ]);
+  assert.deepEqual(
+    adapter.calls.filter(([kind]) => kind === 'set'),
+    [
+      ['set', 'a.0.switch', { val: true, ack: false }, { user }],
+      ['set', 'a.0.level', { val: 42, ack: false }, { user }],
+      ['set', 'b.0.text', { val: '7', ack: false }, { user }],
+      ['set', 'c.0.unknown', { val: 'x', ack: false }, { user }],
+      ['set', 'a.0.level', { val: 5, ack: false }, undefined],
+    ],
+  );
 });
 
 test("js-controller's permissionError becomes a 403 with a hint, other errors pass through", async () => {
@@ -146,7 +159,11 @@ test('checkWriteAccess: administrators may write everything, other users get the
     ['a.0.free', true, true, 'admin'],
     ['a.0.missing', false, true, 'admin'],
   ]);
-  assert.equal(verdicts(await source.checkWriteAccess(['a.0.locked'], 'system.user.admin'))[0][2], true, 'the admin user without any group');
+  assert.equal(
+    verdicts(await source.checkWriteAccess(['a.0.locked'], 'system.user.admin'))[0][2],
+    true,
+    'the admin user without any group',
+  );
 
   const anna = await source.checkWriteAccess(ids, 'system.user.anna');
   assert.deepEqual([anna.groups, anna.groupsAllowWrite], [['system.group.user'], true]);
@@ -156,7 +173,15 @@ test('checkWriteAccess: administrators may write everything, other users get the
     ['a.0.free', true, true, 'no-acl'],
     ['a.0.missing', false, true, 'no-acl'],
   ]);
-  assert.deepEqual(anna.items[1], { id: 'a.0.locked', found: true, owner: 'system.user.admin', ownerGroup: 'system.group.administrator', state: 0x664, writable: false, reason: 'others' });
+  assert.deepEqual(anna.items[1], {
+    id: 'a.0.locked',
+    found: true,
+    owner: 'system.user.admin',
+    ownerGroup: 'system.group.administrator',
+    state: 0x664,
+    writable: false,
+    reason: 'others',
+  });
 
   const guest = await source.checkWriteAccess(['a.0.open'], 'system.user.guest');
   assert.deepEqual([guest.groupsAllowWrite, verdicts(guest)], [false, [['a.0.open', true, false, 'groups']]]);

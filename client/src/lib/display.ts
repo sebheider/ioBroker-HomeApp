@@ -37,7 +37,8 @@ export type DashboardDesign = 'standard' | 'nexus' | 'custom';
 const DESIGNS: readonly DashboardDesign[] = ['standard', 'nexus', 'custom'];
 
 /** Valid overview design from a stored or typed value; anything unknown means "standard". */
-export const dashboardDesign = (v: unknown): DashboardDesign => (DESIGNS.includes(v as DashboardDesign) ? (v as DashboardDesign) : 'standard');
+export const dashboardDesign = (v: unknown): DashboardDesign =>
+  DESIGNS.includes(v as DashboardDesign) ? (v as DashboardDesign) : 'standard';
 
 /** Amount of graphical effects (blur, glow, animations), see styles/effects.css `[data-effects]`. */
 export type EffectsLevel = 'high' | 'medium' | 'low';
@@ -51,7 +52,8 @@ export const effectsLevel = (v: unknown): EffectsLevel => (EFFECTS_LEVELS.includ
 export type MenuMode = 'full' | 'small' | 'hidden';
 
 /** Current menu mode of the display settings. */
-export const menuMode = (d: Pick<DisplaySettings, 'menuPinned' | 'menuCompact'>): MenuMode => (!d.menuPinned ? 'hidden' : d.menuCompact ? 'small' : 'full');
+export const menuMode = (d: Pick<DisplaySettings, 'menuPinned' | 'menuCompact'>): MenuMode =>
+  !d.menuPinned ? 'hidden' : d.menuCompact ? 'small' : 'full';
 
 /** Settings for a chosen menu mode; hiding forgets the small size, so pinning again shows the full menu. */
 export const menuModeSettings = (mode: MenuMode): Pick<DisplaySettings, 'menuPinned' | 'menuCompact'> =>

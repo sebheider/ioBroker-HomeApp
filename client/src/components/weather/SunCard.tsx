@@ -36,7 +36,7 @@ export function SunContent({ web, nowSec }: { web: WeatherData; nowSec: number }
   const ARC = 'M30 125A120 95 0 0 1 270 125';
   const status = up
     ? t('weather.durationOfDaylightRemaining', { duration: fmtDuration(sunset - nowSec) })
-    : t('weather.sunriseInDuration', { duration: fmtDuration((nowSec < sunrise ? sunrise : d1?.sunrise ?? sunrise + 86400) - nowSec) });
+    : t('weather.sunriseInDuration', { duration: fmtDuration((nowSec < sunrise ? sunrise : (d1?.sunrise ?? sunrise + 86400)) - nowSec) });
 
   return (
     <div>

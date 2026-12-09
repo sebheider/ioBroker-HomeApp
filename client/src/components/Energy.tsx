@@ -77,7 +77,9 @@ export function useEnergySeries(hours: number) {
   const st = cfg?.states ?? NO_STATES;
   const { data } = useHistory(hours > 0 ? HISTORY_KEYS.map((k) => st[k]).filter(Boolean) : [], hours);
   const series = (key: string, label: string, color: string, factor = 1, line = false): ChartSeries | null =>
-    st[key] ? { id: key, label: t(label), color, line, data: (data[st[key]] ?? []).map(([t, v]) => [t, v * factor] as [number, number]) } : null;
+    st[key]
+      ? { id: key, label: t(label), color, line, data: (data[st[key]] ?? []).map(([t, v]) => [t, v * factor] as [number, number]) }
+      : null;
   const present = (list: (ChartSeries | null)[]) => list.filter(Boolean) as ChartSeries[];
   return {
     power: present([series('production', 'common.solar', '#facc15'), series('consumption', 'common.consumption', '#a78bfa', 1, true)]),
@@ -115,10 +117,18 @@ function Node({ x, y, icon, label, watts, color, active, sub, big, caption = 'be
     <div className={`flow-node ${big ? 'flow-node-lg' : ''}`} style={{ left: `${x}%`, top: `${y}%` }}>
       <div
         className={`flow-circle ${active && !staticVisuals ? 'glow-pulse' : ''}`}
-        style={{ ['--tone' as string]: color, background: `color-mix(in srgb, ${color} ${active ? 22 : 10}%, var(--bg2))`, border: `2px solid color-mix(in srgb, ${color} ${active ? 70 : 25}%, transparent)`, color }}
+        style={{
+          ['--tone' as string]: color,
+          background: `color-mix(in srgb, ${color} ${active ? 22 : 10}%, var(--bg2))`,
+          border: `2px solid color-mix(in srgb, ${color} ${active ? 70 : 25}%, transparent)`,
+          color,
+        }}
       >
         <span className="flow-icon">{icon}</span>
-        <span className="flow-val font-bold rounded-full tabular-nums" style={{ background: 'var(--bg2)', color: 'var(--fg)', border: '1px solid var(--line)' }}>
+        <span
+          className="flow-val font-bold rounded-full tabular-nums"
+          style={{ background: 'var(--bg2)', color: 'var(--fg)', border: '1px solid var(--line)' }}
+        >
           {watts === null ? '–' : `${p.value} ${p.unit}`}
         </span>
       </div>
@@ -154,15 +164,23 @@ export function EnergyFlow({ e, bold = false }: { e: EnergyValues; bold?: boolea
   // circle centres in view box units; the captions hang below the circles (PV: beside it; house: beside
   // it when the wallbox line leaves the house downwards)
   const pos = wb
-    ? { pv: [200, 44], home: [200, 160], grid: [62, 205], bat: [338, 205], wb: [200, 290] } as const
-    : { pv: [200, 44], home: [200, 172], grid: [62, 218], bat: [338, 218], wb: [200, 290] } as const;
+    ? ({ pv: [200, 44], home: [200, 160], grid: [62, 205], bat: [338, 205], wb: [200, 290] } as const)
+    : ({ pv: [200, 44], home: [200, 172], grid: [62, 218], bat: [338, 218], wb: [200, 290] } as const);
   const lines: FlowLine[] = [];
   if (e.pv > IDLE_W) lines.push({ from: [...pos.pv], to: [...pos.home], watts: e.pv, color: '#facc15' });
   if (Math.abs(e.grid) > IDLE_W) {
-    lines.push(e.grid > 0 ? { from: [...pos.grid], to: [...pos.home], watts: e.grid, color: '#94a3b8' } : { from: [...pos.home], to: [...pos.grid], watts: -e.grid, color: '#38bdf8' });
+    lines.push(
+      e.grid > 0
+        ? { from: [...pos.grid], to: [...pos.home], watts: e.grid, color: '#94a3b8' }
+        : { from: [...pos.home], to: [...pos.grid], watts: -e.grid, color: '#38bdf8' },
+    );
   }
   if (e.hasBattery && Math.abs(e.battery) > IDLE_W) {
-    lines.push(e.battery > 0 ? { from: [...pos.bat], to: [...pos.home], watts: e.battery, color: '#34d399' } : { from: [...pos.home], to: [...pos.bat], watts: -e.battery, color: '#34d399' });
+    lines.push(
+      e.battery > 0
+        ? { from: [...pos.bat], to: [...pos.home], watts: e.battery, color: '#34d399' }
+        : { from: [...pos.home], to: [...pos.bat], watts: -e.battery, color: '#34d399' },
+    );
   }
   if (e.wallbox !== null && e.wallbox > IDLE_W) lines.push({ from: [...pos.home], to: [...pos.wb], watts: e.wallbox, color: '#22d3ee' });
 
@@ -179,19 +197,84 @@ export function EnergyFlow({ e, bold = false }: { e: EnergyValues; bold?: boolea
           const sw = clamp(2 + l.watts / 1200, 2, 7);
           return (
             <g key={i}>
-              <line x1={l.from[0]} y1={l.from[1]} x2={l.to[0]} y2={l.to[1]} stroke={l.color} strokeOpacity="0.18" strokeWidth={sw + 4} strokeLinecap="round" />
-              <line className="flow-line" style={{ animationDuration: `${flowDuration(l.watts) / 2.6}s` }} x1={l.from[0]} y1={l.from[1]} x2={l.to[0]} y2={l.to[1]} stroke={l.color} strokeWidth={sw} strokeLinecap="round" />
+              <line
+                x1={l.from[0]}
+                y1={l.from[1]}
+                x2={l.to[0]}
+                y2={l.to[1]}
+                stroke={l.color}
+                strokeOpacity="0.18"
+                strokeWidth={sw + 4}
+                strokeLinecap="round"
+              />
+              <line
+                className="flow-line"
+                style={{ animationDuration: `${flowDuration(l.watts) / 2.6}s` }}
+                x1={l.from[0]}
+                y1={l.from[1]}
+                x2={l.to[0]}
+                y2={l.to[1]}
+                stroke={l.color}
+                strokeWidth={sw}
+                strokeLinecap="round"
+              />
             </g>
           );
         })}
       </svg>
-      <Node {...pct(pos.pv)} icon={<Sun size={34} className={e.pv > IDLE_W ? 'anim-spin' : ''} style={e.pv > IDLE_W ? { animationDuration: '14s' } : undefined} />} label={t('common.solar')} watts={e.pv} color="#facc15" active={e.pv > IDLE_W} sub={e.dailyYield !== null ? t('common.yieldKwhToday', { yield: num(e.dailyYield, 1) }) : undefined} caption="right" />
-      {e.hasGrid && <Node {...pct(pos.grid)} icon={<PlugZap size={30} />} label={gridLabel} watts={e.grid} color={e.grid < 0 ? '#38bdf8' : '#94a3b8'} active={Math.abs(e.grid) > IDLE_W} />}
-      <Node {...pct(pos.home)} icon={<House size={38} />} label={t('energy.home')} watts={e.home} color="#a78bfa" active big caption={wb ? 'left' : 'below'} />
-      {e.hasBattery && (
-        <Node {...pct(pos.bat)} icon={<BatteryCharging size={30} className={e.battery < -IDLE_W ? 'anim-bob' : ''} />} label={batLabel} watts={e.battery} color="#34d399" active={Math.abs(e.battery) > IDLE_W} sub={e.soc !== null ? `${Math.round(e.soc)} %` : undefined} />
+      <Node
+        {...pct(pos.pv)}
+        icon={
+          <Sun size={34} className={e.pv > IDLE_W ? 'anim-spin' : ''} style={e.pv > IDLE_W ? { animationDuration: '14s' } : undefined} />
+        }
+        label={t('common.solar')}
+        watts={e.pv}
+        color="#facc15"
+        active={e.pv > IDLE_W}
+        sub={e.dailyYield !== null ? t('common.yieldKwhToday', { yield: num(e.dailyYield, 1) }) : undefined}
+        caption="right"
+      />
+      {e.hasGrid && (
+        <Node
+          {...pct(pos.grid)}
+          icon={<PlugZap size={30} />}
+          label={gridLabel}
+          watts={e.grid}
+          color={e.grid < 0 ? '#38bdf8' : '#94a3b8'}
+          active={Math.abs(e.grid) > IDLE_W}
+        />
       )}
-      {e.wallbox !== null && <Node {...pct(pos.wb)} icon={<Car size={30} />} label={t('energy.evCharger')} watts={e.wallbox} color="#22d3ee" active={e.wallbox > IDLE_W} />}
+      <Node
+        {...pct(pos.home)}
+        icon={<House size={38} />}
+        label={t('energy.home')}
+        watts={e.home}
+        color="#a78bfa"
+        active
+        big
+        caption={wb ? 'left' : 'below'}
+      />
+      {e.hasBattery && (
+        <Node
+          {...pct(pos.bat)}
+          icon={<BatteryCharging size={30} className={e.battery < -IDLE_W ? 'anim-bob' : ''} />}
+          label={batLabel}
+          watts={e.battery}
+          color="#34d399"
+          active={Math.abs(e.battery) > IDLE_W}
+          sub={e.soc !== null ? `${Math.round(e.soc)} %` : undefined}
+        />
+      )}
+      {e.wallbox !== null && (
+        <Node
+          {...pct(pos.wb)}
+          icon={<Car size={30} />}
+          label={t('energy.evCharger')}
+          watts={e.wallbox}
+          color="#22d3ee"
+          active={e.wallbox > IDLE_W}
+        />
+      )}
     </div>
   );
 }
@@ -202,9 +285,17 @@ export function BatteryBar({ soc, charging }: { soc: number; charging: boolean }
   const color = soc < 20 ? '#fb7185' : soc < 50 ? '#fbbf24' : '#34d399';
   return (
     <div className="relative h-4 rounded-full overflow-hidden" style={{ background: 'var(--track)' }}>
-      {staticVisuals
-        ? <div className="h-full rounded-full" style={{ background: color, width: `${clamp(soc, 0, 100)}%` }} />
-        : <motion.div className="h-full rounded-full" style={{ background: color }} initial={false} animate={{ width: `${clamp(soc, 0, 100)}%` }} transition={{ type: 'spring', stiffness: 80, damping: 20 }} />}
+      {staticVisuals ? (
+        <div className="h-full rounded-full" style={{ background: color, width: `${clamp(soc, 0, 100)}%` }} />
+      ) : (
+        <motion.div
+          className="h-full rounded-full"
+          style={{ background: color }}
+          initial={false}
+          animate={{ width: `${clamp(soc, 0, 100)}%` }}
+          transition={{ type: 'spring', stiffness: 80, damping: 20 }}
+        />
+      )}
       {charging && <div className="absolute inset-0 skeleton opacity-70" />}
     </div>
   );

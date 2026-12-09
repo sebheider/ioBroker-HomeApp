@@ -20,7 +20,10 @@ export const isOn = (v) => v === true || v === 1 || v === 'true';
  * @returns {T[]} the hits in the order of `objects`
  */
 export function searchObjects(objects, query, limit = 30) {
-  const terms = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = String(query || '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
   const out = [];
   if (!(limit >= 1)) return out;
   for (const o of objects) {

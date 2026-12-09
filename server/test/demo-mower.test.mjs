@@ -4,7 +4,23 @@ import assert from 'node:assert/strict';
 import { DemoMower } from '../src/demo-mower.js';
 import { DemoSource } from '../src/demo.js';
 
-const KEYS = ['state', 'battery', 'progress', 'area', 'x', 'y', 'heading', 'track', 'frame', 'station', 'start', 'pause', 'resume', 'home', 'resetMap'];
+const KEYS = [
+  'state',
+  'battery',
+  'progress',
+  'area',
+  'x',
+  'y',
+  'heading',
+  'track',
+  'frame',
+  'station',
+  'start',
+  'pause',
+  'resume',
+  'home',
+  'resetMap',
+];
 const ids = Object.fromEntries(KEYS.map((k) => [k, `m.${k}`]));
 const values = (m) => Object.fromEntries(m.entries(0).map(([id, v]) => [id.slice(2), v]));
 

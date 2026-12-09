@@ -30,27 +30,68 @@ export function DevicesTab({ draft, setDraft }: TabProps) {
   };
 
   const addDevice = () =>
-    setEditing({ isNew: true, device: { id: uid('geraet', draft.devices.map((d) => d.id)), type: 'light', name: '', room: draft.rooms[0].id, states: {}, options: {} } });
+    setEditing({
+      isNew: true,
+      device: {
+        id: uid(
+          'geraet',
+          draft.devices.map((d) => d.id),
+        ),
+        type: 'light',
+        name: '',
+        room: draft.rooms[0].id,
+        states: {},
+        options: {},
+      },
+    });
 
   return (
     <>
       <div className="flex flex-wrap gap-2 mb-4">
-        <input className="field !w-auto flex-1 min-w-40" placeholder={t("settings.devices.filterDevices")} value={q} onChange={(e) => setQ(e.target.value)} />
-        <button className="btn" disabled={!connected} title={connected ? '' : t('settings.devices.requiresALiveConnectionTo')} onClick={() => setDiscovering(true)}><ScanSearch size={16} />{' '}{t("settings.devices.discoverAutomatically")}</button>
-        <button className="btn primary" disabled={draft.rooms.length === 0} title={draft.rooms.length === 0 ? t('settings.devices.createARoomFirst') : ''} onClick={addDevice}>
-          <Plus size={16} />{' '}{t("common.device")}</button>
+        <input
+          className="field !w-auto flex-1 min-w-40"
+          placeholder={t('settings.devices.filterDevices')}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <button
+          className="btn"
+          disabled={!connected}
+          title={connected ? '' : t('settings.devices.requiresALiveConnectionTo')}
+          onClick={() => setDiscovering(true)}
+        >
+          <ScanSearch size={16} /> {t('settings.devices.discoverAutomatically')}
+        </button>
+        <button
+          className="btn primary"
+          disabled={draft.rooms.length === 0}
+          title={draft.rooms.length === 0 ? t('settings.devices.createARoomFirst') : ''}
+          onClick={addDevice}
+        >
+          <Plus size={16} /> {t('common.device')}
+        </button>
       </div>
-      {draft.devices.length === 0 && <EmptyHint>{t("settings.devices.noDevicesYetUseDiscover")}</EmptyHint>}
+      {draft.devices.length === 0 && <EmptyHint>{t('settings.devices.noDevicesYetUseDiscover')}</EmptyHint>}
       <div className="glass divide-y divide-[var(--line)]">
         {list.map((d) => (
           <div key={d.id} className="flex items-center gap-3 px-4 py-2.5">
-            <div className="icon-bubble !w-9 !h-9"><Icon name={d.icon || DEVICE_TYPES[d.type].icon} size={17} /></div>
+            <div className="icon-bubble !w-9 !h-9">
+              <Icon name={d.icon || DEVICE_TYPES[d.type].icon} size={17} />
+            </div>
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium truncate">{d.name}</div>
-              <div className="text-xs text-muted truncate">{t(DEVICE_TYPES[d.type].label)} · {roomOf(d.room)?.name ?? d.room}</div>
+              <div className="text-xs text-muted truncate">
+                {t(DEVICE_TYPES[d.type].label)} · {roomOf(d.room)?.name ?? d.room}
+              </div>
             </div>
             {/* the editor works on a copy so that "Abbrechen" discards the changes */}
-            <button className="btn btn-icon" onClick={() => setEditing({ device: structuredClone(d), isNew: false })} aria-label={t("common.edit")}><Pencil size={15} /></button>
+            <button
+              className="btn btn-icon"
+              onClick={() => setEditing({ device: structuredClone(d), isNew: false })}
+              aria-label={t('common.edit')}
+            >
+              <Pencil size={15} />
+            </button>
             <DeleteButton onClick={() => setDraft({ ...draft, devices: draft.devices.filter((x) => x.id !== d.id) })} />
           </div>
         ))}

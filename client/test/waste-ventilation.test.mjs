@@ -43,13 +43,25 @@ test('next pickup: today only until noon', () => {
 
 test('rooms to ventilate: warnings and CO₂ first', () => {
   const r = (name, status, severity, reasons) => ({ name, status, severity, reasons });
-  const list = roomsToVentilate([r('Bad', 'ventilate', 'info', ['humidity']), r('Flur', 'ok', 'info', []), r('Büro', 'ventilate', 'info', ['co2']), r('Kind', 'ventilate', 'warning', ['co2'])]);
-  assert.deepEqual(list.map((x) => x.name), ['Kind', 'Büro', 'Bad']);
+  const list = roomsToVentilate([
+    r('Bad', 'ventilate', 'info', ['humidity']),
+    r('Flur', 'ok', 'info', []),
+    r('Büro', 'ventilate', 'info', ['co2']),
+    r('Kind', 'ventilate', 'warning', ['co2']),
+  ]);
+  assert.deepEqual(
+    list.map((x) => x.name),
+    ['Kind', 'Büro', 'Bad'],
+  );
   assert.equal(ventilateText(list), 'Lüften: Kind, Büro +1');
 });
 
 test('autoRooms: rooms with humidity or CO₂ sensors, temperature from a thermostat, outdoor rooms skipped', () => {
-  const rooms = [{ id: 'bad', name: 'Bad', icon: '' }, { id: 'garten', name: 'Garten', icon: '' }, { id: 'flur', name: 'Flur', icon: '' }];
+  const rooms = [
+    { id: 'bad', name: 'Bad', icon: '' },
+    { id: 'garten', name: 'Garten', icon: '' },
+    { id: 'flur', name: 'Flur', icon: '' },
+  ];
   const sensor = (id, room, kind, value) => ({ id, type: 'sensor', name: id, room, states: { value }, options: { kind } });
   const devices = [
     sensor('h1', 'bad', 'humidity', 'x.bad.hum'),
@@ -58,5 +70,7 @@ test('autoRooms: rooms with humidity or CO₂ sensors, temperature from a thermo
     sensor('h2', 'garten', 'humidity', 'x.garten.hum'),
     sensor('t2', 'flur', 'temperature', 'x.flur.temp'),
   ];
-  assert.deepEqual(autoRooms(rooms, devices), [{ id: 'bad', room: 'bad', name: '', temperature: 'x.bad.temp', humidity: 'x.bad.hum', co2: '', window: 'x.bad.win' }]);
+  assert.deepEqual(autoRooms(rooms, devices), [
+    { id: 'bad', room: 'bad', name: '', temperature: 'x.bad.temp', humidity: 'x.bad.hum', co2: '', window: 'x.bad.win' },
+  ]);
 });

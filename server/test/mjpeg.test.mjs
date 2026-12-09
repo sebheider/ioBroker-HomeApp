@@ -19,8 +19,12 @@ test('MjpegParser splits frames with and without Content-Length across chunk bor
   const parser = new MjpegParser('frame', (f) => frames.push(f));
   // mjpg-streamer style (Content-Length) followed by a part without length (Synology style)
   const data = Buffer.concat([
-    Buffer.from('--frame\r\nContent-Type: image/jpeg\r\nContent-Length: 9\r\n\r\n'), jpeg(1), Buffer.from('\r\n'),
-    Buffer.from('--frame\r\nContent-Type: image/jpeg\r\n\r\n'), jpeg(2), Buffer.from('\r\n'),
+    Buffer.from('--frame\r\nContent-Type: image/jpeg\r\nContent-Length: 9\r\n\r\n'),
+    jpeg(1),
+    Buffer.from('\r\n'),
+    Buffer.from('--frame\r\nContent-Type: image/jpeg\r\n\r\n'),
+    jpeg(2),
+    Buffer.from('\r\n'),
     Buffer.from('--frame\r\n'),
   ]);
   for (let i = 0; i < data.length; i += 5) parser.push(data.subarray(i, i + 5));
@@ -56,10 +60,19 @@ async function fakeCamera(t) {
   });
   const url = `http://127.0.0.1:${server.address().port}/`;
   return {
-    get opened() { return opened; },
-    get open() { return conns.size; },
+    get opened() {
+      return opened;
+    },
+    get open() {
+      return conns.size;
+    },
     drop: () => conns.forEach((res) => res.destroy()),
-    send: (n) => conns.forEach((res) => res.write(Buffer.concat([Buffer.from(`--cam\r\nContent-Type: image/jpeg\r\nContent-Length: 9\r\n\r\n`), jpeg(n), Buffer.from('\r\n')]))),
+    send: (n) =>
+      conns.forEach((res) =>
+        res.write(
+          Buffer.concat([Buffer.from(`--cam\r\nContent-Type: image/jpeg\r\nContent-Length: 9\r\n\r\n`), jpeg(n), Buffer.from('\r\n')]),
+        ),
+      ),
     connect: () => new Promise((resolve, reject) => http.get(url, resolve).on('error', reject)),
   };
 }
@@ -85,12 +98,14 @@ async function hubServer(t, hub, open) {
 /** Opens a viewer and collects the frames it receives. */
 function viewer(url) {
   return new Promise((resolve, reject) => {
-    http.get(url, (res) => {
-      const frames = [];
-      const parser = new MjpegParser(boundaryOf(res.headers['content-type']) || 'none', (f) => frames.push(f.body[2]));
-      res.on('data', (c) => parser.push(c));
-      resolve({ res, frames });
-    }).on('error', reject);
+    http
+      .get(url, (res) => {
+        const frames = [];
+        const parser = new MjpegParser(boundaryOf(res.headers['content-type']) || 'none', (f) => frames.push(f.body[2]));
+        res.on('data', (c) => parser.push(c));
+        resolve({ res, frames });
+      })
+      .on('error', reject);
   });
 }
 
@@ -181,11 +196,14 @@ test('MjpegHub rejects an upstream that is no multipart stream', async () => {
   const hub = new MjpegHub();
   const upstream = Object.assign(new PassThrough(), { headers: { 'content-type': 'image/jpeg' } });
   const res = Object.assign(new PassThrough(), { writeHead: () => assert.fail('nothing is written to the viewer') });
-  await assert.rejects(hub.attach('cam', async () => upstream, { socket: {} }, res), (err) => {
-    assert.equal(err.message, 'Not an MJPEG stream (boundary missing)');
-    assert.equal(err.text.format('de'), 'Kein MJPEG-Stream (Boundary fehlt)');
-    return true;
-  });
+  await assert.rejects(
+    hub.attach('cam', async () => upstream, { socket: {} }, res),
+    (err) => {
+      assert.equal(err.message, 'Not an MJPEG stream (boundary missing)');
+      assert.equal(err.text.format('de'), 'Kein MJPEG-Stream (Boundary fehlt)');
+      return true;
+    },
+  );
   assert.equal(hub.size, 0);
   assert.equal(upstream.destroyed, true);
 });

@@ -27,7 +27,11 @@ export function registerPrinterRoutes(app, { printer, streams }) {
 
   app.get('/api/printer', (_req, res) => res.json(printer.data));
 
-  app.get('/api/printer/temps', requirePrinter, jsonRoute(() => printer.temps()));
+  app.get(
+    '/api/printer/temps',
+    requirePrinter,
+    jsonRoute(() => printer.temps()),
+  );
 
   app.get('/api/printer/snapshot', requirePrinter, async (_req, res) => {
     res.set('Cache-Control', 'no-store');

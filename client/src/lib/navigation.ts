@@ -25,9 +25,21 @@ export const PAGES = [
  * set up, the radar page once a wall display reported its presence radar, the mower page once a robotic mower is
  * configured.
  */
-export const enabledPages = (weatherEnabled = true, printerEnabled = false, spotifyEnabled = false, radarEnabled = false, mowerEnabled = false) =>
-  PAGES.filter((p) => (p.id !== 'weather' || weatherEnabled) && (p.id !== 'printer' || printerEnabled) && (p.id !== 'spotify' || spotifyEnabled)
-    && (p.id !== 'radar' || radarEnabled) && (p.id !== 'mower' || mowerEnabled));
+export const enabledPages = (
+  weatherEnabled = true,
+  printerEnabled = false,
+  spotifyEnabled = false,
+  radarEnabled = false,
+  mowerEnabled = false,
+) =>
+  PAGES.filter(
+    (p) =>
+      (p.id !== 'weather' || weatherEnabled) &&
+      (p.id !== 'printer' || printerEnabled) &&
+      (p.id !== 'spotify' || spotifyEnabled) &&
+      (p.id !== 'radar' || radarEnabled) &&
+      (p.id !== 'mower' || mowerEnabled),
+  );
 /** Minimal shape of a navigation entry. */
 type Page = { id: string; label: string };
 
@@ -41,7 +53,7 @@ export function adjacentPage(pages: readonly Page[], view: string, direction: 1 
 export function navigationDirection(pages: readonly Page[], from: string, to: string): -1 | 0 | 1 {
   const a = pages.findIndex((p) => p.id === from);
   const b = pages.findIndex((p) => p.id === to);
-  return a < 0 || b < 0 ? 0 : Math.sign(b - a) as -1 | 0 | 1;
+  return a < 0 || b < 0 ? 0 : (Math.sign(b - a) as -1 | 0 | 1);
 }
 
 /**

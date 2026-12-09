@@ -11,8 +11,18 @@ import { t } from '../../lib/i18n';
  * so the image never flickers. Refreshing pauses while the tab is hidden.
  * `fit`: crop to the box (cover) or show it completely (contain); `imgStyle` e.g. mirrors the picture.
  */
-export function RefreshingImage({ url, seconds, className = '', fit = 'cover', imgStyle }: {
-  url: string; seconds: number; className?: string; fit?: 'cover' | 'contain'; imgStyle?: CSSProperties;
+export function RefreshingImage({
+  url,
+  seconds,
+  className = '',
+  fit = 'cover',
+  imgStyle,
+}: {
+  url: string;
+  seconds: number;
+  className?: string;
+  fit?: 'cover' | 'contain';
+  imgStyle?: CSSProperties;
 }) {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -71,7 +81,13 @@ export function RefreshingImage({ url, seconds, className = '', fit = 'cover', i
   }
   return (
     <div className={`relative bg-black overflow-hidden ${className}`}>
-      <img src={src} alt="" className={`w-full h-full ${fit === 'contain' ? 'object-contain' : 'object-cover'}`} style={imgStyle} draggable={false} />
+      <img
+        src={src}
+        alt=""
+        className={`w-full h-full ${fit === 'contain' ? 'object-contain' : 'object-cover'}`}
+        style={imgStyle}
+        draggable={false}
+      />
       {failed && (
         <div className="absolute inset-0 grid place-items-center bg-black/60 text-white/80 text-xs gap-1">
           <CameraOff size={24} />
@@ -83,7 +99,17 @@ export function RefreshingImage({ url, seconds, className = '', fit = 'cover', i
 }
 
 /** Camera picture of the Surveillance Station that refreshes itself (see `RefreshingImage`). */
-export function SnapshotImage({ id, seconds, quality = 'balanced', className = '' }: { id: string; seconds: number; quality?: SnapshotQuality; className?: string }) {
+export function SnapshotImage({
+  id,
+  seconds,
+  quality = 'balanced',
+  className = '',
+}: {
+  id: string;
+  seconds: number;
+  quality?: SnapshotQuality;
+  className?: string;
+}) {
   return <RefreshingImage url={snapshotPath(id, quality)} seconds={seconds} className={className} />;
 }
 
@@ -108,8 +134,18 @@ function usePageVisible() {
  * all viewers). Shows `fallback` (refreshing pictures) if the stream cannot be opened and tries the
  * stream again every 30 s. The connection is closed while the tab is hidden and on unmount.
  */
-export function StreamImage({ url, fallback, className = '', fit = 'cover', imgStyle }: {
-  url: string; fallback: ReactNode; className?: string; fit?: 'cover' | 'contain'; imgStyle?: CSSProperties;
+export function StreamImage({
+  url,
+  fallback,
+  className = '',
+  fit = 'cover',
+  imgStyle,
+}: {
+  url: string;
+  fallback: ReactNode;
+  className?: string;
+  fit?: 'cover' | 'contain';
+  imgStyle?: CSSProperties;
 }) {
   const visible = usePageVisible();
   // browsers do not report an MJPEG stream that ended, so it is opened again whenever the push channel
@@ -159,7 +195,13 @@ export function StreamImage({ url, fallback, className = '', fit = 'cover', imgS
   return (
     <div className={`relative bg-black overflow-hidden ${className}`}>
       {!loaded && <div className="skeleton absolute inset-0" />}
-      <img ref={ref} alt="" className={`w-full h-full ${fit === 'contain' ? 'object-contain' : 'object-cover'}`} style={imgStyle} draggable={false} />
+      <img
+        ref={ref}
+        alt=""
+        className={`w-full h-full ${fit === 'contain' ? 'object-contain' : 'object-cover'}`}
+        style={imgStyle}
+        draggable={false}
+      />
     </div>
   );
 }
@@ -168,6 +210,22 @@ export function StreamImage({ url, fallback, className = '', fit = 'cover', imgS
  * Live picture of a camera: the MJPEG stream of the Surveillance Station, with refreshing
  * snapshots (`seconds`, `quality`) while the stream is not available.
  */
-export function LiveImage({ id, className = '', seconds = 1, quality = 'high' }: { id: string; className?: string; seconds?: number; quality?: SnapshotQuality }) {
-  return <StreamImage url={streamUrl(id)} fallback={<SnapshotImage id={id} seconds={seconds} quality={quality} className={className} />} className={className} />;
+export function LiveImage({
+  id,
+  className = '',
+  seconds = 1,
+  quality = 'high',
+}: {
+  id: string;
+  className?: string;
+  seconds?: number;
+  quality?: SnapshotQuality;
+}) {
+  return (
+    <StreamImage
+      url={streamUrl(id)}
+      fallback={<SnapshotImage id={id} seconds={seconds} quality={quality} className={className} />}
+      className={className}
+    />
+  );
 }

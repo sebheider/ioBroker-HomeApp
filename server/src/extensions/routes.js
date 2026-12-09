@@ -47,7 +47,8 @@ export function registerExtensionRoutes(app, { registry, onChange }) {
     },
     // errors of the body parser (package too large, aborted upload)
     (err, _req, res, _next) => {
-      if (err.type === 'entity.too.large') return fail(res, err.status || 413, 'extensions.packageTooLarge', { max: MAX_PACKAGE_BYTES / 1024 / 1024 });
+      if (err.type === 'entity.too.large')
+        return fail(res, err.status || 413, 'extensions.packageTooLarge', { max: MAX_PACKAGE_BYTES / 1024 / 1024 });
       sendError(res, err, 400);
     },
   );

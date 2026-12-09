@@ -7,10 +7,17 @@ import type { SpotifyCommand, SpotifyConfig, SpotifyRepeat, SpotifyState } from 
 /** Repeat cycle of the button: off → whole list → this track → off. */
 export const NEXT_REPEAT: Record<SpotifyRepeat, SpotifyRepeat> = { off: 'context', context: 'track', track: 'off' };
 /** Tooltip / label (catalog key) of the repeat button per mode. */
-export const REPEAT_LABEL: Record<SpotifyRepeat, string> = { off: 'spotify.repeatOff', context: 'spotify.repeatAll', track: 'spotify.repeatThisTrack' };
+export const REPEAT_LABEL: Record<SpotifyRepeat, string> = {
+  off: 'spotify.repeatOff',
+  context: 'spotify.repeatAll',
+  track: 'spotify.repeatThisTrack',
+};
 
 /** Position in ms: the read position plus the time since it was received while playing, at most the track length. */
-export function livePosition(s: Pick<SpotifyState, 'progress' | 'playing' | 'receivedAt' | 'track'> | null | undefined, now = Date.now()): number {
+export function livePosition(
+  s: Pick<SpotifyState, 'progress' | 'playing' | 'receivedAt' | 'track'> | null | undefined,
+  now = Date.now(),
+): number {
   if (!s) return 0;
   const pos = s.progress + (s.playing && s.receivedAt != null ? Math.max(0, now - s.receivedAt) : 0);
   return s.track?.duration ? Math.min(pos, s.track.duration) : pos;
@@ -27,7 +34,13 @@ export function mmss(ms: number | null | undefined): string {
 }
 
 /** Device names are compared without case and surrounding spaces. */
-export const sameDevice = (a: string | null | undefined, b: string | null | undefined) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+export const sameDevice = (a: string | null | undefined, b: string | null | undefined) =>
+  String(a ?? '')
+    .trim()
+    .toLowerCase() ===
+  String(b ?? '')
+    .trim()
+    .toLowerCase();
 
 /**
  * Whether the overview shows the mini player: music plays (or was paused less than `pauseMinutes`

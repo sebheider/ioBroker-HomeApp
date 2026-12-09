@@ -7,7 +7,9 @@ class Element extends EventTarget {
     super();
     Object.assign(this, { parentElement: parent, excluded, css, scrollWidth, clientWidth });
   }
-  matches() { return this.excluded; }
+  matches() {
+    return this.excluded;
+  }
 }
 globalThis.Element = Element;
 globalThis.getComputedStyle = (el) => ({ position: 'static', touchAction: 'auto', overflowX: 'visible', ...el.css });
@@ -15,10 +17,14 @@ const point = (x, y = 0) => ({ clientX: x, clientY: y });
 
 function gesture(options = {}) {
   const root = new Element();
-  const swipes = [], drags = [];
+  const swipes = [],
+    drags = [];
   let cancels = 0;
   const detach = attachSwipe(root, () => ({
-    onSwipe: (dir) => swipes.push(dir), onDrag: (dx) => drags.push(dx), onCancel: () => cancels++, ...options,
+    onSwipe: (dir) => swipes.push(dir),
+    onDrag: (dx) => drags.push(dx),
+    onCancel: () => cancels++,
+    ...options,
   }));
   const send = (type, touches, changedTouches = [], target = root, cancelable = true) => {
     const event = new Event(type, { cancelable });
@@ -32,7 +38,12 @@ function gesture(options = {}) {
 test('release thresholds retain distance, ratio, time and direction semantics', () => {
   assert.equal(swipeDirection(-70, 35, 800), 1);
   assert.equal(swipeDirection(70, 0, 100), -1);
-  for (const args of [[69, 0, 100], [90, 46, 100], [100, 0, 801], [0, 100, 100]]) {
+  for (const args of [
+    [69, 0, 100],
+    [90, 46, 100],
+    [100, 0, 801],
+    [0, 100, 100],
+  ]) {
     assert.equal(swipeDirection(...args), 0);
   }
 });
@@ -124,8 +135,11 @@ test('edges resist and snap back; a rejected navigation also resets', () => {
 
 test('controls, overlays, charts and horizontal strips are excluded, including ancestors', () => {
   for (const props of [
-    { excluded: true }, { css: { position: 'fixed' } }, { css: { touchAction: 'none' } },
-    { css: { touchAction: 'pan-y' } }, { css: { overflowX: 'auto' }, scrollWidth: 200, clientWidth: 100 },
+    { excluded: true },
+    { css: { position: 'fixed' } },
+    { css: { touchAction: 'none' } },
+    { css: { touchAction: 'pan-y' } },
+    { css: { overflowX: 'auto' }, scrollWidth: 200, clientWidth: 100 },
     { css: { overflowX: 'scroll' }, scrollWidth: 200, clientWidth: 100 },
   ]) {
     const g = gesture();

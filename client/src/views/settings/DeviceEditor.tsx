@@ -23,7 +23,11 @@ function OptionInput({ field, value, onChange }: { field: OptionField; value: un
       {field.kind === 'text' && <input className="field" value={text ?? ''} onChange={(e) => onChange(e.target.value || undefined)} />}
       {field.kind === 'select' && (
         <select className="field" value={text ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
-          {field.choices!.map((c) => <option key={c.value} value={c.value}>{t(c.label)}</option>)}
+          {field.choices!.map((c) => (
+            <option key={c.value} value={c.value}>
+              {t(c.label)}
+            </option>
+          ))}
         </select>
       )}
       {field.kind === 'list' && (
@@ -82,7 +86,15 @@ function AdapterFill({ d, onFill }: { d: Device; onFill: (found: Device) => void
           {t('settings.devices.searchIobroker')}
         </button>
         {choices.map((c) => (
-          <button key={c.id} type="button" className="chip" onClick={() => { onFill(c); setChoices([]); }}>
+          <button
+            key={c.id}
+            type="button"
+            className="chip"
+            onClick={() => {
+              onFill(c);
+              setChoices([]);
+            }}
+          >
             {c.name}
             <span className="text-muted">{adapterInstancesOf(Object.values(c.states)).join(', ')}</span>
           </button>
@@ -93,7 +105,17 @@ function AdapterFill({ d, onFill }: { d: Device; onFill: (found: Device) => void
 }
 
 /** Modal editor working on a local copy; `onSave` receives the device without empty datapoints. */
-export function DeviceEditor({ device, rooms, onSave, onClose }: { device: Device; rooms: Room[]; onSave: (d: Device) => void; onClose: () => void }) {
+export function DeviceEditor({
+  device,
+  rooms,
+  onSave,
+  onClose,
+}: {
+  device: Device;
+  rooms: Room[];
+  onSave: (d: Device) => void;
+  onClose: () => void;
+}) {
   const [d, setD] = useState<Device>(device);
   const toast = useStore((s) => s.toast);
   const info = DEVICE_TYPES[d.type];
@@ -101,7 +123,12 @@ export function DeviceEditor({ device, rooms, onSave, onClose }: { device: Devic
   const setState = (key: string, id: string) => setD((x) => ({ ...x, states: { ...x.states, [key]: id } }));
   const setOpt = (key: string, v: unknown) => setD((x) => ({ ...x, options: { ...x.options, [key]: v } }));
   const fill = (found: Device) => {
-    setD((x) => ({ ...x, name: x.name.trim() ? x.name : found.name, states: { ...found.states }, options: { ...x.options, ...found.options } }));
+    setD((x) => ({
+      ...x,
+      name: x.name.trim() ? x.name : found.name,
+      states: { ...found.states },
+      options: { ...x.options, ...found.options },
+    }));
     toast(t('settings.devices.addedCountDatapointsFromName', { count: Object.keys(found.states).length, name: found.name }), 'success');
   };
 
@@ -109,24 +136,42 @@ export function DeviceEditor({ device, rooms, onSave, onClose }: { device: Devic
     <Modal open onClose={onClose} title={device.name ? t('settings.devices.editDevice') : t('settings.devices.newDevice')} wide>
       <div className="grid md:grid-cols-2 gap-x-6 gap-y-4">
         <div className="flex flex-col gap-4">
-          <Field label={t("common.name")}><input className="field" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} /></Field>
-          <Field label={t("settings.devices.type")}>
+          <Field label={t('common.name')}>
+            <input className="field" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
+          </Field>
+          <Field label={t('settings.devices.type')}>
             {/* a new type uses different datapoints and options, so both are cleared */}
-            <select className="field" value={d.type} onChange={(e) => setD({ ...d, type: e.target.value as DeviceType, states: {}, options: {} })}>
-              {Object.entries(DEVICE_TYPES).map(([k, type]) => <option key={k} value={k}>{t(type.label)}</option>)}
+            <select
+              className="field"
+              value={d.type}
+              onChange={(e) => setD({ ...d, type: e.target.value as DeviceType, states: {}, options: {} })}
+            >
+              {Object.entries(DEVICE_TYPES).map(([k, type]) => (
+                <option key={k} value={k}>
+                  {t(type.label)}
+                </option>
+              ))}
             </select>
           </Field>
-          <Field label={t("common.room")}>
+          <Field label={t('common.room')}>
             <select className="field" value={d.room} onChange={(e) => setD({ ...d, room: e.target.value })}>
-              {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
             </select>
           </Field>
-          <Field label={t("settings.devices.iconOptional")}><IconPicker value={d.icon} onChange={(icon) => setD({ ...d, icon })} /></Field>
-          {info.options.map((o) => <OptionInput key={`${d.type}:${o.key}`} field={o} value={d.options[o.key]} onChange={(v) => setOpt(o.key, v)} />)}
+          <Field label={t('settings.devices.iconOptional')}>
+            <IconPicker value={d.icon} onChange={(icon) => setD({ ...d, icon })} />
+          </Field>
+          {info.options.map((o) => (
+            <OptionInput key={`${d.type}:${o.key}`} field={o} value={d.options[o.key]} onChange={(v) => setOpt(o.key, v)} />
+          ))}
           {FILL_TYPES.has(d.type) && <AdapterFill key={d.type} d={d} onFill={fill} />}
         </div>
         <div className="flex flex-col gap-3">
-          <h3 className="section-title">{t("settings.devices.datapoints")}</h3>
+          <h3 className="section-title">{t('settings.devices.datapoints')}</h3>
           <DataSourceNote ids={Object.values(d.states)} />
           {info.fields.map((f) => (
             <Field key={f.key} label={`${t(f.label)}${f.required ? ' *' : ''}`} hint={f.hint ? t(f.hint) : undefined}>
@@ -136,12 +181,16 @@ export function DeviceEditor({ device, rooms, onSave, onClose }: { device: Devic
         </div>
       </div>
       <div className="flex justify-end gap-2 mt-6">
-        <button className="btn" onClick={onClose}>{t("common.cancel")}</button>
+        <button className="btn" onClick={onClose}>
+          {t('common.cancel')}
+        </button>
         <button
           className="btn primary"
           disabled={!d.name.trim() || !d.room || missing.length > 0}
           onClick={() => onSave({ ...d, states: Object.fromEntries(Object.entries(d.states).filter(([, v]) => v)) })}
-        >{t("settings.devices.apply")}</button>
+        >
+          {t('settings.devices.apply')}
+        </button>
       </div>
     </Modal>
   );

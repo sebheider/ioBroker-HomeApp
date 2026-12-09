@@ -65,7 +65,10 @@ test('the installation is worded in the server language of each start; ids and d
     setServerLocale('de');
     demo.start();
     assert.equal(demo.content.rooms.find((r) => r.id === 'wohnzimmer').name, 'Wohnzimmer');
-    assert.deepEqual(demo.content.devices.map((d) => [d.id, d.states]), en.devices.map((d) => [d.id, d.states]));
+    assert.deepEqual(
+      demo.content.devices.map((d) => [d.id, d.states]),
+      en.devices.map((d) => [d.id, d.states]),
+    );
     assert.deepEqual([...demo.objects.keys()], enObjects);
   } finally {
     demo.stop();

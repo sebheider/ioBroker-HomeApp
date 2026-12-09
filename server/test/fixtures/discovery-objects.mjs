@@ -21,8 +21,21 @@ const list = [
   { id: 'hue.0.Bridge.Esszimmer.scene_Lesen', name: 'Scene Lesen', role: 'button', type: 'boolean', write: true },
 
   // Homematic: thermostat with humidity
-  { id: 'hm-rpc.0.THERM1.1.SET_POINT_TEMPERATURE', name: 'EG - Küche - Heizung:1.SET_POINT_TEMPERATURE', role: 'level.temperature', type: 'number', write: true, min: 4.5, max: 30.5 },
-  { id: 'hm-rpc.0.THERM1.1.ACTUAL_TEMPERATURE', name: 'EG - Küche - Heizung:1.ACTUAL_TEMPERATURE', role: 'value.temperature', type: 'number' },
+  {
+    id: 'hm-rpc.0.THERM1.1.SET_POINT_TEMPERATURE',
+    name: 'EG - Küche - Heizung:1.SET_POINT_TEMPERATURE',
+    role: 'level.temperature',
+    type: 'number',
+    write: true,
+    min: 4.5,
+    max: 30.5,
+  },
+  {
+    id: 'hm-rpc.0.THERM1.1.ACTUAL_TEMPERATURE',
+    name: 'EG - Küche - Heizung:1.ACTUAL_TEMPERATURE',
+    role: 'value.temperature',
+    type: 'number',
+  },
   { id: 'hm-rpc.0.THERM1.1.HUMIDITY', name: 'EG - Küche - Heizung:1.HUMIDITY', role: 'value.humidity', type: 'number' },
   // blinds: same room name on two floors -> floor appended
   { id: 'hm-rpc.0.BLIND1.4.LEVEL', name: 'EG - Flur - Rollade:4.LEVEL', role: 'level.blind', type: 'number', write: true },
@@ -36,7 +49,14 @@ const list = [
   { id: 'hm-rpc.0.SW1.4.STATE', name: 'EG - Wohnzimmer - Wohnzimmer Schrank:4.STATE', role: 'switch', type: 'boolean', write: true },
   { id: 'hm-rpc.0.HEAT1.3.STATE', name: 'KG - Technik - Heizaktor:3.STATE', role: 'switch', type: 'boolean', write: true },
   // dimmer
-  { id: 'hm-rpc.0.DIM1.1.LEVEL', name: 'OG - Schlafzimmer - Stehlampe:1.LEVEL', role: 'level.dimmer', type: 'number', write: true, max: 1.01 },
+  {
+    id: 'hm-rpc.0.DIM1.1.LEVEL',
+    name: 'OG - Schlafzimmer - Stehlampe:1.LEVEL',
+    role: 'level.dimmer',
+    type: 'number',
+    write: true,
+    max: 1.01,
+  },
   // brightness sensor without room, stand-alone temperature sensor with humidity
   { id: 'hm-rpc.0.LUX1.1.AVERAGE_ILLUMINATION', name: 'Helligkeitssensor', role: 'value.brightness', type: 'number' },
   { id: 'hm-rpc.0.TEMP1.1.TEMPERATURE', name: 'Temperatursensor', role: 'value.temperature', type: 'number' },
@@ -50,17 +70,52 @@ const list = [
 
   // Daikin air conditioner
   { id: `${DAIKIN_AC}.climateControl.onOffMode`, name: 'onOffMode', type: 'string', write: true },
-  { id: `${DAIKIN_AC}.climateControl.operationMode`, name: 'operationMode', type: 'string', write: true, states: { heating: 'heating', cooling: 'cooling', fanOnly: 'fanOnly', special: 'special' } },
+  {
+    id: `${DAIKIN_AC}.climateControl.operationMode`,
+    name: 'operationMode',
+    type: 'string',
+    write: true,
+    states: { heating: 'heating', cooling: 'cooling', fanOnly: 'fanOnly', special: 'special' },
+  },
   { id: `${DAIKIN_AC}.climateControl.sensoryData.roomTemperature`, name: 'room', type: 'number' },
-  { id: `${DAIKIN_AC}.climateControl.temperatureControl.operationModes.heating.setpoints.roomTemperature`, name: 'heat', type: 'number', write: true },
-  { id: `${DAIKIN_AC}.climateControl.temperatureControl.operationModes.cooling.setpoints.roomTemperature`, name: 'cool', type: 'number', write: true },
-  { id: `${DAIKIN_AC}.climateControl.fanControl.operationModes.cooling.fanSpeed.currentMode`, name: 'fan', type: 'string', write: true, states: { auto: 'auto', quiet: 'quiet', turbo: 'turbo' } },
+  {
+    id: `${DAIKIN_AC}.climateControl.temperatureControl.operationModes.heating.setpoints.roomTemperature`,
+    name: 'heat',
+    type: 'number',
+    write: true,
+  },
+  {
+    id: `${DAIKIN_AC}.climateControl.temperatureControl.operationModes.cooling.setpoints.roomTemperature`,
+    name: 'cool',
+    type: 'number',
+    write: true,
+  },
+  {
+    id: `${DAIKIN_AC}.climateControl.fanControl.operationModes.cooling.fanSpeed.currentMode`,
+    name: 'fan',
+    type: 'string',
+    write: true,
+    states: { auto: 'auto', quiet: 'quiet', turbo: 'turbo' },
+  },
 
   // Daikin Altherma heat pump
   { id: `${DAIKIN_HP}.climateControlMainZone.onOffMode`, name: 'onOffMode', type: 'string', write: true },
-  { id: `${DAIKIN_HP}.climateControlMainZone.operationMode`, name: 'operationMode', type: 'string', write: true, states: { heating: 'heating', auto: 'auto' } },
+  {
+    id: `${DAIKIN_HP}.climateControlMainZone.operationMode`,
+    name: 'operationMode',
+    type: 'string',
+    write: true,
+    states: { heating: 'heating', auto: 'auto' },
+  },
   { id: `${DAIKIN_HP}.domesticHotWaterTank.onOffMode`, name: 'dhw', type: 'string', write: true },
-  { id: `${DAIKIN_HP}.domesticHotWaterTank.temperatureControl.operationModes.heating.setpoints.domesticHotWaterTemperature`, name: 'dhw target', type: 'number', write: true, min: 30, max: 60 },
+  {
+    id: `${DAIKIN_HP}.domesticHotWaterTank.temperatureControl.operationModes.heating.setpoints.domesticHotWaterTemperature`,
+    name: 'dhw target',
+    type: 'number',
+    write: true,
+    min: 30,
+    max: 60,
+  },
 
   // WeatherMan station
   { id: 'mqtt.0.WeatherMan.temperatur', name: 'temperatur', type: 'number' },
@@ -69,14 +124,37 @@ const list = [
 
   // Navimow mower (navimow adapter with the map switched on); the map picture itself is not used
   ...[
-    ['status.vehicleState', 'string'], ['status.battery', 'number'], ['status.timestamp', 'number'], ['status.state', 'string'],
-    ['location.mowingPercentage', 'number'], ['location.subtotalArea', 'number'], ['location.mowingWeekArea', 'number'],
-    ['location.postureX', 'number'], ['location.postureY', 'number'], ['location.postureTheta', 'number'], ['location.time', 'number'],
-    ['mapTrack', 'string'], ['mapFrame', 'string'], ['dockPosition', 'string'], ['map', 'string'],
-    ['general.name', 'string'], ['general.model', 'string'], ['general.firmware', 'string'],
-    ['remote.start', 'boolean'], ['remote.pause', 'boolean'], ['remote.resume', 'boolean'], ['remote.stop', 'boolean'],
-    ['remote.dock', 'boolean'], ['remote.Refresh', 'boolean'], ['remote.resetMap', 'boolean'],
-  ].map(([suffix, type]) => ({ id: `${NAVIMOW}.${suffix}`, name: suffix, type, write: suffix.startsWith('remote.') || suffix === 'dockPosition' })),
+    ['status.vehicleState', 'string'],
+    ['status.battery', 'number'],
+    ['status.timestamp', 'number'],
+    ['status.state', 'string'],
+    ['location.mowingPercentage', 'number'],
+    ['location.subtotalArea', 'number'],
+    ['location.mowingWeekArea', 'number'],
+    ['location.postureX', 'number'],
+    ['location.postureY', 'number'],
+    ['location.postureTheta', 'number'],
+    ['location.time', 'number'],
+    ['mapTrack', 'string'],
+    ['mapFrame', 'string'],
+    ['dockPosition', 'string'],
+    ['map', 'string'],
+    ['general.name', 'string'],
+    ['general.model', 'string'],
+    ['general.firmware', 'string'],
+    ['remote.start', 'boolean'],
+    ['remote.pause', 'boolean'],
+    ['remote.resume', 'boolean'],
+    ['remote.stop', 'boolean'],
+    ['remote.dock', 'boolean'],
+    ['remote.Refresh', 'boolean'],
+    ['remote.resetMap', 'boolean'],
+  ].map(([suffix, type]) => ({
+    id: `${NAVIMOW}.${suffix}`,
+    name: suffix,
+    type,
+    write: suffix.startsWith('remote.') || suffix === 'dockPosition',
+  })),
   { id: 'navimow.0.info.connection', name: 'Device or service connected', role: 'indicator.connected', type: 'boolean' },
 ];
 

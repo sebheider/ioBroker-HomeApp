@@ -53,7 +53,12 @@ export function registerKioskReport(app, { hub, getToken, getSettings, pingMs = 
     if (streams >= MAX_STREAMS) return fail(res, 503, 'kiosk.tooManyConnections');
     streams += 1;
     // X-Accel-Buffering: nginx must pass every event right away
-    res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
     res.write(`retry: ${RETRY_MS}\n\n`);
     const event = (data) => res.write(`data: ${JSON.stringify(data)}\n\n`);
     const sendWake = (wake) => event({ ...wake, ageMs: 0 });

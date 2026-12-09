@@ -13,12 +13,30 @@ export const tc = (c: string) => ({ '--tc': c }) as CSSProperties;
 export const upper = (text: string) => text.toLocaleUpperCase(intlLocale());
 
 /** Glass panel with cut corners; `to` makes the header a link to that page. */
-export function Panel({ title, right, to, color = NX.cyan, className = '', children }: { title: ReactNode; right?: ReactNode; to?: View; color?: string; className?: string; children: ReactNode }) {
+export function Panel({
+  title,
+  right,
+  to,
+  color = NX.cyan,
+  className = '',
+  children,
+}: {
+  title: ReactNode;
+  right?: ReactNode;
+  to?: View;
+  color?: string;
+  className?: string;
+  children: ReactNode;
+}) {
   const setView = useStore((s) => s.setView);
   const head = (
     <>
       {title}
-      <span className="nx-bars"><i /><i /><i /></span>
+      <span className="nx-bars">
+        <i />
+        <i />
+        <i />
+      </span>
       {right != null && <span className="nx-r">{right}</span>}
       {to && <ChevronRight size={13} className="nx-go" />}
     </>
@@ -26,7 +44,13 @@ export function Panel({ title, right, to, color = NX.cyan, className = '', child
   return (
     <section className={`nx-panel ${className}`} style={toneStyle(color)}>
       <div className="nx-in">
-        {to ? <button className="nx-pt" onClick={() => setView(to)}>{head}</button> : <div className="nx-pt">{head}</div>}
+        {to ? (
+          <button className="nx-pt" onClick={() => setView(to)}>
+            {head}
+          </button>
+        ) : (
+          <div className="nx-pt">{head}</div>
+        )}
         <div className="nx-body">{children}</div>
       </div>
     </section>

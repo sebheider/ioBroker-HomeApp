@@ -5,7 +5,8 @@ import { uvOutlook } from '../src/lib/uv.ts';
 const H = 3600;
 const day0 = 1_800_000_000 - (1_800_000_000 % 86400);
 /** Hourly UV values from `start` (seconds) on. */
-const hours = (start, values) => values.map((uv, i) => ({ t: start + i * H, temp: null, pop: null, precip: null, code: null, uv, isDay: uv > 0 }));
+const hours = (start, values) =>
+  values.map((uv, i) => ({ t: start + i * H, temp: null, pop: null, precip: null, code: null, uv, isDay: uv > 0 }));
 const web = (nowUv, hourly) => ({
   configured: true,
   timezone: 'UTC',
@@ -24,7 +25,10 @@ test('UV outlook: the coming sunny hours and their peak, night hours left out', 
   const o = uvOutlook(w, day0 + 14 * H + 600);
   assert.equal(o.now, 4);
   assert.equal(o.tomorrow, false);
-  assert.deepEqual(o.shown.map((h) => h.uv), [4, 5, 3, 1]);
+  assert.deepEqual(
+    o.shown.map((h) => h.uv),
+    [4, 5, 3, 1],
+  );
   assert.equal(o.peak.uv, 5);
 });
 
@@ -33,7 +37,10 @@ test('UV outlook after sunset: the sunny hours of tomorrow', () => {
   const tomorrow = hours(day0 + 86400 + 5 * H, [0, 0.4, 1, 3, 6, 7, 6, 3, 1, 0.3, 0]);
   const o = uvOutlook(web(0, [...tonight, ...tomorrow]), day0 + 21 * H + 600);
   assert.equal(o.tomorrow, true);
-  assert.deepEqual(o.shown.map((h) => h.uv), [1, 3, 6, 7, 6, 3, 1]);
+  assert.deepEqual(
+    o.shown.map((h) => h.uv),
+    [1, 3, 6, 7, 6, 3, 1],
+  );
   assert.equal(o.peak.uv, 7);
 });
 

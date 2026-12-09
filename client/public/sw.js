@@ -26,7 +26,12 @@ function remember(event, key, res) {
   if (!res.ok || res.status !== 200 || res.type !== 'basic' || res.redirected) return;
   const copy = res.clone();
   // waitUntil keeps the worker alive for the write without delaying the response to the page
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.put(key, copy)).catch(() => undefined));
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.put(key, copy))
+      .catch(() => undefined),
+  );
 }
 
 // activate a new worker at once instead of waiting until every tab of the old version is closed
@@ -50,28 +55,32 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== location.origin || NEVER_CACHED.some((prefix) => url.pathname.startsWith(prefix))) return;
 
   if (url.pathname.startsWith(`${BASE}assets/`)) {
-    event.respondWith((async () => {
-      const hit = await caches.match(req);
-      if (hit) return hit;
-      const res = await fetch(req);
-      remember(event, req, res);
-      return res;
-    })());
+    event.respondWith(
+      (async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        const res = await fetch(req);
+        remember(event, req, res);
+        return res;
+      })(),
+    );
     return;
   }
 
   // only the app itself is kept as start page, not pages shown in frames
   if (req.mode === 'navigate' && req.destination === 'document') {
-    event.respondWith((async () => {
-      try {
-        const res = await fetch(req);
-        // only successful pages are kept (not the 401 of the access protection); every address of the
-        // single-page app shares one entry under the base path
-        remember(event, BASE, res);
-        return res;
-      } catch {
-        return (await caches.match(BASE)) || Response.error();
-      }
-    })());
+    event.respondWith(
+      (async () => {
+        try {
+          const res = await fetch(req);
+          // only successful pages are kept (not the 401 of the access protection); every address of the
+          // single-page app shares one entry under the base path
+          remember(event, BASE, res);
+          return res;
+        } catch {
+          return (await caches.match(BASE)) || Response.error();
+        }
+      })(),
+    );
   }
 });

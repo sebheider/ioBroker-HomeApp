@@ -90,7 +90,8 @@ const packetId = (id) => {
  * @param {number} flags
  * @param {Buffer} [body]
  */
-export const packet = (type, flags, body = Buffer.alloc(0)) => Buffer.concat([Buffer.from([(type << 4) | flags]), encodeLength(body.length), body]);
+export const packet = (type, flags, body = Buffer.alloc(0)) =>
+  Buffer.concat([Buffer.from([(type << 4) | flags]), encodeLength(body.length), body]);
 
 /**
  * Splits a byte stream into MQTT packets.

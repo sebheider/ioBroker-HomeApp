@@ -51,7 +51,16 @@ export { uvChartHours, uvLevel, uvOutlook } from './uv';
 export type { HourlyEntry } from './uv';
 
 /** Catalog keys of the 8 compass directions, clockwise from north. */
-const COMPASS = ['weather.compassNorth', 'weather.compassNorthEast', 'weather.compassEast', 'weather.compassSouthEast', 'weather.compassSouth', 'weather.compassSouthWest', 'weather.compassWest', 'weather.compassNorthWest'];
+const COMPASS = [
+  'weather.compassNorth',
+  'weather.compassNorthEast',
+  'weather.compassEast',
+  'weather.compassSouthEast',
+  'weather.compassSouth',
+  'weather.compassSouthWest',
+  'weather.compassWest',
+  'weather.compassNorthWest',
+];
 /** 8-point compass direction for a bearing in degrees (handles negative / > 360 values). */
 export const compass = (deg: number) => t(COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]);
 
@@ -122,7 +131,12 @@ const WEATHER_REFRESH_MS = 10 * 60 * 1000;
  * Forecast shared by every component and page: switching pages reuses the last answer while it is
  * younger than the refresh interval, and simultaneous requests are merged into one.
  */
-const shared: { key: string; data: WeatherData | null; at: number; pending: Promise<WeatherData> | null } = { key: '', data: null, at: 0, pending: null };
+const shared: { key: string; data: WeatherData | null; at: number; pending: Promise<WeatherData> | null } = {
+  key: '',
+  data: null,
+  at: 0,
+  pending: null,
+};
 
 function fetchWeather(key: string, force = false): Promise<WeatherData> {
   if (shared.key !== key) Object.assign(shared, { key, data: null, at: 0, pending: null });
@@ -130,14 +144,15 @@ function fetchWeather(key: string, force = false): Promise<WeatherData> {
   if (shared.pending) return shared.pending;
   // the age counts from the request start, so the 10-minute timer of a page always finds it due
   const started = Date.now();
-  const p = api.weather().then(
-    (d) => {
+  const p = api
+    .weather()
+    .then((d) => {
       if (shared.key === key) Object.assign(shared, { data: d, at: started });
       return d;
-    },
-  ).finally(() => {
-    if (shared.pending === p) shared.pending = null;
-  });
+    })
+    .finally(() => {
+      if (shared.pending === p) shared.pending = null;
+    });
   shared.pending = p;
   return p;
 }
@@ -155,20 +170,23 @@ export function useWeatherData() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(!cached);
 
-  const load = useCallback((force = false) => {
-    let alive = true;
-    fetchWeather(key, force)
-      .then((d) => {
-        if (!alive) return;
-        setData(d);
-        setError(null);
-      })
-      .catch((e: Error) => alive && setError(e.message))
-      .finally(() => alive && setLoading(false));
-    return () => {
-      alive = false;
-    };
-  }, [key]);
+  const load = useCallback(
+    (force = false) => {
+      let alive = true;
+      fetchWeather(key, force)
+        .then((d) => {
+          if (!alive) return;
+          setData(d);
+          setError(null);
+        })
+        .catch((e: Error) => alive && setError(e.message))
+        .finally(() => alive && setLoading(false));
+      return () => {
+        alive = false;
+      };
+    },
+    [key],
+  );
 
   useEffect(() => {
     if (!enabled) return;

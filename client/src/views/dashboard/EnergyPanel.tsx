@@ -40,19 +40,28 @@ export function EnergyPanel({ energy, compact = false, side = false }: { energy:
   const beside = compact && (side || kpisBeside(area.w, area.h, flowH));
   const series: ChartSeries[] = [];
   if (ids.production) series.push({ id: 'pv', label: t('common.generation'), color: C.solar, data: data[ids.production] ?? [] });
-  if (ids.consumption) series.push({ id: 'home', label: t('common.consumption'), color: C.violet, data: data[ids.consumption] ?? [], line: true });
+  if (ids.consumption)
+    series.push({ id: 'home', label: t('common.consumption'), color: C.violet, data: data[ids.consumption] ?? [], line: true });
   const kpis = (
     <div className={beside ? 'kiosk-kpis grid grid-rows-3 gap-2 w-[6.5rem] shrink-0 content-center' : 'grid grid-cols-3 gap-2 mt-2'}>
       <Kpi label={t('common.generation')} value={powerText(energy.pv)} color={C.solar} />
       <Kpi label={t('common.consumption')} value={powerText(energy.home)} color={C.violet} />
-      <Kpi label={t(energy.grid >= 0 ? 'common.gridImport' : 'common.gridExport')} value={powerText(Math.abs(energy.grid))} color={C.cyan} />
+      <Kpi
+        label={t(energy.grid >= 0 ? 'common.gridImport' : 'common.gridExport')}
+        value={powerText(Math.abs(energy.grid))}
+        color={C.cyan}
+      />
     </div>
   );
   return (
     <HudPanel
       title={t('common.energyFlow')}
       color={C.cyan}
-      right={<span className="inline-flex items-center gap-1"><Activity size={12} /> {t('common.live')}</span>}
+      right={
+        <span className="inline-flex items-center gap-1">
+          <Activity size={12} /> {t('common.live')}
+        </span>
+      }
       onClick={() => setView('energy')}
       className={compact ? 'h-full min-h-0 flex flex-col' : 'h-full'}
       bodyClassName={compact ? 'flex-1 min-h-0 flex flex-col' : ''}

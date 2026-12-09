@@ -1,7 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { KioskHub, agentId, sanitizeKiosk, sanitizeWindows, freshAlerts, isKioskId, registerKioskReport, demoKioskReport, cleanRadar, demoRadarFrame } from '../src/kiosk.js';
+import {
+  KioskHub,
+  agentId,
+  sanitizeKiosk,
+  sanitizeWindows,
+  freshAlerts,
+  isKioskId,
+  registerKioskReport,
+  demoKioskReport,
+  cleanRadar,
+  demoRadarFrame,
+} from '../src/kiosk.js';
 import { registerApiRoutes } from '../src/routes/index.js';
 import { localizeResponses } from '../src/i18n/index.js';
 
@@ -10,7 +21,12 @@ test('reports become local datapoints, invalid values are ignored', () => {
   const hub = new KioskHub({ now: () => now, offlineMs: 5000 });
   const events = [];
   hub.on('state', (id, e) => events.push([id, e.val]));
-  hub.report({ id: 'Flur', name: 'Flur', sensors: { presence: true, lux: 12.34, co2: 'viel', humidity: 140, temperature: '21.26' }, display: { on: true, brightness: 60 } });
+  hub.report({
+    id: 'Flur',
+    name: 'Flur',
+    sensors: { presence: true, lux: 12.34, co2: 'viel', humidity: 140, temperature: '21.26' },
+    display: { on: true, brightness: 60 },
+  });
   assert.equal(hub.states.get('homeapp.kiosk.flur.lux').val, 12.3);
   assert.equal(hub.states.get('homeapp.kiosk.flur.temperature').val, 21.3);
   assert.equal(hub.states.get('homeapp.kiosk.flur.presence').val, true);
@@ -19,13 +35,22 @@ test('reports become local datapoints, invalid values are ignored', () => {
   assert.equal(hub.states.has('homeapp.kiosk.flur.humidity'), false);
   // datapoint names: the agent's name plus the reading in the receiver's language
   const lux = hub.objects.get('homeapp.kiosk.flur.lux');
-  assert.deepEqual([lux.name.format('de'), lux.name.format('en'), lux.unit, lux.role], ['Flur Helligkeit', 'Flur Brightness', 'lx', 'value.brightness']);
-  assert.deepEqual(hub.search('helligkeit').map((o) => o.id), ['homeapp.kiosk.flur.lux', 'homeapp.kiosk.flur.brightness']);
+  assert.deepEqual(
+    [lux.name.format('de'), lux.name.format('en'), lux.unit, lux.role],
+    ['Flur Helligkeit', 'Flur Brightness', 'lx', 'value.brightness'],
+  );
+  assert.deepEqual(
+    hub.search('helligkeit').map((o) => o.id),
+    ['homeapp.kiosk.flur.lux', 'homeapp.kiosk.flur.brightness'],
+  );
   // unchanged values are not emitted again
   const n = events.length;
   hub.report({ id: 'flur', sensors: { presence: true, lux: 12.3 } });
   assert.equal(events.length, n);
-  assert.deepEqual(hub.search('flur lux').map((o) => o.id), ['homeapp.kiosk.flur.lux']);
+  assert.deepEqual(
+    hub.search('flur lux').map((o) => o.id),
+    ['homeapp.kiosk.flur.lux'],
+  );
   // offline: presence is released
   now += 6000;
   hub.checkOffline();
@@ -69,7 +94,12 @@ test('report route checks the token and answers with the agent settings', async 
   app.use(express.json());
   registerKioskReport(app, { hub, getToken: () => 'secret', getSettings: () => ({ screenOffSeconds: 60 }) });
   const base = await listen(t, app);
-  const post = (q, body, headers = {}) => fetch(`${base}/api/kiosk/report${q}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  const post = (q, body, headers = {}) =>
+    fetch(`${base}/api/kiosk/report${q}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
   assert.equal((await post('?token=wrong', { id: 'a' })).status, 403);
   assert.equal((await post('', { id: 'a' })).status, 403);
   const invalid = await post('?token=secret', { id: '!' }, { 'accept-language': 'en' });
@@ -110,10 +140,17 @@ test('schedule settings: always-on times, wake options and quiet hours are clean
   const own = sanitizeKiosk({ minBrightness: 30, dimBrightness: 0, fullBrightness: 70.4 });
   assert.equal(own.dimBrightness, 1);
   assert.equal(own.fullBrightness, 70);
-  assert.deepEqual(sanitizeKiosk({ offTimes: [{ days: [0, 6], from: '23:00', to: '7:00' }] }).offTimes, [{ days: [0, 6], from: '23:00', to: '07:00' }]);
+  assert.deepEqual(sanitizeKiosk({ offTimes: [{ days: [0, 6], from: '23:00', to: '7:00' }] }).offTimes, [
+    { days: [0, 6], from: '23:00', to: '07:00' },
+  ]);
   // explicitly no quiet hours stays empty
   assert.deepEqual(sanitizeKiosk({ quietHours: [] }).quietHours, []);
-  const s = sanitizeKiosk({ alwaysOn: [{ days: [5, 1, 1, 9, 'x'], from: '6:30', to: 'abends' }, null], wakeSeverity: 'panic', wakeSeconds: 1, wakeOnCamera: false });
+  const s = sanitizeKiosk({
+    alwaysOn: [{ days: [5, 1, 1, 9, 'x'], from: '6:30', to: 'abends' }, null],
+    wakeSeverity: 'panic',
+    wakeSeconds: 1,
+    wakeOnCamera: false,
+  });
   assert.deepEqual(s.alwaysOn, [{ days: [1, 5], from: '06:30', to: '00:00' }]);
   assert.equal(s.wakeSeverity, 'info');
   assert.equal(s.wakeSeconds, 10);
@@ -128,7 +165,13 @@ test('only new notifications wake the screens', () => {
   // value updates keep id and start time
   assert.deepEqual(freshAlerts(first.keys, [{ ...a, value: 70 }]).fresh, []);
   // acknowledged or cleared alerts do not wake, a returning one (new since) does
-  assert.deepEqual(freshAlerts(new Set(), [{ ...a, acked: true }, { ...a, id: 'x', cleared: true }]).fresh, []);
+  assert.deepEqual(
+    freshAlerts(new Set(), [
+      { ...a, acked: true },
+      { ...a, id: 'x', cleared: true },
+    ]).fresh,
+    [],
+  );
   assert.equal(freshAlerts(first.keys, [{ ...a, since: 2 }]).fresh.length, 1);
 });
 
@@ -174,7 +217,11 @@ test('API: kiosk datapoints are part of the snapshot, the search and the history
   app.use(express.json());
   registerApiRoutes(app, {
     store: { publicConfig: () => ({}), stateIds: () => new Set(['light.a', 'homeapp.kiosk.wand.co2']), isDemo: true },
-    getSource: () => ({ states: new Map([['light.a', { val: true }]]), set: async (...a) => writes.push(a), search: () => [{ id: 'light.a', name: 'Licht' }] }),
+    getSource: () => ({
+      states: new Map([['light.a', { val: true }]]),
+      set: async (...a) => writes.push(a),
+      search: () => [{ id: 'light.a', name: 'Licht' }],
+    }),
     demo: { history: (id) => [[1, id.length]] },
     history: { query: (ids) => Object.fromEntries(ids.map((id) => [id, [[2, 800]]])) },
     motion: { recent: [] },
@@ -199,16 +246,28 @@ test('API: kiosk datapoints are part of the snapshot, the search and the history
   const hist = await (await fetch(`${base}/api/history?ids=light.a,homeapp.kiosk.wand.co2`)).json();
   assert.deepEqual(hist['homeapp.kiosk.wand.co2'], [[2, 800]]); // recorded, also in demo mode
   assert.deepEqual(hist['light.a'], [[1, 7]]); // simulated
-  const set = await fetch(`${base}/api/state`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: 'homeapp.kiosk.wand.co2', value: 1 }) });
+  const set = await fetch(`${base}/api/state`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id: 'homeapp.kiosk.wand.co2', value: 1 }),
+  });
   assert.equal(set.status, 400);
   assert.deepEqual(writes, []);
-  assert.deepEqual((await (await fetch(`${base}/api/kiosk`)).json()).agents.map((a) => a.id), ['wand']);
+  assert.deepEqual(
+    (await (await fetch(`${base}/api/kiosk`)).json()).agents.map((a) => a.id),
+    ['wand'],
+  );
 });
 
 test('live radar frames are cleaned', () => {
   const r = cleanRadar({
-    mode: 'engineering', presence: true, moving: { distance: '130.6', energy: 250 }, still: { energy: 40 },
-    gates: { moving: [10, -5, 'x', 101, ...new Array(20).fill(1)], still: [] }, gateCm: 75, extra: 'x',
+    mode: 'engineering',
+    presence: true,
+    moving: { distance: '130.6', energy: 250 },
+    still: { energy: 40 },
+    gates: { moving: [10, -5, 'x', 101, ...new Array(20).fill(1)], still: [] },
+    gateCm: 75,
+    extra: 'x',
   });
   assert.deepEqual(r.moving, { distance: 131, energy: 100 });
   assert.equal(r.still, null); // no distance
@@ -227,7 +286,12 @@ test('radar route: agents send live frames only while someone watches', async (t
   app.use(express.json());
   registerKioskReport(app, { hub, getToken: () => 'secret', getSettings: () => ({}) });
   const base = await listen(t, app);
-  const post = (path, body, token = 'secret') => fetch(`${base}/api/kiosk/${path}?token=${token}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const post = (path, body, token = 'secret') =>
+    fetch(`${base}/api/kiosk/${path}?token=${token}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
   const frames = [];
   hub.on('radar', (id, f) => frames.push([id, f]));
   const frame = { id: 'wand', radar: { mode: 'basic', presence: true, moving: { distance: 120, energy: 60 } } };
@@ -304,11 +368,17 @@ test('demo radar: a visitor comes and goes, the report matches the live frame', 
     if (f.still) seen.still++;
     // beyond the presence limit a visitor is shown, but is no presence (like a real agent)
     const near = demoRadarFrame(now, 200);
-    assert.equal(near.presence, [near.moving, near.still].some((x) => x && x.distance <= 200));
+    assert.equal(
+      near.presence,
+      [near.moving, near.still].some((x) => x && x.distance <= 200),
+    );
     if ((near.moving || near.still) && !near.presence) {
       seen.beyond++;
       assert.equal(demoKioskReport(now, 200).sensors.moving, false);
     }
   }
-  assert.ok(Object.values(seen).every((n) => n > 0), JSON.stringify(seen));
+  assert.ok(
+    Object.values(seen).every((n) => n > 0),
+    JSON.stringify(seen),
+  );
 });

@@ -23,7 +23,10 @@ export const PRINTER_STATE: Record<PrinterStateKey, { label: string; color: stri
 /** Label and colour of the printer as a whole: an unreachable printer / OctoPrint wins over the printer state. */
 export function printerStatus(p: Pick<PrinterData, 'connected' | 'error' | 'state'> | null | undefined) {
   if (!p) return { label: t('printer.notConfigured'), color: PRINTER_STATE.offline.color };
-  if (!p.connected) return p.error ? { label: t('printer.unavailable'), color: PRINTER_STATE.error.color } : { ...PRINTER_STATE.connecting, label: t(PRINTER_STATE.connecting.label) };
+  if (!p.connected)
+    return p.error
+      ? { label: t('printer.unavailable'), color: PRINTER_STATE.error.color }
+      : { ...PRINTER_STATE.connecting, label: t(PRINTER_STATE.connecting.label) };
   const state = PRINTER_STATE[p.state] ?? PRINTER_STATE.unknown;
   return { ...state, label: t(state.label) };
 }
@@ -66,10 +69,13 @@ export const percent = (p: Pick<PrinterData, 'progress'> | null | undefined) =>
 
 /** File name without the G-code or project extension (`.gcode`, `.bgcode`, `.3mf`, `.gcode.3mf` …). */
 export const fileLabel = (name: string | null | undefined) =>
-  String(name ?? '').replace(/(\.gcode)?\.3mf$/i, '').replace(/\.(gcode|gco|g|bgcode)$/i, '');
+  String(name ?? '')
+    .replace(/(\.gcode)?\.3mf$/i, '')
+    .replace(/\.(gcode|gco|g|bgcode)$/i, '');
 
 /** Name of the connection kind for texts ("OctoPrint nicht erreichbar" / "Drucker nicht erreichbar"). */
-export const sourceName = (p: Pick<PrinterData, 'kind'> | null | undefined) => t(p?.kind === 'bambu' ? 'printer.printer' : 'common.octoprint');
+export const sourceName = (p: Pick<PrinterData, 'kind'> | null | undefined) =>
+  t(p?.kind === 'bambu' ? 'printer.printer' : 'common.octoprint');
 
 /** Label (catalog key) and colour of a Bambu HMS message by severity. */
 export const HMS_SEVERITY: Record<BambuDetails['hms'][number]['severity'], { label: string; color: string }> = {
@@ -91,7 +97,10 @@ export function bambuJobLine(p: Pick<PrinterData, 'active' | 'bambu' | 'stateTex
   const b = p?.bambu;
   if (!b || !p?.active) return null;
   const stage = b.stage && b.stage !== p.stateText ? b.stage : null;
-  const parts = [b.layer && b.layer.total > 0 ? t('printer.layerCurrentTotal', { current: b.layer.current, total: b.layer.total }) : null, stage];
+  const parts = [
+    b.layer && b.layer.total > 0 ? t('printer.layerCurrentTotal', { current: b.layer.current, total: b.layer.total }) : null,
+    stage,
+  ];
   return parts.filter(Boolean).join(' · ') || null;
 }
 

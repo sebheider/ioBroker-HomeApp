@@ -23,18 +23,19 @@ export function pickupDay(date: string, now = new Date()): string {
   if (n === 1) return t('common.tomorrow');
   if (n === 2) return t('waste.theDayAfterTomorrow');
   const d = parseDay(date);
-  return d.toLocaleDateString(intlLocale(), n > 0 && n < 7
-    ? { weekday: 'short' }
-    : { weekday: 'short', day: '2-digit', month: '2-digit' })
+  return d
+    .toLocaleDateString(intlLocale(), n > 0 && n < 7 ? { weekday: 'short' } : { weekday: 'short', day: '2-digit', month: '2-digit' })
     .replace(/(\p{L})\.(?=,|$)/u, '$1');
 }
 
 /** Next pickup that is not over yet (today counts until `untilHour`), or null. */
 export function nextPickup(days: WasteDay[], now = new Date(), untilHour = 12): WasteDay | null {
-  return days.find((d) => {
-    const n = daysUntil(d.date, now);
-    return n > 0 || (n === 0 && now.getHours() < untilHour);
-  }) ?? null;
+  return (
+    days.find((d) => {
+      const n = daysUntil(d.date, now);
+      return n > 0 || (n === 0 && now.getHours() < untilHour);
+    }) ?? null
+  );
 }
 
 /** Text of a chip: "Morgen: Biotonne, Restmülltonne". */

@@ -10,8 +10,34 @@ import type { CustomDashboard } from './widgets';
 import type { ExtensionManifest, InstalledExtension } from './extensions';
 import { getLocale, t } from './i18n.ts';
 import type {
-  ActiveAlert, AppConfig, CameraInfo, Device, EnergyConfig, MotionEvent, ObjectHit, PrinterCommand, PrinterData, PrinterTempHistory, Room, Scene, Series, SpotifyCollection, SpotifyCommand,
-  SpotifyDevice, SpotifySearchResult, SpotifyState, SpotifyTrack, StateEntry, Status, KioskAgent, PushoverConfig, PushoverStatus, VentilationData, WasteData, WasteDay, WasteItem,
+  ActiveAlert,
+  AppConfig,
+  CameraInfo,
+  Device,
+  EnergyConfig,
+  MotionEvent,
+  ObjectHit,
+  PrinterCommand,
+  PrinterData,
+  PrinterTempHistory,
+  Room,
+  Scene,
+  Series,
+  SpotifyCollection,
+  SpotifyCommand,
+  SpotifyDevice,
+  SpotifySearchResult,
+  SpotifyState,
+  SpotifyTrack,
+  StateEntry,
+  Status,
+  KioskAgent,
+  PushoverConfig,
+  PushoverStatus,
+  VentilationData,
+  WasteData,
+  WasteDay,
+  WasteItem,
 } from './types';
 
 /** Path relative to the adapter's web-extension mount point (leading slashes of `path` are ignored). */
@@ -109,12 +135,17 @@ export const api = {
   /** Saves the settings of all tabs (secrets sent empty keep their stored value). */
   saveConfig: (config: AppConfig) => request('/api/config', { method: 'PUT', body: JSON.stringify(config) }),
   /** Saves the freely designable start page (pushed to every browser); returns the cleaned version. */
-  saveDashboard: (dashboard: CustomDashboard) => request<{ ok: boolean; dashboard: CustomDashboard }>('/api/dashboard', { method: 'PUT', body: JSON.stringify(dashboard) }),
+  saveDashboard: (dashboard: CustomDashboard) =>
+    request<{ ok: boolean; dashboard: CustomDashboard }>('/api/dashboard', { method: 'PUT', body: JSON.stringify(dashboard) }),
   /** Installed external modules incl. broken packages. */
   extensions: () => request<{ extensions: InstalledExtension[]; manifestVersion: number }>('/api/extensions'),
   /** Installs or updates an external module from a ZIP package or a module.json. */
   installExtension: (file: Blob) =>
-    request<{ ok: boolean; manifest: ExtensionManifest; previousVersion: string | null }>('/api/extensions', { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } }),
+    request<{ ok: boolean; manifest: ExtensionManifest; previousVersion: string | null }>('/api/extensions', {
+      method: 'POST',
+      body: file,
+      headers: { 'Content-Type': 'application/octet-stream' },
+    }),
   removeExtension: (id: string) => request<{ ok: boolean }>(`/api/extensions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   cameras: () => request<CameraInfo[]>('/api/cameras'),
   /** Scans ioBroker for rooms, devices, scenes, energy and weather datapoints. */
@@ -193,7 +224,15 @@ export interface WeatherData {
     isDay: boolean;
     uv: number | null;
   };
-  hourly: { t: number; temp: number | null; pop: number | null; precip: number | null; code: number | null; uv: number | null; isDay: boolean }[];
+  hourly: {
+    t: number;
+    temp: number | null;
+    pop: number | null;
+    precip: number | null;
+    code: number | null;
+    uv: number | null;
+    isDay: boolean;
+  }[];
   daily: {
     t: number;
     code: number | null;

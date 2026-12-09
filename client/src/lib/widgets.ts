@@ -19,8 +19,27 @@ export const MAX_WIDGETS = 60;
 
 /** Kinds of widgets (keys of {@link WIDGETS}). */
 export type WidgetType =
-  | 'clock' | 'status' | 'weather' | 'weatherPart' | 'gauge' | 'energy' | 'energyPart' | 'security' | 'camera' | 'rooms' | 'room' | 'scenes' | 'lights' | 'devices' | 'text'
-  | 'printer' | 'spotify' | 'waste' | 'ventilation' | 'kiosk' | 'extension';
+  | 'clock'
+  | 'status'
+  | 'weather'
+  | 'weatherPart'
+  | 'gauge'
+  | 'energy'
+  | 'energyPart'
+  | 'security'
+  | 'camera'
+  | 'rooms'
+  | 'room'
+  | 'scenes'
+  | 'lights'
+  | 'devices'
+  | 'text'
+  | 'printer'
+  | 'spotify'
+  | 'waste'
+  | 'ventilation'
+  | 'kiosk'
+  | 'extension';
 
 /** Widget settings (title, text, ids of devices / rooms / cameras, switches). */
 export type WidgetOptions = Record<string, string | number | boolean | string[]>;
@@ -112,27 +131,87 @@ export interface WidgetInfo {
 
 /** Catalogue of all widget kinds (label, description, default and smallest size, default options). */
 export const WIDGETS: Record<WidgetType, WidgetInfo> = {
-  clock: { label: 'customDashboard.clockGreeting', text: 'customDashboard.digitalClockDateGreetingAnd', size: [4, 3], min: [2, 2], options: { chips: true } },
+  clock: {
+    label: 'customDashboard.clockGreeting',
+    text: 'customDashboard.digitalClockDateGreetingAnd',
+    size: [4, 3],
+    min: [2, 2],
+    options: { chips: true },
+  },
   status: { label: 'customDashboard.homeStatus', text: 'customDashboard.theHomeCoreShowsWhether', size: [3, 4], min: [2, 2] },
   weather: { label: 'common.weather', text: 'customDashboard.outsideTemperatureConditionsWindHumidity', size: [4, 3], min: [2, 2] },
-  weatherPart: { label: 'customDashboard.weatherDetail', text: 'customDashboard.aSectionOfTheWeather', size: [4, 5], min: [2, 2], options: { part: 'uv' } },
-  gauge: { label: 'customDashboard.gauge', text: 'customDashboard.aGaugeForSolarBattery', size: [2, 3], min: [2, 2], options: { kind: 'climate' } },
-  energy: { label: 'common.energyFlow', text: 'customDashboard.liveEnergyFlowShowingProduction', size: [5, 6], min: [3, 4], options: { chart: false } },
-  energyPart: { label: 'customDashboard.energyDetail', text: 'customDashboard.aValueOrHistoryFrom', size: [2, 3], min: [2, 2], options: { part: 'production' } },
+  weatherPart: {
+    label: 'customDashboard.weatherDetail',
+    text: 'customDashboard.aSectionOfTheWeather',
+    size: [4, 5],
+    min: [2, 2],
+    options: { part: 'uv' },
+  },
+  gauge: {
+    label: 'customDashboard.gauge',
+    text: 'customDashboard.aGaugeForSolarBattery',
+    size: [2, 3],
+    min: [2, 2],
+    options: { kind: 'climate' },
+  },
+  energy: {
+    label: 'common.energyFlow',
+    text: 'customDashboard.liveEnergyFlowShowingProduction',
+    size: [5, 6],
+    min: [3, 4],
+    options: { chart: false },
+  },
+  energyPart: {
+    label: 'customDashboard.energyDetail',
+    text: 'customDashboard.aValueOrHistoryFrom',
+    size: [2, 3],
+    min: [2, 2],
+    options: { part: 'production' },
+  },
   security: { label: 'common.security', text: 'customDashboard.camerasMotionTimelineAndDoors', size: [5, 6], min: [3, 3] },
   camera: { label: 'common.camera', text: 'customDashboard.liveCameraImageTapTo', size: [4, 4], min: [2, 2] },
   rooms: { label: 'common.roomOverview', text: 'customDashboard.allRoomsWithTemperatureHeating', size: [12, 4], min: [3, 3] },
   room: { label: 'common.room', text: 'customDashboard.aSingleRoomAsA', size: [2, 2], min: [2, 2] },
   scenes: { label: 'common.scenes', text: 'customDashboard.buttonsForAllScenes', size: [4, 2], min: [2, 2] },
-  lights: { label: 'customDashboard.lightsThatAreOn', text: 'customDashboard.allLightsThatAreCurrently', size: [6, 4], min: [3, 3], options: { compact: false } },
-  devices: { label: 'common.devices', text: 'customDashboard.selectedDevicesForDirectControl', size: [4, 4], min: [2, 2], options: { title: '', devices: [], compact: false } },
+  lights: {
+    label: 'customDashboard.lightsThatAreOn',
+    text: 'customDashboard.allLightsThatAreCurrently',
+    size: [6, 4],
+    min: [3, 3],
+    options: { compact: false },
+  },
+  devices: {
+    label: 'common.devices',
+    text: 'customDashboard.selectedDevicesForDirectControl',
+    size: [4, 4],
+    min: [2, 2],
+    options: { title: '', devices: [], compact: false },
+  },
   text: { label: 'common.text', text: 'customDashboard.aHeadingAndFreeText', size: [4, 2], min: [1, 1], options: { title: '', text: '' } },
-  printer: { label: 'common.n3dPrinter', text: 'customDashboard.statusProgressTimeRemainingTemperatures', size: [6, 4], min: [3, 3], options: { webcam: true } },
+  printer: {
+    label: 'common.n3dPrinter',
+    text: 'customDashboard.statusProgressTimeRemainingTemperatures',
+    size: [6, 4],
+    min: [3, 3],
+    options: { webcam: true },
+  },
   spotify: { label: 'common.spotify', text: 'customDashboard.miniPlayerWithTrackProgress', size: [6, 3], min: [3, 3] },
-  waste: { label: 'common.wasteCollection', text: 'customDashboard.upcomingCollectionDatesFromThe', size: [4, 3], min: [2, 2], options: { count: 4 } },
+  waste: {
+    label: 'common.wasteCollection',
+    text: 'customDashboard.upcomingCollectionDatesFromThe',
+    size: [4, 3],
+    min: [2, 2],
+    options: { count: 4 },
+  },
   ventilation: { label: 'common.ventilation2', text: 'customDashboard.roomByRoomVentilationRecommendations', size: [4, 4], min: [2, 2] },
   kiosk: { label: 'common.kioskSensors', text: 'customDashboard.coIndicatorTemperatureHumidityBrightness', size: [6, 4], min: [3, 3] },
-  extension: { label: 'customDashboard.externalModule', text: 'customDashboard.aWidgetProvidedByAn', size: [4, 3], min: [1, 1], options: { extension: '' } },
+  extension: {
+    label: 'customDashboard.externalModule',
+    text: 'customDashboard.aWidgetProvidedByAn',
+    size: [4, 3],
+    min: [1, 1],
+    options: { extension: '' },
+  },
 };
 
 /** All widget kinds in catalogue order. */
@@ -196,7 +275,10 @@ export function placeWidget(widgets: Widget[], id: string, rect: GridRect): Widg
   if (!w) return widgets;
   const r = clampRect(rect, w.type);
   if (r.x === w.x && r.y === w.y && r.w === w.w && r.h === w.h) return widgets;
-  return resolveCollisions(widgets.map((x) => (x === w ? { ...x, ...r } : x)), id);
+  return resolveCollisions(
+    widgets.map((x) => (x === w ? { ...x, ...r } : x)),
+    id,
+  );
 }
 
 /** Top-most, then left-most free place for a `w` × `h` widget (below everything if the grid is full). */
@@ -250,8 +332,15 @@ export function normalizeDashboard(d: unknown): Widget[] {
 
 /** Starting point for a new start page: roughly the standard overview, ready to be rearranged. */
 export function templateWidgets(): Widget[] {
-  const w = (id: string, type: WidgetType, x: number, y: number, width: number, h: number, options: WidgetOptions = {}): Widget =>
-    ({ id, type, x, y, w: width, h, options: { ...WIDGETS[type].options, ...options } });
+  const w = (id: string, type: WidgetType, x: number, y: number, width: number, h: number, options: WidgetOptions = {}): Widget => ({
+    id,
+    type,
+    x,
+    y,
+    w: width,
+    h,
+    options: { ...WIDGETS[type].options, ...options },
+  });
   return [
     w('clock-1', 'clock', 0, 0, 5, 3),
     w('status-1', 'status', 5, 0, 3, 3),

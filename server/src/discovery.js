@@ -64,7 +64,10 @@ const TYPE_ORDER = { light: 0, switch: 1, thermostat: 2, climate: 3, heatpump: 4
  */
 function allLightsOffScene(devices, t) {
   const lights = devices.filter(
-    (d) => (d.type === 'light' || (d.type === 'switch' && !d.id.startsWith('auto_'))) && (d.states.power || d.states.brightness) && !COFFEE.test(d.name),
+    (d) =>
+      (d.type === 'light' || (d.type === 'switch' && !d.id.startsWith('auto_'))) &&
+      (d.states.power || d.states.brightness) &&
+      !COFFEE.test(d.name),
   );
   if (!lights.length) return null;
   return {

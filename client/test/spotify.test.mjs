@@ -2,13 +2,37 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NEXT_REPEAT, applyCommand, livePosition, mmss, sameDevice, showOnDashboard } from '../src/lib/spotify.ts';
 
-const track = { id: 't', uri: 'spotify:track:t', type: 'track', name: 'Song', artists: 'Anna', album: 'A', albumUri: null, image: null, imageSmall: null, duration: 200000 };
+const track = {
+  id: 't',
+  uri: 'spotify:track:t',
+  type: 'track',
+  name: 'Song',
+  artists: 'Anna',
+  album: 'A',
+  albumUri: null,
+  image: null,
+  imageSmall: null,
+  duration: 200000,
+};
 const state = (p = {}) => ({
-  enabled: true, demo: false, connected: true, error: null, account: 'Alex', active: true, playing: true,
+  enabled: true,
+  demo: false,
+  connected: true,
+  error: null,
+  account: 'Alex',
+  active: true,
+  playing: true,
   device: { id: 'amp', name: 'AV-Receiver', type: 'AVR', volume: 40, supportsVolume: true },
-  track, progress: 60000, shuffle: false, repeat: 'off', context: null,
+  track,
+  progress: 60000,
+  shuffle: false,
+  repeat: 'off',
+  context: null,
   can: { next: true, previous: true, seek: true, shuffle: true, repeat: true },
-  lastPlayingAt: 1000, updatedAt: 1000, receivedAt: 1000, ...p,
+  lastPlayingAt: 1000,
+  updatedAt: 1000,
+  receivedAt: 1000,
+  ...p,
 });
 const cfg = (p = {}) => ({ dashboard: true, device: '', onlyDevice: true, pauseMinutes: 5, ...p });
 
@@ -51,8 +75,22 @@ test('the mini player shows while music plays and a few minutes after pausing', 
 test('a chosen device restricts the mini player to it (unless switched off)', () => {
   const now = 2000;
   assert.equal(showOnDashboard(state(), cfg({ device: ' av-receiver ' }), now), true);
-  assert.equal(showOnDashboard(state({ device: { id: 'p', name: 'Handy', type: 'Smartphone', volume: null, supportsVolume: false } }), cfg({ device: 'AV-Receiver' }), now), false);
-  assert.equal(showOnDashboard(state({ device: { id: 'p', name: 'Handy', type: 'Smartphone', volume: null, supportsVolume: false } }), cfg({ device: 'AV-Receiver', onlyDevice: false }), now), true);
+  assert.equal(
+    showOnDashboard(
+      state({ device: { id: 'p', name: 'Handy', type: 'Smartphone', volume: null, supportsVolume: false } }),
+      cfg({ device: 'AV-Receiver' }),
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    showOnDashboard(
+      state({ device: { id: 'p', name: 'Handy', type: 'Smartphone', volume: null, supportsVolume: false } }),
+      cfg({ device: 'AV-Receiver', onlyDevice: false }),
+      now,
+    ),
+    true,
+  );
   assert.equal(sameDevice('Küche ', 'küche'), true);
   assert.equal(sameDevice(null, 'x'), false);
 });

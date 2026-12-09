@@ -11,7 +11,13 @@
     { "key": "water", "type": "datapoint", "label": "Wassertemperatur", "required": true },
     { "key": "pump", "type": "datapoint", "label": "Filterpumpe", "write": true, "required": true },
     { "key": "target", "type": "datapoint", "label": "Solltemperatur Heizung", "write": true },
-    { "key": "backwash", "type": "datapoint", "label": "Rückspülung", "description": "Taster-Datenpunkt, der beim Schreiben von true die Rückspülung startet.", "write": true }
+    {
+      "key": "backwash",
+      "type": "datapoint",
+      "label": "Rückspülung",
+      "description": "Taster-Datenpunkt, der beim Schreiben von true die Rückspülung startet.",
+      "write": true
+    }
   ],
   "page": {
     "title": "Pool",
@@ -20,7 +26,11 @@
       { "type": "switch", "label": "Filterpumpe", "datapoint": "pump" },
       { "type": "slider", "label": "Solltemperatur", "datapoint": "target", "min": 20, "max": 32, "step": 0.5, "unit": "°C" },
       { "type": "button", "label": "Rückspülung starten", "datapoint": "backwash", "value": true, "confirm": "Rückspülung jetzt starten?" },
-      { "type": "text", "label": "Hinweis", "text": "Dieses Modul besteht nur aus einer module.json. Die Datenpunkte ordnest du unter Einstellungen → Module zu." }
+      {
+        "type": "text",
+        "label": "Hinweis",
+        "text": "Dieses Modul besteht nur aus einer module.json. Die Datenpunkte ordnest du unter Einstellungen → Module zu."
+      }
     ]
   },
   "widget": {

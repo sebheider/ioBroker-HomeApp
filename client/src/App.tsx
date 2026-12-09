@@ -16,7 +16,22 @@ import { CameraPopupPauseBanner, CameraViewer, MotionPopup } from './components/
 import { PrinterPopup } from './components/Printer';
 import { AlertBanner, NotificationCenter } from './components/Notifications';
 import { ChangelogDialog } from './components/Changelog';
-import { BottomNav, Dock, Launcher, MenuHandle, MenuOverlay, MobileHeader, PagePosition, Sidebar, TopBar, hasPrinter, hasRadar, hasSpotify, navItems, pageTone } from './components/Navigation';
+import {
+  BottomNav,
+  Dock,
+  Launcher,
+  MenuHandle,
+  MenuOverlay,
+  MobileHeader,
+  PagePosition,
+  Sidebar,
+  TopBar,
+  hasPrinter,
+  hasRadar,
+  hasSpotify,
+  navItems,
+  pageTone,
+} from './components/Navigation';
 import { DisplayEffects, usePixelShift } from './components/DisplayEffects';
 import { ScreensaverGate } from './components/Screensaver';
 import { Loading, StaticVisualsContext } from './components/ui';
@@ -61,9 +76,15 @@ function swipePage(dir: 1 | -1) {
 type PageTransition = { direction: number; distance: number; reduced: boolean };
 /** Slide variants; they receive the transition through `custom`, so a leaving page uses the latest direction. */
 const pageVariants = {
-  enter: ({ direction, distance, reduced }: PageTransition) => ({ left: reduced ? 0 : direction * distance, opacity: direction && !reduced ? 1 : 0 }),
+  enter: ({ direction, distance, reduced }: PageTransition) => ({
+    left: reduced ? 0 : direction * distance,
+    opacity: direction && !reduced ? 1 : 0,
+  }),
   center: { left: 0, opacity: 1 },
-  exit: ({ direction, distance, reduced }: PageTransition) => ({ left: reduced ? 0 : -direction * distance, opacity: direction && !reduced ? 1 : 0 }),
+  exit: ({ direction, distance, reduced }: PageTransition) => ({
+    left: reduced ? 0 : -direction * distance,
+    opacity: direction && !reduced ? 1 : 0,
+  }),
 };
 
 /**
@@ -71,7 +92,17 @@ const pageVariants = {
  * Animate `left`, not a transform: fixed dialogs inside pages must stay viewport-relative.
  * A leaving page (`!present`) is inert and no longer reacts to gestures.
  */
-function SlidingPage({ view, kioskHome, transition, gestureRef }: { view: View; kioskHome: boolean; transition: PageTransition; gestureRef: RefObject<HTMLElement | null> }) {
+function SlidingPage({
+  view,
+  kioskHome,
+  transition,
+  gestureRef,
+}: {
+  view: View;
+  kioskHome: boolean;
+  transition: PageTransition;
+  gestureRef: RefObject<HTMLElement | null>;
+}) {
   const left = useMotionValue(0);
   const present = useIsPresent();
   useSwipe(gestureRef, swipePage, present, {
@@ -139,7 +170,9 @@ function ToastIcon({ kind }: { kind: Toast['kind'] }) {
 function Toasts({ raised }: { raised: boolean }) {
   const toasts = useStore((s) => s.toasts);
   return (
-    <div className={`fixed z-[60] left-1/2 -translate-x-1/2 ${raised ? 'bottom-24' : 'bottom-6'} w-max max-w-[calc(100vw-2rem)] flex flex-col gap-2 items-center pointer-events-none`}>
+    <div
+      className={`fixed z-[60] left-1/2 -translate-x-1/2 ${raised ? 'bottom-24' : 'bottom-6'} w-max max-w-[calc(100vw-2rem)] flex flex-col gap-2 items-center pointer-events-none`}
+    >
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div
@@ -169,18 +202,30 @@ function Page({ view }: { view: View }) {
     return <div className="glass p-6">{t('app.thisBuiltInModuleIs')}</div>;
   }
   switch (view) {
-    case 'home': return <Dashboard />;
-    case 'weather': return <WeatherView />;
-    case 'rooms': return <RoomsView />;
-    case 'lights': return <LightsView />;
-    case 'climate': return <ClimateView />;
-    case 'energy': return <EnergyView />;
-    case 'cameras': return <CamerasView />;
-    case 'spotify': return <SpotifyView />;
-    case 'printer': return <PrinterView />;
-    case 'mower': return <MowerView />;
-    case 'radar': return <RadarView />;
-    case 'settings': return <SettingsView />;
+    case 'home':
+      return <Dashboard />;
+    case 'weather':
+      return <WeatherView />;
+    case 'rooms':
+      return <RoomsView />;
+    case 'lights':
+      return <LightsView />;
+    case 'climate':
+      return <ClimateView />;
+    case 'energy':
+      return <EnergyView />;
+    case 'cameras':
+      return <CamerasView />;
+    case 'spotify':
+      return <SpotifyView />;
+    case 'printer':
+      return <PrinterView />;
+    case 'mower':
+      return <MowerView />;
+    case 'radar':
+      return <RadarView />;
+    case 'settings':
+      return <SettingsView />;
   }
 }
 
@@ -210,10 +255,18 @@ function DemoBanner() {
     setHidden(true);
   };
   return (
-    <div className="mx-4 md:mx-8 mt-2 text-xs rounded-xl pl-3 pr-1 py-1 bg-violet-500/15 border border-violet-400/30 flex items-center gap-2" style={{ color: 'color-mix(in srgb, #a78bfa 55%, var(--fg))' }}>
+    <div
+      className="mx-4 md:mx-8 mt-2 text-xs rounded-xl pl-3 pr-1 py-1 bg-violet-500/15 border border-violet-400/30 flex items-center gap-2"
+      style={{ color: 'color-mix(in srgb, #a78bfa 55%, var(--fg))' }}
+    >
       <Info size={14} className="shrink-0" />
       <span className="flex-1 min-w-0">{t('app.demoModeSimulatedDataSwitch')}</span>
-      <button className="grid place-items-center w-9 h-9 shrink-0 rounded-lg hover:bg-violet-500/20" onClick={hide} aria-label={t('app.hideNotice')} title={t('app.hideNotice')}>
+      <button
+        className="grid place-items-center w-9 h-9 shrink-0 rounded-lg hover:bg-violet-500/20"
+        onClick={hide}
+        aria-label={t('app.hideNotice')}
+        title={t('app.hideNotice')}
+      >
         <X size={14} />
       </button>
     </div>
@@ -233,10 +286,16 @@ function BootScreen() {
             <WifiOff size={36} className="text-rose-400" />
             <h1 className="text-lg font-semibold">{t('app.serverUnavailable')}</h1>
             <p className="text-sm text-muted">{loadError}</p>
-            <button className="btn primary" onClick={() => boot()}>{t('common.tryAgain')}</button>
+            <button className="btn primary" onClick={() => boot()}>
+              {t('common.tryAgain')}
+            </button>
           </div>
         ) : (
-          <motion.div animate={{ scale: [1, 1.1, 1], opacity: [0.6, 1, 0.6] }} transition={{ duration: 1.6, repeat: Infinity }} className="icon-bubble on !w-20 !h-20 !rounded-3xl tone-violet">
+          <motion.div
+            animate={{ scale: [1, 1.1, 1], opacity: [0.6, 1, 0.6] }}
+            transition={{ duration: 1.6, repeat: Infinity }}
+            className="icon-bubble on !w-20 !h-20 !rounded-3xl tone-violet"
+          >
             <LayoutDashboard size={36} />
           </motion.div>
         )}
@@ -301,7 +360,9 @@ export default function App() {
   }, [locale]);
   useEffect(() => {
     document.documentElement.dataset.theme = shownTheme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', nexusHome ? '#03050e' : shownTheme === 'dark' ? '#0a0e1c' : '#eef1f9');
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', nexusHome ? '#03050e' : shownTheme === 'dark' ? '#0a0e1c' : '#eef1f9');
   }, [shownTheme, nexusHome]);
   // animation details of this device (see styles/effects.css `[data-effects]`)
   useLayoutEffect(() => {
@@ -355,7 +416,11 @@ export default function App() {
             {/* relative offset instead of a transform, so fixed dialogs inside the pages keep working */}
             <main
               ref={mainRef}
-              className={kioskHome ? 'flex-1 min-h-0 overflow-hidden p-3' : `flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 md:px-8 pt-3 md:pt-6 ${shell === 'bar' && pinned ? 'pb-28' : 'pb-10'}`}
+              className={
+                kioskHome
+                  ? 'flex-1 min-h-0 overflow-hidden p-3'
+                  : `flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 md:px-8 pt-3 md:pt-6 ${shell === 'bar' && pinned ? 'pb-28' : 'pb-10'}`
+              }
               style={{ position: 'relative', left: dx, top: dy }}
             >
               <div className={`grid ${kioskHome ? 'h-full min-h-0' : 'max-w-[1800px] mx-auto'}`}>

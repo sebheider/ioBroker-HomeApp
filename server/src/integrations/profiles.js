@@ -68,12 +68,14 @@ export function compileProfile(raw) {
   }
   if (!isText(vendor)) throw new Error('"vendor" is missing');
   if (!isText(adapter) || !/^[a-z0-9][a-z0-9_-]*$/.test(adapter)) throw new Error('"adapter" must be the name of an ioBroker adapter');
-  if (!isObject(units) || !Array.isArray(units.anchor) || !units.anchor.length) throw new Error('"units.anchor" must list regular expressions');
+  if (!isObject(units) || !Array.isArray(units.anchor) || !units.anchor.length)
+    throw new Error('"units.anchor" must list regular expressions');
   const base = units.base ?? 'parent';
   if (!(base === 'parent' || base === 'device' || (typeof base === 'string' && base.startsWith('strip:') && base.length > 6))) {
     throw new Error('"units.base" must be "parent", "device" or "strip:<suffix>"');
   }
-  if (!raw.devices && !raw.sensors && !raw.energy && !raw.weatherStates) throw new Error('the profile provides nothing (devices, sensors, energy or weatherStates)');
+  if (!raw.devices && !raw.sensors && !raw.energy && !raw.weatherStates)
+    throw new Error('the profile provides nothing (devices, sensors, energy or weatherStates)');
   for (const [i, device] of (raw.devices ?? []).entries()) {
     if (!isObject(device) || !DEVICE_TYPES.has(device.type)) throw new Error(`"devices[${i}].type" is not a known device type`);
     if (!isText(device.id)) throw new Error(`"devices[${i}].id" is missing`);
@@ -96,7 +98,9 @@ export function compileProfile(raw) {
       ...units,
       base,
       anchor: units.anchor.map((source, i) => regex(source, `units.anchor[${i}]`)),
-      accept: units.accept ? { ...units.accept, basePattern: units.accept.basePattern ? regex(units.accept.basePattern, 'units.accept.basePattern') : null } : null,
+      accept: units.accept
+        ? { ...units.accept, basePattern: units.accept.basePattern ? regex(units.accept.basePattern, 'units.accept.basePattern') : null }
+        : null,
     },
   };
 }
@@ -111,7 +115,10 @@ function readFolder(dir, source) {
   const profiles = [];
   const errors = [];
   if (!fs.existsSync(dir)) return { profiles, errors };
-  for (const name of fs.readdirSync(dir).filter((n) => n.endsWith('.json')).sort()) {
+  for (const name of fs
+    .readdirSync(dir)
+    .filter((n) => n.endsWith('.json'))
+    .sort()) {
     try {
       profiles.push({ ...compileProfile(JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'))), source, file: name });
     } catch (err) {

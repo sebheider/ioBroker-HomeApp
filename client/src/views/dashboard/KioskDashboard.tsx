@@ -45,15 +45,31 @@ function KioskPortraitDashboard() {
   // the gauges (three in a flat row) need less height than the flow and the cameras, which grow with every pixel;
   // below the minimum heights (alarm banners, many strips) the page scrolls instead of squeezing the panels
   // content rows use max-content: with 'auto' Chromium underestimates overflow-hidden panels and the rows overlap
-  const rows = ['max-content', printing && 'max-content', music && 'max-content', hasGauges && 'minmax(6.5rem, 0.55fr)', hasPanels && 'minmax(14rem, 1.35fr)', o.rooms.length > 0 && 'max-content', scenes.length > 0 && 'max-content'].filter(Boolean).join(' ');
+  const rows = [
+    'max-content',
+    printing && 'max-content',
+    music && 'max-content',
+    hasGauges && 'minmax(6.5rem, 0.55fr)',
+    hasPanels && 'minmax(14rem, 1.35fr)',
+    o.rooms.length > 0 && 'max-content',
+    scenes.length > 0 && 'max-content',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
-    <div className={`kiosk-dash kiosk-portrait kiosk-scroll grid gap-3 ${reduceEffects ? 'kiosk-reduce-effects' : ''}`} style={{ gridTemplateRows: rows }}>
+    <div
+      className={`kiosk-dash kiosk-portrait kiosk-scroll grid gap-3 ${reduceEffects ? 'kiosk-reduce-effects' : ''}`}
+      style={{ gridTemplateRows: rows }}
+    >
       <HeroPanel o={o} energy={energy} portrait />
       {printing && <PrinterStrip />}
       {music && <SpotifyStrip />}
       {hasGauges && <GaugeGrid o={o} energy={energy} compact />}
       {hasPanels && (
-        <div className="kiosk-fill grid gap-3 min-h-0" style={{ gridTemplateColumns: hasFlow && hasSecurity ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }}>
+        <div
+          className="kiosk-fill grid gap-3 min-h-0"
+          style={{ gridTemplateColumns: hasFlow && hasSecurity ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }}
+        >
           {mower ? <MowerPanel d={mower} compact /> : energy.enabled && <EnergyPanel energy={energy} compact side />}
           {hasSecurity && <SecurityPanel contacts={o.contacts} compact />}
         </div>
@@ -75,7 +91,9 @@ function KioskLandscapeDashboard() {
   const music = useSpotifyOnDashboard();
   // while the mower mows, its map takes the place of the energy flow
   const mower = useActiveMower();
-  const middle = ['minmax(0, 1.15fr)', (energy.enabled || mower) && 'minmax(0, 1fr)', hasSecurity && 'minmax(0, 1fr)'].filter(Boolean).join(' ');
+  const middle = ['minmax(0, 1.15fr)', (energy.enabled || mower) && 'minmax(0, 1fr)', hasSecurity && 'minmax(0, 1fr)']
+    .filter(Boolean)
+    .join(' ');
   // below the minimum height (alarm banners) the page scrolls instead of squeezing the gauges
   const rows = ['max-content', (printing || music) && 'max-content', 'minmax(14rem, 1fr)', 'max-content'].filter(Boolean).join(' ');
   return (
@@ -83,7 +101,10 @@ function KioskLandscapeDashboard() {
       <HeroPanel o={o} energy={energy} compact />
       {(printing || music) && (
         // print and music share one row, so the gauges keep their height
-        <div className="grid gap-3 min-w-0" style={{ gridTemplateColumns: printing && music ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }}>
+        <div
+          className="grid gap-3 min-w-0"
+          style={{ gridTemplateColumns: printing && music ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }}
+        >
           {printing && <PrinterStrip />}
           {music && <SpotifyStrip half={printing} />}
         </div>
@@ -94,7 +115,10 @@ function KioskLandscapeDashboard() {
         {hasSecurity && <SecurityPanel contacts={o.contacts} compact />}
       </div>
       {(o.rooms.length > 0 || scenes.length > 0) && (
-        <div className="grid gap-3 min-h-0" style={{ gridTemplateColumns: o.rooms.length && scenes.length ? 'minmax(0, 1fr) minmax(0, 19rem)' : 'minmax(0, 1fr)' }}>
+        <div
+          className="grid gap-3 min-h-0"
+          style={{ gridTemplateColumns: o.rooms.length && scenes.length ? 'minmax(0, 1fr) minmax(0, 19rem)' : 'minmax(0, 1fr)' }}
+        >
           {o.rooms.length > 0 && <RoomMatrix rooms={o.rooms} strip />}
           {scenes.length > 0 && <ScenePanel compact />}
         </div>

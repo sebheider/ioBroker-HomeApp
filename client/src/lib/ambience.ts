@@ -50,7 +50,7 @@ export function particles(count: number, kind: 'rain' | 'snow') {
     const jitter = ((i * 37) % 11) / 10;
     return {
       left: Math.round(((i + 0.5) / count) * 1000 + (jitter - 0.5) * 40) / 10,
-      delay: -Math.round(((i * 53) % 17) / 17 * base * 100) / 100,
+      delay: -Math.round((((i * 53) % 17) / 17) * base * 100) / 100,
       duration: Math.round(base * (0.8 + jitter * 0.4) * 100) / 100,
     };
   });

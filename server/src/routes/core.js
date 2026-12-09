@@ -50,7 +50,8 @@ const stateSnapshot = ({ getSource, kiosk }) => ({
 
 /** Start-up data, status, WebSocket ticket and the list of the wall displays. */
 function registerStartupRoutes(app, deps) {
-  const { store, statusPayload, cameraList, motion, allAlerts, printer, spotify, waste, ventilation, kiosk, wsToken, extensionManifests } = deps;
+  const { store, statusPayload, cameraList, motion, allAlerts, printer, spotify, waste, ventilation, kiosk, wsToken, extensionManifests } =
+    deps;
 
   if (wsToken) app.get('/api/ws-token', (_req, res) => res.json({ token: wsToken() }));
 

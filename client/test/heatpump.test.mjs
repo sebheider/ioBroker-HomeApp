@@ -7,7 +7,8 @@ const hp = (states, options = {}) => ({ states, options });
 test('the compressor runs for a switch that is on or a speed above 0', () => {
   const d = hp({ compressor: 'alias.0.Waermepumpe.Heizung.Drehzahl-Verdichter' });
   for (const on of [true, 1, '1', 'true', 'on', 2400, '2400', 37.5]) assert.equal(heatPumpRunning(d, { compressor: on }), true, String(on));
-  for (const off of [false, 0, '0', 'false', 'off', '', null, undefined, -1]) assert.equal(heatPumpRunning(d, { compressor: off }), false, String(off));
+  for (const off of [false, 0, '0', 'false', 'off', '', null, undefined, -1])
+    assert.equal(heatPumpRunning(d, { compressor: off }), false, String(off));
 });
 
 test('with a compressor datapoint the power draw does not decide; without it a noticeable draw counts', () => {

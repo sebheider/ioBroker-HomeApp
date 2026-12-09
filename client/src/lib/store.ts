@@ -108,7 +108,15 @@ export const useStore = create<Store>((set, get) => ({
       const b = await api.bootstrap();
       if (seq !== bootSeq) return;
       set({
-        ready: true, loadError: null, config: b.config, states: b.states, status: b.status, cameras: b.cameras, motion: b.recentMotion, alerts: b.alerts ?? [], printer: b.printer ?? null,
+        ready: true,
+        loadError: null,
+        config: b.config,
+        states: b.states,
+        status: b.status,
+        cameras: b.cameras,
+        motion: b.recentMotion,
+        alerts: b.alerts ?? [],
+        printer: b.printer ?? null,
         spotify: b.spotify ? { ...b.spotify, receivedAt: Date.now() } : null,
         waste: b.waste ?? null,
         ventilation: b.ventilation ?? null,
@@ -191,12 +199,21 @@ export const useStore = create<Store>((set, get) => ({
     const cam = get().cameras[0];
     set({
       popupOverride: { position, size },
-      popup: { cameraId: cam?.id ?? '1', name: cam?.name ?? t('common.camera'), ts: Date.now(), source: t('cameras.preview'), kind: 'motion', reason: null, popup: true },
+      popup: {
+        cameraId: cam?.id ?? '1',
+        name: cam?.name ?? t('common.camera'),
+        ts: Date.now(),
+        source: t('cameras.preview'),
+        kind: 'motion',
+        reason: null,
+        popup: true,
+      },
     });
   },
 
   showPrinterPopup(e, look) {
-    const seconds = e.reason === 'preview' ? PRINTER_PREVIEW_SECONDS : get().config?.octoprint?.popupSeconds ?? PRINTER_POPUP_DEFAULT_SECONDS;
+    const seconds =
+      e.reason === 'preview' ? PRINTER_PREVIEW_SECONDS : (get().config?.octoprint?.popupSeconds ?? PRINTER_POPUP_DEFAULT_SECONDS);
     clearTimeout(printerPopupTimer);
     set({ printerPopup: { ...e, until: Date.now() + seconds * 1000, look } });
     printerPopupTimer = window.setTimeout(() => {

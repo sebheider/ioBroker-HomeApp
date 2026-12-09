@@ -64,7 +64,9 @@ test('temperature look: frost below 0 °C, heat from 30 °C, a colour along the 
   assert.equal(temperatureLook(4).color, '#41bcf4');
   // the hue moves steadily from blue towards red across the mild range
   const hue = (t) => {
-    const [r, g, b] = temperatureLook(t).color.match(/[0-9a-f]{2}/g).map((h) => parseInt(h, 16) / 255);
+    const [r, g, b] = temperatureLook(t)
+      .color.match(/[0-9a-f]{2}/g)
+      .map((h) => parseInt(h, 16) / 255);
     const max = Math.max(r, g, b);
     const d = max - Math.min(r, g, b);
     const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;

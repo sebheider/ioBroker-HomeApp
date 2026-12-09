@@ -23,17 +23,37 @@ export function Print({ fill, compact }: { fill: boolean; compact: boolean }) {
           <PrinterWebcam className="absolute inset-0" />
           <i className="nx-ret" />
           <span className="nx-cam-ov">
-            <span className="a"><span>{p.name}</span><span className="nx-live-tag">{t('common.live')}</span></span>
+            <span className="a">
+              <span>{p.name}</span>
+              <span className="nx-live-tag">{t('common.live')}</span>
+            </span>
           </span>
         </div>
       )}
-      {!compact && <div className="nx-pfile" title={p.job?.file}>{fileLabel(p.job?.file) || p.name}</div>}
-      <div className="nx-pbar"><i style={{ width: `${p.progress?.completion ?? 0}%` }} /></div>
+      {!compact && (
+        <div className="nx-pfile" title={p.job?.file}>
+          {fileLabel(p.job?.file) || p.name}
+        </div>
+      )}
+      <div className="nx-pbar">
+        <i style={{ width: `${p.progress?.completion ?? 0}%` }} />
+      </div>
       <div className="nx-lrow">
         {/* kiosk in portrait format: one line less – the file name takes the place of the temperatures */}
-        {compact && <span className="nx-pfile !mt-0 min-w-0" title={p.job?.file}>{fileLabel(p.job?.file) || p.name}</span>}
-        <span className={compact ? 'ml-auto shrink-0' : ''}>{upper(t('printer.durationRemaining', { duration: duration(p.progress?.printTimeLeft) }))}{end ? ' · ' + upper(t('nexus.untilTime', { time: end })) : ''}</span>
-        {!compact && <span className="nx-ptemps">{p.temps.map((temp) => `${upper(t(temp.label))} ${temp.actual == null ? '–' : Math.round(temp.actual)}°`).join(' · ')}</span>}
+        {compact && (
+          <span className="nx-pfile !mt-0 min-w-0" title={p.job?.file}>
+            {fileLabel(p.job?.file) || p.name}
+          </span>
+        )}
+        <span className={compact ? 'ml-auto shrink-0' : ''}>
+          {upper(t('printer.durationRemaining', { duration: duration(p.progress?.printTimeLeft) }))}
+          {end ? ' · ' + upper(t('nexus.untilTime', { time: end })) : ''}
+        </span>
+        {!compact && (
+          <span className="nx-ptemps">
+            {p.temps.map((temp) => `${upper(t(temp.label))} ${temp.actual == null ? '–' : Math.round(temp.actual)}°`).join(' · ')}
+          </span>
+        )}
       </div>
     </Panel>
   );

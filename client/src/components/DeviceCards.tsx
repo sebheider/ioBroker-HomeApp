@@ -25,15 +25,24 @@ import { t, useLocale } from '../lib/i18n';
 const DeviceCard = memo(function DeviceCard({ device }: { device: Device }) {
   useLocale();
   switch (device.type) {
-    case 'light': return <LightCard d={device} />;
-    case 'switch': return <SwitchCard d={device} />;
-    case 'thermostat': return <ThermostatCard d={device} />;
-    case 'blind': return <BlindCard d={device} />;
-    case 'sensor': return <SensorCard d={device} />;
-    case 'climate': return <ClimateCard d={device} />;
-    case 'heatpump': return <HeatPumpCard d={device} />;
-    case 'mower': return <MowerCard d={device} />;
-    default: return null;
+    case 'light':
+      return <LightCard d={device} />;
+    case 'switch':
+      return <SwitchCard d={device} />;
+    case 'thermostat':
+      return <ThermostatCard d={device} />;
+    case 'blind':
+      return <BlindCard d={device} />;
+    case 'sensor':
+      return <SensorCard d={device} />;
+    case 'climate':
+      return <ClimateCard d={device} />;
+    case 'heatpump':
+      return <HeatPumpCard d={device} />;
+    case 'mower':
+      return <MowerCard d={device} />;
+    default:
+      return null;
   }
 });
 
@@ -42,14 +51,22 @@ const DeviceCard = memo(function DeviceCard({ device }: { device: Device }) {
  * switch (all other devices keep their full card).
  */
 export function DeviceCardSized({ device, small }: { device: Device; small: boolean }) {
-  return small && (device.type === 'light' || device.type === 'switch') && (device.states.power || device.states.brightness) ? <SmallSwitch d={device} /> : <DeviceCard device={device} />;
+  return small && (device.type === 'light' || device.type === 'switch') && (device.states.power || device.states.brightness) ? (
+    <SmallSwitch d={device} />
+  ) : (
+    <DeviceCard device={device} />
+  );
 }
 
 /** Device cards wrapped in entrance animations; place inside a `Stagger` or grid container. */
 export function DeviceTiles({ devices }: { devices: Device[] }) {
   return (
     <>
-      {devices.map((d) => <Rise key={d.id}><DeviceCard device={d} /></Rise>)}
+      {devices.map((d) => (
+        <Rise key={d.id}>
+          <DeviceCard device={d} />
+        </Rise>
+      ))}
     </>
   );
 }
@@ -58,13 +75,32 @@ export function DeviceTiles({ devices }: { devices: Device[] }) {
  * Page section with a small muted heading (icon + title, optionally the number of devices) and a grid of
  * device cards (`wide` for large system cards). Used by the rooms, lights and climate pages.
  */
-export function DeviceSection({ icon, title, devices, wide = false, showCount = false }: { icon: ReactNode; title: string; devices: Device[]; wide?: boolean; showCount?: boolean }) {
+export function DeviceSection({
+  icon,
+  title,
+  devices,
+  wide = false,
+  showCount = false,
+}: {
+  icon: ReactNode;
+  title: string;
+  devices: Device[];
+  wide?: boolean;
+  showCount?: boolean;
+}) {
   return (
     <section className="mb-8">
       <div className="flex items-center gap-2 mb-3 text-muted">
         {icon}
         <h2 className="section-title">{title}</h2>
-        {showCount && <span className="text-xs">· {devices.length === 1 ? t('devices.countDevice', { count: devices.length }) : t('devices.countDevices', { count: devices.length })}</span>}
+        {showCount && (
+          <span className="text-xs">
+            ·{' '}
+            {devices.length === 1
+              ? t('devices.countDevice', { count: devices.length })
+              : t('devices.countDevices', { count: devices.length })}
+          </span>
+        )}
       </div>
       <Stagger className={wide ? 'grid-wide' : 'grid-cards'}>
         <DeviceTiles devices={devices} />

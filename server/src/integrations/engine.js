@@ -49,13 +49,15 @@ export function unitsOf(profile, byId) {
     if (base) bases.add(base);
   }
   let list = [...bases].sort();
-  if (accept) list = list.filter((base) => accept.basePattern?.test(base) || (accept.anyState ?? []).some((key) => byId.has(`${base}.${key}`)));
+  if (accept)
+    list = list.filter((base) => accept.basePattern?.test(base) || (accept.anyState ?? []).some((key) => byId.has(`${base}.${key}`)));
   if (first) list = list.slice(0, 1);
   return list.map((base) => ({ base, instance: base.split('.').slice(0, 2).join('.') }));
 }
 
 /** Absolute datapoint of a relative path of a unit. */
-const absolute = (unit, path) => (path.startsWith('{instance}') ? `${unit.instance}${path.slice('{instance}'.length)}` : `${unit.base}.${path}`);
+const absolute = (unit, path) =>
+  path.startsWith('{instance}') ? `${unit.instance}${path.slice('{instance}'.length)}` : `${unit.base}.${path}`;
 
 /** The first existing datapoint of a state spec (a path or a list of alternatives); undefined if none exists. */
 function existing(unit, spec, byId) {
@@ -188,7 +190,14 @@ export async function applyProfiles(profiles, ctx) {
     // the first PV system and weather station of the installation win
     energy ??= energyOf(profile, units[0], ctx.byId);
     if (!Object.keys(weatherStates).length && profile.weatherStates) weatherStates = mapStates(units[0], profile.weatherStates, ctx.byId);
-    found.push({ id: profile.id, vendor: profile.vendor, adapter: profile.adapter, areas: [...profile.categories], units: units.length, devices });
+    found.push({
+      id: profile.id,
+      vendor: profile.vendor,
+      adapter: profile.adapter,
+      areas: [...profile.categories],
+      units: units.length,
+      devices,
+    });
   }
   return { energy, weatherStates, found };
 }

@@ -167,7 +167,14 @@ export function normalizeBambu(p = {}, ctx = {}) {
   const gcodeState = String(p.gcode_state || '').toUpperCase();
   const state = bambuState(gcodeState, ctx.cancelled);
   const active = state === 'printing' || state === 'paused';
-  const file = trimText(p.subtask_name, 200) || trimText(String(p.gcode_file || '').split('/').pop(), 200);
+  const file =
+    trimText(p.subtask_name, 200) ||
+    trimText(
+      String(p.gcode_file || '')
+        .split('/')
+        .pop(),
+      200,
+    );
   const printError = num(p.print_error) ?? 0;
   const hasJob = Boolean(file) && gcodeState !== 'IDLE';
   const layerTotal = num(p.total_layer_num);

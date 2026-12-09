@@ -22,7 +22,9 @@ export function LightsView() {
   // only the datapoints of these devices are watched, other values do not re-render the page
   const states = useStateEntries(useMemo(() => deviceStateIds(lights), [lights]));
   const on = lights.filter((d) => isDeviceOn(d, states));
-  const shown = onlyOn ? groups.map((g) => ({ ...g, devices: g.devices.filter((d) => isDeviceOn(d, states)) })).filter((g) => g.devices.length) : groups;
+  const shown = onlyOn
+    ? groups.map((g) => ({ ...g, devices: g.devices.filter((d) => isDeviceOn(d, states)) })).filter((g) => g.devices.length)
+    : groups;
 
   return (
     <div>
@@ -30,15 +32,23 @@ export function LightsView() {
         <button className={`chip ${onlyOn ? 'on' : ''}`} onClick={() => setOnlyOn(!onlyOn)}>
           <Lightbulb size={14} /> {t('lights.onOnly')}
         </button>
-        <button className="btn" disabled={!on.length} onClick={() => switchAllOff(on, set)}><Power size={15} /> {t('common.allOff')}</button>
+        <button className="btn" disabled={!on.length} onClick={() => switchAllOff(on, set)}>
+          <Power size={15} /> {t('common.allOff')}
+        </button>
       </PageHeader>
       {shown.length === 0 ? (
-        <Empty icon={<Lightbulb size={28} />} title={t(onlyOn ? 'lights.everythingIsOff' : 'lights.noLightsFound')} text={t(onlyOn ? 'lights.noLightsAreCurrentlyOn' : 'lights.addLightsInSettings')}>
+        <Empty
+          icon={<Lightbulb size={28} />}
+          title={t(onlyOn ? 'lights.everythingIsOff' : 'lights.noLightsFound')}
+          text={t(onlyOn ? 'lights.noLightsAreCurrentlyOn' : 'lights.addLightsInSettings')}
+        >
           {!onlyOn && <OpenSettingsButton />}
         </Empty>
       ) : (
         <div className="section-flow">
-          {shown.map((g) => <DeviceSection key={g.key} icon={<Icon name={g.icon} size={16} />} title={g.title} devices={g.devices} />)}
+          {shown.map((g) => (
+            <DeviceSection key={g.key} icon={<Icon name={g.icon} size={16} />} title={g.title} devices={g.devices} />
+          ))}
         </div>
       )}
     </div>

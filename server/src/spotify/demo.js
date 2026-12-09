@@ -173,7 +173,13 @@ export class DemoSpotifySource {
     return {
       active: true,
       playing: this.playing,
-      device: { id: dev.id, name: dev.name, type: dev.type, volume: dev.supportsVolume ? this.volume : null, supportsVolume: dev.supportsVolume },
+      device: {
+        id: dev.id,
+        name: dev.name,
+        type: dev.type,
+        volume: dev.supportsVolume ? this.volume : null,
+        supportsVolume: dev.supportsVolume,
+      },
       track: { ...this.current() },
       progress: Math.round(this.progress(now)),
       shuffle: this.shuffle,
@@ -185,7 +191,12 @@ export class DemoSpotifySource {
 
   /** Simulated Spotify Connect devices. */
   async devices() {
-    return DEMO_DEVICES.map((d) => ({ ...d, active: d.id === this.deviceId, restricted: false, volume: d.supportsVolume ? this.volume : null }));
+    return DEMO_DEVICES.map((d) => ({
+      ...d,
+      active: d.id === this.deviceId,
+      restricted: false,
+      volume: d.supportsVolume ? this.volume : null,
+    }));
   }
 
   /** Searches the demo catalogue (titles, artists and albums containing `q`). */
@@ -307,7 +318,14 @@ export class DemoSpotifySource {
         this.playing = c.play || this.playing;
         break;
       case 'queue':
-        this.order.splice(this.pos + 1, 0, Math.max(0, DEMO_TRACKS.findIndex((t) => t.uri === c.uri)));
+        this.order.splice(
+          this.pos + 1,
+          0,
+          Math.max(
+            0,
+            DEMO_TRACKS.findIndex((t) => t.uri === c.uri),
+          ),
+        );
         break;
     }
     return null;

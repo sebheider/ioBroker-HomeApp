@@ -14,8 +14,19 @@
 /** What the mower is doing, derived from the adapter's state value (see {@link mowerActivity}). */
 import { t, intlLocale } from './i18n.ts';
 export type MowerActivity =
-  | 'mowing' | 'returning' | 'paused' | 'docked' | 'charging' | 'idle' | 'mapping'
-  | 'lifted' | 'error' | 'update' | 'selftest' | 'offline' | 'unknown';
+  | 'mowing'
+  | 'returning'
+  | 'paused'
+  | 'docked'
+  | 'charging'
+  | 'idle'
+  | 'mapping'
+  | 'lifted'
+  | 'error'
+  | 'update'
+  | 'selftest'
+  | 'offline'
+  | 'unknown';
 
 /** Label (catalog key) and accent colour per activity; `problem` marks states that need attention. */
 export const MOWER_STATE: Record<MowerActivity, { label: string; color: string; problem?: boolean }> = {
@@ -40,24 +51,51 @@ export const MOWER_STATE: Record<MowerActivity, { label: string; color: string; 
  * PARKED_IN_CS, ...) and common spellings.
  */
 const ACTIVITY_ALIASES: Record<string, MowerActivity> = {
-  isrunning: 'mowing', mowing: 'mowing', running: 'mowing', working: 'mowing', leaving: 'mowing',
-  isdocking: 'returning', returning: 'returning', docking: 'returning', going_home: 'returning',
-  ispaused: 'paused', paused: 'paused', stopped_in_garden: 'paused',
-  isdocked: 'docked', docked: 'docked', parked: 'docked', parked_in_cs: 'docked', home: 'docked',
-  ischarging: 'charging', charging: 'charging',
-  isidle: 'idle', isidel: 'idle', idle: 'idle',
-  ismapping: 'mapping', mapping: 'mapping',
-  islifted: 'lifted', lifted: 'lifted',
-  error: 'error', iserror: 'error', fault: 'error',
-  insoftwareupdate: 'update', softwareupdate: 'update', updating: 'update',
-  'self-checking': 'selftest', selfchecking: 'selftest',
-  offline: 'offline', isoffline: 'offline',
+  isrunning: 'mowing',
+  mowing: 'mowing',
+  running: 'mowing',
+  working: 'mowing',
+  leaving: 'mowing',
+  isdocking: 'returning',
+  returning: 'returning',
+  docking: 'returning',
+  going_home: 'returning',
+  ispaused: 'paused',
+  paused: 'paused',
+  stopped_in_garden: 'paused',
+  isdocked: 'docked',
+  docked: 'docked',
+  parked: 'docked',
+  parked_in_cs: 'docked',
+  home: 'docked',
+  ischarging: 'charging',
+  charging: 'charging',
+  isidle: 'idle',
+  isidel: 'idle',
+  idle: 'idle',
+  ismapping: 'mapping',
+  mapping: 'mapping',
+  islifted: 'lifted',
+  lifted: 'lifted',
+  error: 'error',
+  iserror: 'error',
+  fault: 'error',
+  insoftwareupdate: 'update',
+  softwareupdate: 'update',
+  updating: 'update',
+  'self-checking': 'selftest',
+  selfchecking: 'selftest',
+  offline: 'offline',
+  isoffline: 'offline',
 };
 
 /** Raw state value (lower case) -> activity, from the device option `stateMap`. */
 export type StateMap = ReadonlyMap<string, MowerActivity>;
 
-const normalized = (v: unknown) => String(v ?? '').trim().toLowerCase();
+const normalized = (v: unknown) =>
+  String(v ?? '')
+    .trim()
+    .toLowerCase();
 
 /** Parsed state maps per option list, so the list is not parsed again on every render. */
 const parsedStateMaps = new WeakMap<object, StateMap>();
@@ -267,7 +305,8 @@ export function rotatePoint(p: MapPoint, rot: MapRotation): MapPoint {
 /** Corners of a rectangle turned by `rot`, as a rectangle again. */
 export function rotateBounds(b: MapBounds, rot: MapRotation): MapBounds {
   const c = [
-    { x: b.minX, y: b.minY }, { x: b.maxX, y: b.maxY },
+    { x: b.minX, y: b.minY },
+    { x: b.maxX, y: b.maxY },
   ].map((p) => rotatePoint(p, rot));
   return { minX: Math.min(c[0].x, c[1].x), maxX: Math.max(c[0].x, c[1].x), minY: Math.min(c[0].y, c[1].y), maxY: Math.max(c[0].y, c[1].y) };
 }
@@ -281,7 +320,12 @@ export function mapBounds(frame: MapBounds | null, points: MapPoint[], pad = 0.6
   if (!frame && !points.length) return null;
   let b = frame ? { ...frame } : { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   for (const p of points) {
-    b = { minX: Math.min(b.minX, p.x - pad), maxX: Math.max(b.maxX, p.x + pad), minY: Math.min(b.minY, p.y - pad), maxY: Math.max(b.maxY, p.y + pad) };
+    b = {
+      minX: Math.min(b.minX, p.x - pad),
+      maxX: Math.max(b.maxX, p.x + pad),
+      minY: Math.min(b.minY, p.y - pad),
+      maxY: Math.max(b.maxY, p.y + pad),
+    };
   }
   const grow = (lo: number, hi: number) => {
     const missing = Math.max(0, minSize - (hi - lo)) / 2;
@@ -310,10 +354,12 @@ export function projection(b: MapBounds, size = 1000) {
 
 /** SVG path through the points ("M x y L x y …"), one decimal. */
 export function pathOf(points: MapPoint[], at: (p: MapPoint) => [number, number]) {
-  return points.map((p, i) => {
-    const [x, y] = at(p);
-    return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-  }).join('');
+  return points
+    .map((p, i) => {
+      const [x, y] = at(p);
+      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join('');
 }
 
 /** Rotation of the mower symbol in degrees for SVG (y down, clockwise) from a heading in radians. */

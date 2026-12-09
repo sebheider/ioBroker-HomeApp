@@ -67,7 +67,11 @@ test('external module end-to-end: install, enable and map in the settings, write
 
   // install the card-only example as a plain module.json
   const pool = fs.readFileSync(path.join(examples, 'pool', 'module.json'));
-  const installed = await fetch(`${app.base}/api/extensions`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: pool });
+  const installed = await fetch(`${app.base}/api/extensions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream' },
+    body: pool,
+  });
   assert.equal(installed.status, 200);
   assert.ok(fs.existsSync(path.join(data, 'modules', 'pool', 'module.json')));
 
@@ -81,12 +85,23 @@ test('external module end-to-end: install, enable and map in the settings, write
   assert.equal((await fetch(`${app.base}/api/config`, json('PUT', config))).status, 200);
 
   const boot = await (await fetch(`${app.base}/api/bootstrap`)).json();
-  assert.deepEqual(boot.extensions.map((m) => m.id), ['pool']);
+  assert.deepEqual(
+    boot.extensions.map((m) => m.id),
+    ['pool'],
+  );
   assert.deepEqual(boot.config.extensions.pool.settings, { water: 'pool.water', pump: 'pool.pump', target: '', backwash: '' });
   // mapped datapoints of an enabled module may be written (demo source)
   assert.equal((await fetch(`${app.base}/api/state`, json('POST', { id: 'pool.pump', value: true }))).status, 200);
   // …but not from a sandboxed page, and the WebSocket refuses it too
-  assert.equal((await fetch(`${app.base}/api/state`, { ...json('POST', { id: 'pool.pump', value: false }), headers: { 'content-type': 'application/json', origin: 'null' } })).status, 403);
+  assert.equal(
+    (
+      await fetch(`${app.base}/api/state`, {
+        ...json('POST', { id: 'pool.pump', value: false }),
+        headers: { 'content-type': 'application/json', origin: 'null' },
+      })
+    ).status,
+    403,
+  );
   const ws = new WebSocket(`ws://127.0.0.1:${app.port}${BASE_PATH}/ws`, { headers: { origin: 'null' } });
   const [err] = await once(ws, 'error');
   assert.match(err.message, /401/);
@@ -104,7 +119,11 @@ test('external module end-to-end: install, enable and map in the settings, write
   // an HTML module as ZIP (zipped together with its folder)
   const wallbox = path.join(examples, 'wallbox');
   const pkg = zip(Object.fromEntries(fs.readdirSync(wallbox).map((f) => [`wallbox/${f}`, fs.readFileSync(path.join(wallbox, f))])));
-  assert.equal((await fetch(`${app.base}/api/extensions`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: pkg })).status, 200);
+  assert.equal(
+    (await fetch(`${app.base}/api/extensions`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: pkg }))
+      .status,
+    200,
+  );
   const page = await fetch(`${app.base}/extensions/wallbox/index.html`);
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-security-policy'), /sandbox allow-scripts/);

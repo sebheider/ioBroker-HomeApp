@@ -51,9 +51,19 @@ export const severityRank = (s: Severity) => (['alarm', 'warning', 'info'] as Se
  */
 export function systemAlerts(status: Status | null, wsConnected: boolean): ActiveAlert[] {
   const out: ActiveAlert[] = [];
-  const hint = (id: string, severity: Severity, name: string, message: string): ActiveAlert => ({ id: `system:${id}`, name, severity, message, value: null, since: 0, view: 'settings', room: null });
+  const hint = (id: string, severity: Severity, name: string, message: string): ActiveAlert => ({
+    id: `system:${id}`,
+    name,
+    severity,
+    message,
+    value: null,
+    since: 0,
+    view: 'settings',
+    room: null,
+  });
   if (!wsConnected) out.push(hint('server', 'alarm', 'Server', t('notifications.noLiveConnectionToTheServer')));
   if (status && !status.demo && status.source.error) out.push(hint('iobroker', 'warning', 'ioBroker', status.source.error));
-  if (status?.surveillance.enabled && status.surveillance.error && !status.demo) out.push(hint('surveillance', 'warning', t('common.surveillanceStation'), status.surveillance.error));
+  if (status?.surveillance.enabled && status.surveillance.error && !status.demo)
+    out.push(hint('surveillance', 'warning', t('common.surveillanceStation'), status.surveillance.error));
   return out;
 }

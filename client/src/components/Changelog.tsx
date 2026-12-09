@@ -27,11 +27,24 @@ function inline(text: string): ReactNode[] {
     const t = m[0];
     const key = out.length;
     if (t.startsWith('**')) out.push(<b key={key}>{t.slice(2, -2)}</b>);
-    else if (t.startsWith('`')) out.push(<code key={key} className="text-[0.85em] bg-black/20 rounded px-1">{t.slice(1, -1)}</code>);
+    else if (t.startsWith('`'))
+      out.push(
+        <code key={key} className="text-[0.85em] bg-black/20 rounded px-1">
+          {t.slice(1, -1)}
+        </code>,
+      );
     else if (t.startsWith('[')) {
       const [, label, href] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t)!;
       // only web / mail links become anchors (no `javascript:` or other schemes from the text)
-      out.push(SAFE_HREF.test(href) ? <a key={key} href={href} target="_blank" rel="noreferrer" className="underline">{label}</a> : label);
+      out.push(
+        SAFE_HREF.test(href) ? (
+          <a key={key} href={href} target="_blank" rel="noreferrer" className="underline">
+            {label}
+          </a>
+        ) : (
+          label
+        ),
+      );
     } else out.push(<i key={key}>{t.slice(1, -1)}</i>);
     last = m.index + t.length;
   }
@@ -44,7 +57,12 @@ function MarkdownBlock({ text }: { text: string }) {
   const blocks: ReactNode[] = [];
   let list: ReactNode[] = [];
   const flush = () => {
-    if (list.length) blocks.push(<ul key={blocks.length} className="list-disc pl-5 space-y-1 mb-3">{list}</ul>);
+    if (list.length)
+      blocks.push(
+        <ul key={blocks.length} className="list-disc pl-5 space-y-1 mb-3">
+          {list}
+        </ul>,
+      );
     list = [];
   };
   for (const line of text.split('\n')) {
@@ -53,10 +71,18 @@ function MarkdownBlock({ text }: { text: string }) {
     if (t.startsWith('- ')) list.push(<li key={list.length}>{inline(t.slice(2))}</li>);
     else if (t.startsWith('### ')) {
       flush();
-      blocks.push(<h4 key={blocks.length} className="section-title mt-3 mb-1.5">{t.slice(4)}</h4>);
+      blocks.push(
+        <h4 key={blocks.length} className="section-title mt-3 mb-1.5">
+          {t.slice(4)}
+        </h4>,
+      );
     } else {
       flush();
-      blocks.push(<p key={blocks.length} className="mb-2">{inline(t)}</p>);
+      blocks.push(
+        <p key={blocks.length} className="mb-2">
+          {inline(t)}
+        </p>,
+      );
     }
   }
   flush();
@@ -83,7 +109,9 @@ export function ChangelogDialog() {
       {shown.map((r, i) => (
         <section key={r.version} className={i ? 'mt-5 pt-4 border-t border-line' : ''}>
           <div className="flex items-baseline gap-2 mb-2">
-            <h3 className="text-base font-semibold">{translate('common.version')} {r.version}</h3>
+            <h3 className="text-base font-semibold">
+              {translate('common.version')} {r.version}
+            </h3>
             {i === 0 && <span className="chip on !py-0.5 !text-[0.7rem]">{translate('common.current')}</span>}
             <span className="text-xs text-muted ml-auto">{r.date}</span>
           </div>
@@ -91,7 +119,9 @@ export function ChangelogDialog() {
         </section>
       ))}
       {!all && list.length > INITIAL_RELEASES && (
-        <button type="button" className="btn w-full mt-3" onClick={() => setAll(true)}>{translate('changelog.showOlderVersionsCount', { count: list.length - INITIAL_RELEASES })}</button>
+        <button type="button" className="btn w-full mt-3" onClick={() => setAll(true)}>
+          {translate('changelog.showOlderVersionsCount', { count: list.length - INITIAL_RELEASES })}
+        </button>
       )}
     </Modal>
   );
@@ -101,7 +131,12 @@ export function ChangelogDialog() {
 export function VersionLink({ className = '' }: { className?: string }) {
   const show = useStore((s) => s.showChangelog);
   return (
-    <button type="button" className={`inline-flex items-center gap-1.5 text-xs text-muted hover:text-fg ${className}`} onClick={() => show(true)} title={translate('common.whatsNew')}>
+    <button
+      type="button"
+      className={`inline-flex items-center gap-1.5 text-xs text-muted hover:text-fg ${className}`}
+      onClick={() => show(true)}
+      title={translate('common.whatsNew')}
+    >
       <Sparkles size={12} /> {translate('common.version')} {VERSION}
     </button>
   );

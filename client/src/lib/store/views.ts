@@ -2,7 +2,20 @@
 import { isExtensionView } from '../extensions';
 
 /** Built-in pages of the app; the current one is mirrored in the URL hash (`#energy`). */
-const VIEWS = ['home', 'weather', 'rooms', 'lights', 'climate', 'energy', 'cameras', 'spotify', 'printer', 'mower', 'radar', 'settings'] as const;
+const VIEWS = [
+  'home',
+  'weather',
+  'rooms',
+  'lights',
+  'climate',
+  'energy',
+  'cameras',
+  'spotify',
+  'printer',
+  'mower',
+  'radar',
+  'settings',
+] as const;
 /** A built-in page. */
 export type BuiltinView = (typeof VIEWS)[number];
 /** A page of the app: a built-in page or the page of an external module (`ext-<id>`). */

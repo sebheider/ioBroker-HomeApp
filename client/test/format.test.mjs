@@ -26,7 +26,11 @@ test('toNum accepts numeric strings as delivered by some adapters', () => {
 });
 
 test('blind positions round-trip between hardware ranges and percent, including inversion', () => {
-  for (const [min, max] of [[0, 100], [0, 1], [10, 90]]) {
+  for (const [min, max] of [
+    [0, 100],
+    [0, 1],
+    [10, 90],
+  ]) {
     for (const invert of [false, true]) {
       const scale = positionScale(min, max, invert);
       assert.equal(scale.value(0), invert ? max : min);

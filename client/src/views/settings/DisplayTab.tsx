@@ -9,7 +9,18 @@ import { useStore } from '../../lib/store';
 import { api, appPath } from '../../lib/api';
 import type { KioskAgent } from '../../lib/types';
 import { normalizeDashboard } from '../../lib/widgets';
-import { KIOSK_ZOOMS, kioskScale, kioskState, menuMode, menuModeSettings, screenHint, type DashboardDesign, type DisplaySettings, type EffectsLevel, type MenuMode } from '../../lib/display';
+import {
+  KIOSK_ZOOMS,
+  kioskScale,
+  kioskState,
+  menuMode,
+  menuModeSettings,
+  screenHint,
+  type DashboardDesign,
+  type DisplaySettings,
+  type EffectsLevel,
+  type MenuMode,
+} from '../../lib/display';
 import { useScreenInfo } from '../../lib/displayHooks';
 import { Card, Field, NumInput, Switch, dimUnless } from './shared';
 import { LanguageSelect } from './LanguageSelect';
@@ -58,26 +69,63 @@ const MENU_MODES: { id: MenuMode; name: string; text: string }[] = [
 function DesignPreview({ id }: { id: DashboardDesign }) {
   if (id === 'custom') {
     // freely placed widgets of different sizes on a dashed grid
-    const cells: [number, number, number, number, string][] = [[0, 0, 5, 2, '#22d3ee'], [5, 0, 3, 2, '#a78bfa'], [8, 0, 4, 1, '#facc15'], [8, 1, 4, 3, '#34d399'], [0, 2, 3, 2, '#fb7185'], [3, 2, 5, 2, '#22d3ee']];
+    const cells: [number, number, number, number, string][] = [
+      [0, 0, 5, 2, '#22d3ee'],
+      [5, 0, 3, 2, '#a78bfa'],
+      [8, 0, 4, 1, '#facc15'],
+      [8, 1, 4, 3, '#34d399'],
+      [0, 2, 3, 2, '#fb7185'],
+      [3, 2, 5, 2, '#22d3ee'],
+    ];
     return (
-      <svg viewBox="0 0 160 70" className="w-full h-20 rounded-xl" style={{ background: 'linear-gradient(135deg, #1b1f45, #2a1b45)' }} aria-hidden>
-        {Array.from({ length: 12 }, (_, i) => <rect key={i} x={6 + i * 12.5} y="4" width="10.5" height="62" rx="2" fill="rgba(255,255,255,.04)" />)}
+      <svg
+        viewBox="0 0 160 70"
+        className="w-full h-20 rounded-xl"
+        style={{ background: 'linear-gradient(135deg, #1b1f45, #2a1b45)' }}
+        aria-hidden
+      >
+        {Array.from({ length: 12 }, (_, i) => (
+          <rect key={i} x={6 + i * 12.5} y="4" width="10.5" height="62" rx="2" fill="rgba(255,255,255,.04)" />
+        ))}
         {cells.map(([x, y, w, h, c], i) => (
-          <rect key={`c${i}`} x={6 + x * 12.5} y={4 + y * 16} width={w * 12.5 - 2} height={h * 16 - 2} rx="4" fill="rgba(255,255,255,.07)" stroke={c} strokeOpacity=".7" />
+          <rect
+            key={`c${i}`}
+            x={6 + x * 12.5}
+            y={4 + y * 16}
+            width={w * 12.5 - 2}
+            height={h * 16 - 2}
+            rx="4"
+            fill="rgba(255,255,255,.07)"
+            stroke={c}
+            strokeOpacity=".7"
+          />
         ))}
       </svg>
     );
   }
   if (id === 'standard') {
     return (
-      <svg viewBox="0 0 160 70" className="w-full h-20 rounded-xl" style={{ background: 'linear-gradient(135deg, #1b1f45, #0f2a3a)' }} aria-hidden>
+      <svg
+        viewBox="0 0 160 70"
+        className="w-full h-20 rounded-xl"
+        style={{ background: 'linear-gradient(135deg, #1b1f45, #0f2a3a)' }}
+        aria-hidden
+      >
         <rect x="6" y="6" width="148" height="22" rx="5" fill="rgba(255,255,255,.07)" stroke="rgba(34,211,238,.4)" />
         <circle cx="80" cy="17" r="8" fill="none" stroke="#22d3ee" strokeWidth="1.5" />
         <rect x="12" y="12" width="26" height="8" rx="2" fill="rgba(255,255,255,.55)" />
         {[0, 1, 2, 3].map((i) => (
           <g key={i}>
             <rect x={6 + i * 37.5} y="33" width="33" height="31" rx="5" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)" />
-            <circle cx={22.5 + i * 37.5} cy="48.5" r="9" fill="none" stroke={['#facc15', '#34d399', '#22d3ee', '#fb7185'][i]} strokeWidth="2.5" strokeDasharray="40 60" />
+            <circle
+              cx={22.5 + i * 37.5}
+              cy="48.5"
+              r="9"
+              fill="none"
+              stroke={['#facc15', '#34d399', '#22d3ee', '#fb7185'][i]}
+              strokeWidth="2.5"
+              strokeDasharray="40 60"
+            />
           </g>
         ))}
       </svg>
@@ -85,9 +133,22 @@ function DesignPreview({ id }: { id: DashboardDesign }) {
   }
   // isometric house with two floating storeys
   const iso = (x: number, y: number, z: number) => `${80 + (x - y) * 6.9},${30 + (x + y) * 4 - z * 8}`;
-  const plate = (z: number, c: string) => <polygon points={[iso(0, 0, z), iso(6, 0, z), iso(6, 4, z), iso(0, 4, z)].join(' ')} fill={c} fillOpacity=".25" stroke={c} strokeWidth="1" />;
+  const plate = (z: number, c: string) => (
+    <polygon
+      points={[iso(0, 0, z), iso(6, 0, z), iso(6, 4, z), iso(0, 4, z)].join(' ')}
+      fill={c}
+      fillOpacity=".25"
+      stroke={c}
+      strokeWidth="1"
+    />
+  );
   return (
-    <svg viewBox="0 0 160 70" className="w-full h-20 rounded-xl" style={{ background: 'radial-gradient(circle at 50% 40%, #1d2a6b, #050816 75%)' }} aria-hidden>
+    <svg
+      viewBox="0 0 160 70"
+      className="w-full h-20 rounded-xl"
+      style={{ background: 'radial-gradient(circle at 50% 40%, #1d2a6b, #050816 75%)' }}
+      aria-hidden
+    >
       <polygon points="45,66 115,66 135,4 25,4" fill="rgba(34,228,255,.08)" />
       <ellipse cx="80" cy="64" rx="34" ry="5" fill="none" stroke="#22e4ff" strokeOpacity=".8" />
       {plate(-2.2, '#3b82f6')}
@@ -163,7 +224,19 @@ function ScreenDiagnostics({ zoom, kiosk }: { zoom: number; kiosk: boolean }) {
  * Group of selection cards (name, "aktiv" chip, description) that behaves like radio buttons – used for the
  * animation level and the menu size. (The design cards differ: they show a preview and glow when active.)
  */
-function RadioCards<T extends string>({ options, value, onPick, label, className }: { options: { id: T; name: string; text: string }[]; value: T; onPick: (id: T) => void; label: string; className: string }) {
+function RadioCards<T extends string>({
+  options,
+  value,
+  onPick,
+  label,
+  className,
+}: {
+  options: { id: T; name: string; text: string }[];
+  value: T;
+  onPick: (id: T) => void;
+  label: string;
+  className: string;
+}) {
   return (
     <div className={className} role="radiogroup" aria-label={t(label)}>
       {options.map((o) => {
@@ -191,7 +264,12 @@ function RadioCards<T extends string>({ options, value, onPick, label, className
 /** Presence radar / light sensor of a kiosk agent at this display (see Einstellungen → Kiosk-Sensoren). */
 function PresenceCard({ d, set }: { d: DisplaySettings; set: (p: Partial<DisplaySettings>) => void }) {
   const [agents, setAgents] = useState<KioskAgent[]>([]);
-  useEffect(() => { api.kioskAgents().then((r) => setAgents(r.agents)).catch(() => undefined); }, []);
+  useEffect(() => {
+    api
+      .kioskAgents()
+      .then((r) => setAgents(r.agents))
+      .catch(() => undefined);
+  }, []);
   const presence = useStore((s) => (d.presenceAgent ? s.states[kioskState(d.presenceAgent, 'presence')]?.val : undefined));
   const lux = useStore((s) => (d.presenceAgent ? s.states[kioskState(d.presenceAgent, 'lux')]?.val : undefined));
   const known = agents.some((a) => a.id === d.presenceAgent);
@@ -200,26 +278,42 @@ function PresenceCard({ d, set }: { d: DisplaySettings; set: (p: Partial<Display
       <Field label="settings.display.sensorForThisDisplay" hint="settings.display.kioskAgentOnTheRaspberry">
         <select className="field" value={d.presenceAgent} onChange={(e) => set({ presenceAgent: e.target.value })}>
           <option value="">{t('settings.display.noSensor')}</option>
-          {agents.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.id}){a.online ? '' : t('settings.display.offline')}</option>)}
+          {agents.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name} ({a.id}){a.online ? '' : t('settings.display.offline')}
+            </option>
+          ))}
           {d.presenceAgent && !known && <option value={d.presenceAgent}>{d.presenceAgent}</option>}
         </select>
       </Field>
       {d.presenceAgent && (
         <p className="text-xs text-muted mt-2">
-          {t('settings.display.nowStatus', { status: t(presence === true ? 'settings.display.someonePresent' : presence === false ? 'settings.display.noOnePresent' : 'settings.display.noPresenceData') })}
+          {t('settings.display.nowStatus', {
+            status: t(
+              presence === true
+                ? 'settings.display.someonePresent'
+                : presence === false
+                  ? 'settings.display.noOnePresent'
+                  : 'settings.display.noPresenceData',
+            ),
+          })}
           {typeof lux === 'number' ? ` · ${Math.round(lux)} lx` : ''}
         </p>
       )}
       <div className={`mt-2 ${dimUnless(Boolean(d.presenceAgent))}`}>
-        <Switch label="settings.display.enableTheScreensaverWheneverNo" checked={d.presenceScreensaver} onChange={(v) => set({ presenceScreensaver: v })} />
+        <Switch
+          label="settings.display.enableTheScreensaverWheneverNo"
+          checked={d.presenceScreensaver}
+          onChange={(v) => set({ presenceScreensaver: v })}
+        />
         <Switch label="settings.display.dimTheScreenWhenThe" checked={d.lightDim} onChange={(v) => set({ lightDim: v })} />
         <div className={`grid sm:grid-cols-3 gap-4 mt-1 ${dimUnless(d.lightDim)}`}>
-          <Field label="settings.display.darkBelowLux"><NumInput value={d.lightDimLux} onChange={(v) => set({ lightDimLux: Math.max(0, v ?? 5) })} /></Field>
+          <Field label="settings.display.darkBelowLux">
+            <NumInput value={d.lightDimLux} onChange={(v) => set({ lightDimLux: Math.max(0, v ?? 5) })} />
+          </Field>
         </div>
       </div>
-      <p className="text-[0.7rem] text-muted mt-2">
-        {t('settings.display.presenceInFrontOfThe')}
-      </p>
+      <p className="text-[0.7rem] text-muted mt-2">{t('settings.display.presenceInFrontOfThe')}</p>
     </Card>
   );
 }
@@ -242,10 +336,7 @@ export function DisplayTab() {
     <>
       <Card title="settings.display.language">
         <div className="grid sm:grid-cols-2 gap-4 items-end">
-          <Field
-            label="settings.display.interfaceLanguage"
-            hint="settings.display.savedOnlyForThisDevice"
-          >
+          <Field label="settings.display.interfaceLanguage" hint="settings.display.savedOnlyForThisDevice">
             <LanguageSelect
               value={preference}
               onChange={setLocalePreference}
@@ -287,12 +378,19 @@ export function DisplayTab() {
           </div>
         )}
         <p className="text-[0.7rem] text-muted mt-3">
-          {t('settings.display.nexusArrangesRoomsByFloor')} <code className="select-all">{`${appUrl}?design=nexus`}</code> {t('settings.display.or')} <code className="select-all">?design=custom</code>
+          {t('settings.display.nexusArrangesRoomsByFloor')} <code className="select-all">{`${appUrl}?design=nexus`}</code>{' '}
+          {t('settings.display.or')} <code className="select-all">?design=custom</code>
         </p>
       </Card>
 
       <Card title="settings.display.animationDetail">
-        <RadioCards className="grid sm:grid-cols-3 gap-3" label="settings.display.animationDetail" options={EFFECTS} value={d.effects} onPick={(effects) => set({ effects })} />
+        <RadioCards
+          className="grid sm:grid-cols-3 gap-3"
+          label="settings.display.animationDetail"
+          options={EFFECTS}
+          value={d.effects}
+          onPick={(effects) => set({ effects })}
+        />
         <p className="text-[0.7rem] text-muted mt-3">{t('settings.display.fewerDetailsReduceGraphicsWorkload')}</p>
       </Card>
 
@@ -307,7 +405,13 @@ export function DisplayTab() {
       </Card>
 
       <Card title="common.menu">
-        <RadioCards className="grid sm:grid-cols-3 gap-3 mb-3" label="settings.display.menuSize" options={MENU_MODES} value={menuMode(d)} onPick={(mode) => set(menuModeSettings(mode))} />
+        <RadioCards
+          className="grid sm:grid-cols-3 gap-3 mb-3"
+          label="settings.display.menuSize"
+          options={MENU_MODES}
+          value={menuMode(d)}
+          onPick={(mode) => set(menuModeSettings(mode))}
+        />
         <p className="text-[0.7rem] text-muted mb-3">{t('settings.display.inLandscapeTheButtonAt')}</p>
         <div className="grid sm:grid-cols-2 gap-x-8 gap-y-3">
           <div>
@@ -321,8 +425,15 @@ export function DisplayTab() {
         </div>
       </Card>
 
-      <Card title="settings.display.kioskModeAlwaysOnDisplay" right={<span className={`chip ${d.kiosk ? 'on' : ''}`}>{t(d.kiosk ? 'common.active' : 'common.off')}</span>}>
-        <Switch label="settings.display.kioskMode" checked={d.kiosk} onChange={(v) => set(v ? { kiosk: true, menuAutoHide: true } : { kiosk: false })} />
+      <Card
+        title="settings.display.kioskModeAlwaysOnDisplay"
+        right={<span className={`chip ${d.kiosk ? 'on' : ''}`}>{t(d.kiosk ? 'common.active' : 'common.off')}</span>}
+      >
+        <Switch
+          label="settings.display.kioskMode"
+          checked={d.kiosk}
+          onChange={(v) => set(v ? { kiosk: true, menuAutoHide: true } : { kiosk: false })}
+        />
         <p className="text-xs text-muted mb-3">
           {t('settings.display.theOverviewFitsOnOne')} <code className="select-all">{kioskUrl}</code>
         </p>
@@ -331,14 +442,22 @@ export function DisplayTab() {
             <NumInput value={d.kioskHomeSeconds} onChange={(v) => set({ kioskHomeSeconds: Math.max(0, v ?? 0) })} />
           </Field>
           <div>
-            <Switch label="settings.display.hideMouseCursorAfter5" checked={d.kioskHideCursor} onChange={(v) => set({ kioskHideCursor: v })} />
+            <Switch
+              label="settings.display.hideMouseCursorAfter5"
+              checked={d.kioskHideCursor}
+              onChange={(v) => set({ kioskHideCursor: v })}
+            />
             <Switch label="settings.display.shiftTheImageSlightlyTo" checked={d.kioskShift} onChange={(v) => set({ kioskShift: v })} />
             <div>
               <Switch label="settings.display.keepTheScreenOn" checked={d.kioskWakeLock} onChange={(v) => set({ kioskWakeLock: v })} />
               <p className="text-[0.7rem] text-muted">{t('settings.display.inABrowserThisRequires')}</p>
             </div>
             <div>
-              <Switch label="settings.display.reduceEffectsToSaveGraphics" checked={d.kioskReduceEffects} onChange={(v) => set({ kioskReduceEffects: v })} />
+              <Switch
+                label="settings.display.reduceEffectsToSaveGraphics"
+                checked={d.kioskReduceEffects}
+                onChange={(v) => set({ kioskReduceEffects: v })}
+              />
               <p className="text-[0.7rem] text-muted">{t('settings.display.disablesBackgroundBlurOnThe')}</p>
             </div>
           </div>
@@ -347,7 +466,13 @@ export function DisplayTab() {
           <Field label="settings.display.scale" hint="settings.display.automaticFitsTheWindowSize">
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('settings.display.scale')}>
               {KIOSK_ZOOMS.map((z) => (
-                <button key={z} role="radio" aria-checked={d.kioskZoom === z} className={`chip ${d.kioskZoom === z ? 'on' : ''}`} onClick={() => set({ kioskZoom: z })}>
+                <button
+                  key={z}
+                  role="radio"
+                  aria-checked={d.kioskZoom === z}
+                  className={`chip ${d.kioskZoom === z ? 'on' : ''}`}
+                  onClick={() => set({ kioskZoom: z })}
+                >
                   {z === 0 ? t('settings.display.automatic') : `${Math.round(z * 100)} %`}
                 </button>
               ))}
@@ -356,8 +481,12 @@ export function DisplayTab() {
         </div>
         <ScreenDiagnostics zoom={d.kioskZoom} kiosk={d.kiosk} />
         {document.fullscreenEnabled && (
-          <button className="btn mt-4" onClick={() => (fullscreen ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}>
-            {fullscreen ? <Minimize size={15} /> : <Maximize size={15} />} {t(fullscreen ? 'settings.display.exitFullScreen' : 'settings.display.fullScreen')}
+          <button
+            className="btn mt-4"
+            onClick={() => (fullscreen ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}
+          >
+            {fullscreen ? <Minimize size={15} /> : <Maximize size={15} />}{' '}
+            {t(fullscreen ? 'settings.display.exitFullScreen' : 'settings.display.fullScreen')}
           </button>
         )}
       </Card>
@@ -373,7 +502,11 @@ export function DisplayTab() {
           </Field>
           <Field label="settings.display.strength">
             <select className="field" value={d.nightLevel} onChange={(e) => set({ nightLevel: Number(e.target.value) })}>
-              {DIM_LEVELS.map((l) => <option key={l.value} value={l.value}>{t(l.label)}</option>)}
+              {DIM_LEVELS.map((l) => (
+                <option key={l.value} value={l.value}>
+                  {t(l.label)}
+                </option>
+              ))}
             </select>
           </Field>
         </div>
@@ -382,7 +515,10 @@ export function DisplayTab() {
 
       <PresenceCard d={d} set={set} />
 
-      <Card title="settings.display.screensaver" right={<span className={`chip ${d.screensaver ? 'on' : ''}`}>{t(d.screensaver ? 'common.active' : 'common.off')}</span>}>
+      <Card
+        title="settings.display.screensaver"
+        right={<span className={`chip ${d.screensaver ? 'on' : ''}`}>{t(d.screensaver ? 'common.active' : 'common.off')}</span>}
+      >
         <Switch label="settings.display.screensaverDuringQuietHours" checked={d.screensaver} onChange={(v) => set({ screensaver: v })} />
         <div className={`grid sm:grid-cols-3 gap-4 mt-2 ${dimUnless(d.screensaver)}`}>
           <Field label="common.from">
@@ -395,9 +531,7 @@ export function DisplayTab() {
             <Switch label="settings.display.showClock" checked={d.screensaverClock} onChange={(v) => set({ screensaverClock: v })} />
           </div>
         </div>
-        <p className="text-[0.7rem] text-muted mt-2">
-          {t('settings.display.afterOneMinuteWithoutInteraction')}
-        </p>
+        <p className="text-[0.7rem] text-muted mt-2">{t('settings.display.afterOneMinuteWithoutInteraction')}</p>
       </Card>
     </>
   );

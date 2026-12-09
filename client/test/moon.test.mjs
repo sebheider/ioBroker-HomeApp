@@ -50,13 +50,49 @@ test('the lit side reaches beyond the limb and bulges right for a crescent, left
 const HORIZONS = [
   { time: '2024-04-15T19:00:00Z', lat: 52.52, lon: 13.405, illu: 49.9201, limb: 281.15, axis: 10.8563, hourAngle: 1.586869, dec: 25.57707 },
   { time: '2024-04-15T22:00:00Z', lat: 52.52, lon: 13.405, illu: 50.93702, limb: 281.71, axis: 11.2954, hourAngle: 4.505198, dec: 25.1084 },
-  { time: '2024-05-01T03:00:00Z', lat: 52.52, lon: 13.405, illu: 53.99914, limb: 75.32, axis: 345.4361, hourAngle: -2.188133, dec: -24.22813 },
-  { time: '2026-11-25T17:00:00Z', lat: 52.52, lon: 13.405, illu: 98.00587, limb: 72.39, axis: 354.631, hourAngle: -6.997666, dec: 26.71697 },
-  { time: '2024-04-15T09:00:00Z', lat: -33.87, lon: 151.21, illu: 45.58807, limb: 278.57, axis: 8.9566, hourAngle: 1.124845, dec: 27.79808 },
-  { time: '2024-05-01T20:00:00Z', lat: -33.87, lon: 151.21, illu: 45.93174, limb: 71.69, axis: 342.8632, hourAngle: -0.608409, dec: -19.91292 },
+  {
+    time: '2024-05-01T03:00:00Z',
+    lat: 52.52,
+    lon: 13.405,
+    illu: 53.99914,
+    limb: 75.32,
+    axis: 345.4361,
+    hourAngle: -2.188133,
+    dec: -24.22813,
+  },
+  {
+    time: '2026-11-25T17:00:00Z',
+    lat: 52.52,
+    lon: 13.405,
+    illu: 98.00587,
+    limb: 72.39,
+    axis: 354.631,
+    hourAngle: -6.997666,
+    dec: 26.71697,
+  },
+  {
+    time: '2024-04-15T09:00:00Z',
+    lat: -33.87,
+    lon: 151.21,
+    illu: 45.58807,
+    limb: 278.57,
+    axis: 8.9566,
+    hourAngle: 1.124845,
+    dec: 27.79808,
+  },
+  {
+    time: '2024-05-01T20:00:00Z',
+    lat: -33.87,
+    lon: 151.21,
+    illu: 45.93174,
+    limb: 71.69,
+    axis: 342.8632,
+    hourAngle: -0.608409,
+    dec: -19.91292,
+  },
 ];
 const RAD = Math.PI / 180;
-const angleDiff = (radians, degrees) => Math.abs(((radians / RAD - degrees) % 360 + 540) % 360 - 180);
+const angleDiff = (radians, degrees) => Math.abs(((((radians / RAD - degrees) % 360) + 540) % 360) - 180);
 
 test('phase, bright limb, lunar axis and horizon orientation match JPL Horizons', () => {
   for (const ref of HORIZONS) {

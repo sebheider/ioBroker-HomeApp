@@ -17,14 +17,57 @@ const DEMO_ADAPTER = 'demo';
 const P = `${DEMO_ADAPTER}.0`;
 
 /** Values of the simulated local weather station (key = weather datapoint key). */
-const DEMO_WEATHER = { temperature: 9.4, feelsLike: 7.6, dewPoint: 5.1, humidity: 71, pressure: 1016.4, windSpeed: 12, windGust: 24, windDir: 225, rainToday: 0.4, rainLastHour: 0, lux: 18400 };
+const DEMO_WEATHER = {
+  temperature: 9.4,
+  feelsLike: 7.6,
+  dewPoint: 5.1,
+  humidity: 71,
+  pressure: 1016.4,
+  windSpeed: 12,
+  windGust: 24,
+  windDir: 225,
+  rainToday: 0.4,
+  rainLastHour: 0,
+  lux: 18400,
+};
 
 /** Datapoint keys of the simulated robotic mower (those of the navimow adapter, see demo-mower.js). */
 const MOWER_KEYS = [
-  'state', 'battery', 'progress', 'area', 'weekArea', 'x', 'y', 'heading', 'positionTime', 'track', 'frame', 'station',
-  'updated', 'online', 'model', 'firmware', 'start', 'pause', 'resume', 'home', 'refresh', 'resetMap',
+  'state',
+  'battery',
+  'progress',
+  'area',
+  'weekArea',
+  'x',
+  'y',
+  'heading',
+  'positionTime',
+  'track',
+  'frame',
+  'station',
+  'updated',
+  'online',
+  'model',
+  'firmware',
+  'start',
+  'pause',
+  'resume',
+  'home',
+  'refresh',
+  'resetMap',
 ];
-const HEAT_PUMP_KEYS = ['power', 'compressor', 'flowTemp', 'returnTemp', 'outsideTemp', 'dhwTemp', 'dhwTarget', 'electricPower', 'heatPower', 'cop'];
+const HEAT_PUMP_KEYS = [
+  'power',
+  'compressor',
+  'flowTemp',
+  'returnTemp',
+  'outsideTemp',
+  'dhwTemp',
+  'dhwTarget',
+  'electricPower',
+  'heatPower',
+  'cop',
+];
 const THERMOSTAT_OPTIONS = { min: 5, max: 30, step: 0.5 };
 
 /**
@@ -81,7 +124,8 @@ function demoDevices(t) {
       { value: 'high', label: t('demo.fanHigh') },
     ],
   };
-  const thermostat = (id, room) => dev(id, 'thermostat', t('names.heating'), room, ['current', 'target', 'valve'], { ...THERMOSTAT_OPTIONS });
+  const thermostat = (id, room) =>
+    dev(id, 'thermostat', t('names.heating'), room, ['current', 'target', 'valve'], { ...THERMOSTAT_OPTIONS });
   const sensor = (id, name, room, kind) => dev(id, 'sensor', name, room, ['value'], { kind });
   return [
     dev('wz_decke', 'light', t('demo.ceilingLight'), 'wohnzimmer', ['power', 'brightness'], { ...dimmable }),
@@ -148,14 +192,31 @@ function demoScenes(t, devices) {
       ],
     },
     { id: 'gehen', name: t('demo.sceneAllOff'), icon: 'power', actions: [...allLightsOff, s(`${P}.ku_kaffee.power`, false)] },
-    { id: 'nacht', name: t('demo.sceneGoodNight'), icon: 'moon', actions: [...allLightsOff, ...blinds(0), s(`${P}.sz_heizung.target`, 18)] },
+    {
+      id: 'nacht',
+      name: t('demo.sceneGoodNight'),
+      icon: 'moon',
+      actions: [...allLightsOff, ...blinds(0), s(`${P}.sz_heizung.target`, 18)],
+    },
   ];
 }
 
 /** Cameras of the demo installation (pictures are drawn by DemoSource#cameraSvg). */
 function demoCameras(t) {
-  const camera = (id, name) => ({ id, name, room: 'aussen', popup: true, motionState: `${P}.cam.${id}.motion`, peopleState: `${P}.cam.${id}.people` });
-  return [camera('1', t('demo.cameraEntrance')), camera('2', t('names.garden')), camera('3', t('demo.cameraGarage')), camera('4', t('demo.cameraPatio'))];
+  const camera = (id, name) => ({
+    id,
+    name,
+    room: 'aussen',
+    popup: true,
+    motionState: `${P}.cam.${id}.motion`,
+    peopleState: `${P}.cam.${id}.people`,
+  });
+  return [
+    camera('1', t('demo.cameraEntrance')),
+    camera('2', t('names.garden')),
+    camera('3', t('demo.cameraGarage')),
+    camera('4', t('demo.cameraPatio')),
+  ];
 }
 
 /**
@@ -164,14 +225,60 @@ function demoCameras(t) {
  */
 function demoAlerts(t) {
   const alert = (id, name, state, op, value, severity, message, view, room = '', extra = {}) => ({
-    id, name, enabled: true, state, op, value, hysteresis: 0, delaySeconds: 0, severity, message, view, room, requireAck: severity === 'alarm', ...extra,
+    id,
+    name,
+    enabled: true,
+    state,
+    op,
+    value,
+    hysteresis: 0,
+    delaySeconds: 0,
+    severity,
+    message,
+    view,
+    room,
+    requireAck: severity === 'alarm',
+    ...extra,
   });
   return [
-    alert('haustuer', t('demo.alertFrontDoorName'), `${P}.haustuer.value`, 'on', '', 'alarm', t('demo.alertFrontDoorMessage'), 'rooms', 'aussen'),
-    alert('co2_buero', t('demo.alertCo2Name'), `${P}.bu_co2.value`, '>', 1000, 'warning', t('demo.alertCo2Message'), 'rooms', 'buero', { hysteresis: 100 }),
-    alert('feuchte_wz', t('demo.alertHumidityName'), `${P}.wz_hum.value`, '>', 60, 'warning', t('demo.alertHumidityMessage'), 'climate', '', { hysteresis: 3 }),
+    alert(
+      'haustuer',
+      t('demo.alertFrontDoorName'),
+      `${P}.haustuer.value`,
+      'on',
+      '',
+      'alarm',
+      t('demo.alertFrontDoorMessage'),
+      'rooms',
+      'aussen',
+    ),
+    alert('co2_buero', t('demo.alertCo2Name'), `${P}.bu_co2.value`, '>', 1000, 'warning', t('demo.alertCo2Message'), 'rooms', 'buero', {
+      hysteresis: 100,
+    }),
+    alert(
+      'feuchte_wz',
+      t('demo.alertHumidityName'),
+      `${P}.wz_hum.value`,
+      '>',
+      60,
+      'warning',
+      t('demo.alertHumidityMessage'),
+      'climate',
+      '',
+      { hysteresis: 3 },
+    ),
     alert('frost', t('demo.alertFrostName'), `${P}.aussen_temp.value`, '<', 3, 'alarm', t('demo.alertFrostMessage'), 'weather'),
-    alert('waschmaschine', t('demo.washingMachine'), `${P}.te_waschm.power`, 'on', '', 'info', t('demo.alertWasherMessage'), 'rooms', 'technik'),
+    alert(
+      'waschmaschine',
+      t('demo.washingMachine'),
+      `${P}.te_waschm.power`,
+      'on',
+      '',
+      'info',
+      t('demo.alertWasherMessage'),
+      'rooms',
+      'technik',
+    ),
   ];
 }
 
@@ -188,7 +295,9 @@ export function demoContent(locale = getServerLocale()) {
     enabled: true,
     gridInvert: false,
     batteryInvert: false,
-    states: Object.fromEntries(['production', 'consumption', 'grid', 'battery', 'batterySoc', 'dailyYield', 'totalYield'].map((k) => [k, `${P}.energy.${k}`])),
+    states: Object.fromEntries(
+      ['production', 'consumption', 'grid', 'battery', 'batterySoc', 'dailyYield', 'totalYield'].map((k) => [k, `${P}.energy.${k}`]),
+    ),
   };
   return {
     rooms: demoRooms(t),
@@ -216,7 +325,18 @@ const DEVICE_START = {
   ku_kaffee: { power: false, consumption: 0 },
   te_waschm: { power: true, consumption: 412 },
   wz_klima: { power: false, mode: 'cool', target: 23, current: 24.1, fan: 'auto' },
-  te_wp: { power: true, compressor: true, flowTemp: 34.5, returnTemp: 29.8, outsideTemp: 9.4, dhwTemp: 49.2, dhwTarget: 50, electricPower: 780, heatPower: 3100, cop: 4 },
+  te_wp: {
+    power: true,
+    compressor: true,
+    flowTemp: 34.5,
+    returnTemp: 29.8,
+    outsideTemp: 9.4,
+    dhwTemp: 49.2,
+    dhwTarget: 50,
+    electricPower: 780,
+    heatPower: 3100,
+    cop: 4,
+  },
   aussen_temp: { value: 9.4 },
   aussen_wind: { value: 12 },
   wz_hum: { value: 46 },

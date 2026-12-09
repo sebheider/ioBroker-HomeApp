@@ -6,9 +6,43 @@ import { WeatherService, normalizeForecast, demoForecast, sanitizeWeather, valid
 const RAW = {
   timezone: 'Europe/Berlin',
   elevation: 12,
-  current: { time: 1000, temperature_2m: 10.34, apparent_temperature: 8, relative_humidity_2m: 80, pressure_msl: 1012.3, wind_speed_10m: 11, wind_gusts_10m: 20, wind_direction_10m: 270, precipitation: 0, cloud_cover: 40, weather_code: 2, is_day: 1, uv_index: 2.46 },
-  hourly: { time: [3600, 7200], temperature_2m: [10, 11], precipitation_probability: [10, null], precipitation: [0, 0.2], weather_code: [1, 61], uv_index: [1.2, 0], is_day: [1, 0] },
-  daily: { time: [0], weather_code: [3], temperature_2m_max: [12], temperature_2m_min: [4], sunrise: [100], sunset: [900], daylight_duration: [800], uv_index_max: [3], precipitation_sum: [0], precipitation_probability_max: [5], wind_speed_10m_max: [20] },
+  current: {
+    time: 1000,
+    temperature_2m: 10.34,
+    apparent_temperature: 8,
+    relative_humidity_2m: 80,
+    pressure_msl: 1012.3,
+    wind_speed_10m: 11,
+    wind_gusts_10m: 20,
+    wind_direction_10m: 270,
+    precipitation: 0,
+    cloud_cover: 40,
+    weather_code: 2,
+    is_day: 1,
+    uv_index: 2.46,
+  },
+  hourly: {
+    time: [3600, 7200],
+    temperature_2m: [10, 11],
+    precipitation_probability: [10, null],
+    precipitation: [0, 0.2],
+    weather_code: [1, 61],
+    uv_index: [1.2, 0],
+    is_day: [1, 0],
+  },
+  daily: {
+    time: [0],
+    weather_code: [3],
+    temperature_2m_max: [12],
+    temperature_2m_min: [4],
+    sunrise: [100],
+    sunset: [900],
+    daylight_duration: [800],
+    uv_index_max: [3],
+    precipitation_sum: [0],
+    precipitation_probability_max: [5],
+    wind_speed_10m_max: [20],
+  },
   minutely_15: { time: [900, 1800, 2700], precipitation: [0, 0.1, null] },
 };
 
@@ -47,7 +81,14 @@ test('validCoords', () => {
 });
 
 test('sanitizeWeather: coordinates, unit and only known datapoint keys', () => {
-  const w = sanitizeWeather({ latitude: '53.55', longitude: 'x', windUnit: 'mph', radar: false, name: 'A'.repeat(200), states: { temperature: ' a.b ', bogus: 'x', uv: '' } });
+  const w = sanitizeWeather({
+    latitude: '53.55',
+    longitude: 'x',
+    windUnit: 'mph',
+    radar: false,
+    name: 'A'.repeat(200),
+    states: { temperature: ' a.b ', bogus: 'x', uv: '' },
+  });
   assert.equal(w.latitude, null);
   assert.equal(w.longitude, null);
   assert.equal(w.windUnit, 'kmh');
@@ -95,7 +136,11 @@ test('geocode asks for place names in the given language, by default the server 
 });
 
 test('geocode maps results and ignores short queries', async () => {
-  const svc = new WeatherService(async () => jsonResponse({ results: [{ name: 'Hamburg', admin1: 'Hamburg', country: 'Deutschland', latitude: 53.55073, longitude: 9.99302, elevation: 9 }] }));
+  const svc = new WeatherService(async () =>
+    jsonResponse({
+      results: [{ name: 'Hamburg', admin1: 'Hamburg', country: 'Deutschland', latitude: 53.55073, longitude: 9.99302, elevation: 9 }],
+    }),
+  );
   assert.deepEqual(await svc.geocode('H'), []);
   const r = await svc.geocode('Hamburg');
   assert.deepEqual(r[0], { name: 'Hamburg', region: 'Hamburg, Deutschland', latitude: 53.5507, longitude: 9.993, elevation: 9 });
@@ -103,8 +148,13 @@ test('geocode maps results and ignores short queries', async () => {
 });
 
 test('radar index lists frames oldest first', async () => {
-  const svc = new WeatherService(async () => jsonResponse({ host: 'https://tiles', radar: { past: [{ time: 1, path: '/a' }], nowcast: [{ time: 2, path: '/b' }] } }));
+  const svc = new WeatherService(async () =>
+    jsonResponse({ host: 'https://tiles', radar: { past: [{ time: 1, path: '/a' }], nowcast: [{ time: 2, path: '/b' }] } }),
+  );
   const r = await svc.radar();
   assert.equal(r.host, 'https://tiles');
-  assert.deepEqual(r.frames.map((f) => f.time), [1, 2]);
+  assert.deepEqual(
+    r.frames.map((f) => f.time),
+    [1, 2],
+  );
 });

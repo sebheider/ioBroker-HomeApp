@@ -50,9 +50,7 @@ export function Dashboard() {
   const design = useStore((s) => s.display.dashboardDesign);
   if (design === 'nexus' || design === 'custom') {
     return (
-      <Suspense fallback={<Loading />}>
-        {design === 'nexus' ? <NexusDashboard fill={kiosk} /> : <CustomDashboard fill={kiosk} />}
-      </Suspense>
+      <Suspense fallback={<Loading />}>{design === 'nexus' ? <NexusDashboard fill={kiosk} /> : <CustomDashboard fill={kiosk} />}</Suspense>
     );
   }
   return kiosk ? <KioskDashboard /> : <StandardDashboard />;

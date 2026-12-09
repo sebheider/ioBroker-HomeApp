@@ -11,7 +11,16 @@
     { "key": "power", "type": "datapoint", "label": "Ladeleistung (W)", "required": true },
     { "key": "charging", "type": "datapoint", "label": "Laden ein/aus", "write": true, "required": true },
     { "key": "current", "type": "datapoint", "label": "Ladestrom (A)", "write": true },
-    { "key": "maxPower", "type": "number", "label": "Maximale Ladeleistung", "unit": "W", "min": 1000, "max": 50000, "step": 100, "default": 11000 },
+    {
+      "key": "maxPower",
+      "type": "number",
+      "label": "Maximale Ladeleistung",
+      "unit": "W",
+      "min": 1000,
+      "max": 50000,
+      "step": 100,
+      "default": 11000
+    },
     { "key": "title", "type": "text", "label": "Überschrift", "default": "Wallbox" }
   ],
   "page": { "title": "Wallbox", "entry": "index.html" },

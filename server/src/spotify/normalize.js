@@ -28,7 +28,11 @@ const ARTIST_GENRES = 2;
 export const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 
 /** Names of a list of artists, comma separated. */
-const artistNames = (artists) => list(artists).map((a) => trimText(a.name, 100)).filter(Boolean).join(', ');
+const artistNames = (artists) =>
+  list(artists)
+    .map((a) => trimText(a.name, 100))
+    .filter(Boolean)
+    .join(', ');
 
 /**
  * Url of the image closest to `want` pixels (the smallest one that is at least as wide, else the largest).
@@ -145,7 +149,8 @@ function artistSubtitle(artist) {
 }
 
 /** Playlist as a collection with its owner and number of tracks (`items` since February 2026, before `tracks`). */
-export const playlistCollection = (p) => collection('playlist', p, p.owner?.display_name ?? '', finiteOrNull(p.items?.total ?? p.tracks?.total));
+export const playlistCollection = (p) =>
+  collection('playlist', p, p.owner?.display_name ?? '', finiteOrNull(p.items?.total ?? p.tracks?.total));
 
 /**
  * Search result from GET /search.
@@ -156,7 +161,16 @@ export function normalizeSearch(r) {
   const items = (k) => list(r?.[k]?.items).filter((x) => x.uri);
   return {
     tracks: items('tracks').map(normalizeItem).filter(Boolean),
-    albums: items('albums').map((a) => collection('album', a, list(a.artists).map((x) => x.name).filter(Boolean).join(', '))),
+    albums: items('albums').map((a) =>
+      collection(
+        'album',
+        a,
+        list(a.artists)
+          .map((x) => x.name)
+          .filter(Boolean)
+          .join(', '),
+      ),
+    ),
     artists: items('artists').map((a) => collection('artist', a, artistSubtitle(a))),
     playlists: items('playlists').map(playlistCollection),
   };
@@ -187,6 +201,8 @@ export function normalizeDevices(r) {
  * @returns {object|null}
  */
 export const findDevice = (devices, name) => {
-  const want = String(name || '').trim().toLowerCase();
-  return want ? devices.find((d) => d.name.trim().toLowerCase() === want) ?? null : null;
+  const want = String(name || '')
+    .trim()
+    .toLowerCase();
+  return want ? (devices.find((d) => d.name.trim().toLowerCase() === want) ?? null) : null;
 };

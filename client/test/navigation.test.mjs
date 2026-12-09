@@ -41,7 +41,10 @@ test('rapid navigation and configuration changes derive direction afresh', () =>
 });
 
 test('the printer page only belongs to the navigation while a printer is set up', () => {
-  assert.equal(enabledPages().some((p) => p.id === 'printer'), false);
+  assert.equal(
+    enabledPages().some((p) => p.id === 'printer'),
+    false,
+  );
   const pages = enabledPages(true, true);
   assert.equal(pages.length, 8);
   assert.deepEqual(pages.at(-1), { id: 'printer', label: 'common.n3dPrinter' });
@@ -54,7 +57,10 @@ test('the printer page only belongs to the navigation while a printer is set up'
 });
 
 test('the Spotify page sits between cameras and printer while Spotify is set up', () => {
-  assert.equal(enabledPages().some((p) => p.id === 'spotify'), false);
+  assert.equal(
+    enabledPages().some((p) => p.id === 'spotify'),
+    false,
+  );
   const pages = enabledPages(true, true, true);
   assert.deepEqual(pages.map((p) => p.id).slice(-3), ['cameras', 'spotify', 'printer']);
   assert.deepEqual(pagePosition(pages, 'spotify'), { label: 'common.spotify', ordinal: 8, total: 9 });
@@ -63,7 +69,10 @@ test('the Spotify page sits between cameras and printer while Spotify is set up'
 });
 
 test('the mower page sits between printer and radar while a robotic mower is configured', () => {
-  assert.equal(enabledPages(true, true, true, true).some((p) => p.id === 'mower'), false);
+  assert.equal(
+    enabledPages(true, true, true, true).some((p) => p.id === 'mower'),
+    false,
+  );
   const pages = enabledPages(true, true, true, true, true);
   assert.deepEqual(pages.map((p) => p.id).slice(-3), ['printer', 'mower', 'radar']);
   assert.equal(adjacentPage(enabledPages(true, false, false, false, true), 'cameras', 1)?.id, 'mower');
@@ -73,7 +82,10 @@ test('the mower page sits between printer and radar while a robotic mower is con
 });
 
 test('the radar page comes last once a presence radar reported', () => {
-  assert.equal(enabledPages(true, true, true).some((p) => p.id === 'radar'), false);
+  assert.equal(
+    enabledPages(true, true, true).some((p) => p.id === 'radar'),
+    false,
+  );
   const pages = enabledPages(true, true, true, true);
   assert.deepEqual(pages.at(-1), { id: 'radar', label: 'common.radar' });
   assert.equal(adjacentPage(pages, 'printer', 1)?.id, 'radar');

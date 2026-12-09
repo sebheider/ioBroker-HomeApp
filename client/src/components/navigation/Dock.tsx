@@ -7,7 +7,17 @@ import { launcherColumns, menuMode, menuModeSettings, type MenuMode } from '../.
 import { NotificationBell } from '../Notifications';
 import { VersionLink } from '../Changelog';
 import { pageTone, type NavItem } from './pages';
-import { barStyle, Clock, AppLogo, ConnectionStatus, ThemeButton, SettingsButton, NavButton, PagePosition, useEscapeToClose } from './parts';
+import {
+  barStyle,
+  Clock,
+  AppLogo,
+  ConnectionStatus,
+  ThemeButton,
+  SettingsButton,
+  NavButton,
+  PagePosition,
+  useEscapeToClose,
+} from './parts';
 import { t } from '../../lib/i18n';
 
 /**
@@ -19,7 +29,13 @@ export function TopBar({ nav, view }: { nav: NavItem[]; view: View }) {
   return (
     <header className="top-bar">
       <div className="flex items-center gap-2">
-        <button type="button" className="btn btn-icon" onClick={() => setMenuOpen(true)} aria-label={t('nav.openMenu')} title={t('nav.openMenu')}>
+        <button
+          type="button"
+          className="btn btn-icon"
+          onClick={() => setMenuOpen(true)}
+          aria-label={t('nav.openMenu')}
+          title={t('nav.openMenu')}
+        >
           <Menu size={20} />
         </button>
       </div>
@@ -39,8 +55,14 @@ export function Dock({ nav, view }: { nav: NavItem[]; view: View }) {
   const small = useStore((s) => s.display.menuCompact);
   const variant = small ? 'dock-small' : 'dock';
   return (
-    <nav className="dock" style={{ ...barStyle(55), gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }} aria-label={t('nav.pages')}>
-      {nav.map((n) => <NavButton key={n.id} item={n} active={view === n.id} onClick={() => setView(n.id)} variant={variant} />)}
+    <nav
+      className="dock"
+      style={{ ...barStyle(55), gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}
+      aria-label={t('nav.pages')}
+    >
+      {nav.map((n) => (
+        <NavButton key={n.id} item={n} active={view === n.id} onClick={() => setView(n.id)} variant={variant} />
+      ))}
     </nav>
   );
 }
@@ -102,14 +124,28 @@ export function Launcher({ nav, view, appName }: { nav: NavItem[]; view: View; a
               </button>
             </div>
 
-            <nav aria-label={t('nav.pages')} className="launcher-grid" style={{ gridTemplateColumns: `repeat(var(--cols), minmax(0, 1fr))`, "--cols": launcherColumns(nav.length) } as CSSProperties}>
+            <nav
+              aria-label={t('nav.pages')}
+              className="launcher-grid"
+              style={{ gridTemplateColumns: `repeat(var(--cols), minmax(0, 1fr))`, '--cols': launcherColumns(nav.length) } as CSSProperties}
+            >
               {nav.map((n) => {
                 const Icon = n.icon;
                 const active = view === n.id;
                 return (
-                  <button type="button" key={n.id} className={`launcher-tile tone-${pageTone(n.id)} ${active ? 'active' : ''}`} onClick={() => setView(n.id)} aria-current={active ? 'page' : undefined}>
-                    <span className={`icon-bubble ${active ? 'on' : ''}`}><Icon size={24} /></span>
-                    <span className="line-clamp-2 max-w-full text-center leading-tight [overflow-wrap:anywhere] [hyphens:auto]" lang="de">{n.label}</span>
+                  <button
+                    type="button"
+                    key={n.id}
+                    className={`launcher-tile tone-${pageTone(n.id)} ${active ? 'active' : ''}`}
+                    onClick={() => setView(n.id)}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <span className={`icon-bubble ${active ? 'on' : ''}`}>
+                      <Icon size={24} />
+                    </span>
+                    <span className="line-clamp-2 max-w-full text-center leading-tight [overflow-wrap:anywhere] [hyphens:auto]" lang="de">
+                      {n.label}
+                    </span>
                   </button>
                 );
               })}
@@ -124,7 +160,15 @@ export function Launcher({ nav, view, appName }: { nav: NavItem[]; view: View; a
               <span className="section-title">{t('nav.bottomMenuBar')}</span>
               <div className="segmented" role="radiogroup" aria-label={t('nav.bottomMenuBar')}>
                 {MENU_MODES.map((m) => (
-                  <button type="button" key={m.mode} role="radio" aria-checked={mode === m.mode} onClick={() => setDisplay(menuModeSettings(m.mode))}>{t(m.label)}</button>
+                  <button
+                    type="button"
+                    key={m.mode}
+                    role="radio"
+                    aria-checked={mode === m.mode}
+                    onClick={() => setDisplay(menuModeSettings(m.mode))}
+                  >
+                    {t(m.label)}
+                  </button>
                 ))}
               </div>
             </div>

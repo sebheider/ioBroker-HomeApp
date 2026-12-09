@@ -14,7 +14,12 @@ export function Climate({ o }: { o: Overview }) {
   if (!rows.length) return null;
   const x = (v: number) => `${(clamp((v - 16) / 10, 0, 1) * 100).toFixed(1)}%`;
   return (
-    <Panel title={t('common.roomClimate')} right={o.avgTemp != null ? `Ø ${num(o.avgTemp, 1)} °C` : undefined} to="climate" className="nx-grow">
+    <Panel
+      title={t('common.roomClimate')}
+      right={o.avgTemp != null ? `Ø ${num(o.avgTemp, 1)} °C` : undefined}
+      to="climate"
+      className="nx-grow"
+    >
       <div className="nx-list">
         {rows.map((r) => {
           const c = tempColor(r.temp);
@@ -26,9 +31,14 @@ export function Climate({ o }: { o: Overview }) {
                 {r.heating && <Flame size={13} color={NX.orange} className="shrink-0" />}
                 {r.open.length > 0 && <DoorOpen size={13} color={NX.amber} className="shrink-0" />}
               </span>
-              <span className="nx-bar">{r.target != null && <u style={{ left: x(r.target) }} />}<i style={{ left: x(r.temp!) }} /></span>
+              <span className="nx-bar">
+                {r.target != null && <u style={{ left: x(r.target) }} />}
+                <i style={{ left: x(r.temp!) }} />
+              </span>
               <span className="rt">{num(r.temp!, 1)}°</span>
-              <span className="rh" style={humid ? { color: NX.amber } : undefined}>{r.humidity != null ? `${num(r.humidity, 0)} %` : r.co2 != null ? `${num(r.co2, 0)} ppm` : ''}</span>
+              <span className="rh" style={humid ? { color: NX.amber } : undefined}>
+                {r.humidity != null ? `${num(r.humidity, 0)} %` : r.co2 != null ? `${num(r.co2, 0)} ppm` : ''}
+              </span>
             </button>
           );
         })}

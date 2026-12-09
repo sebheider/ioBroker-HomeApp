@@ -26,18 +26,40 @@ export function Chrono({ weather }: { weather: WeatherData | null }) {
   return (
     <Panel title={t('nexus.localTime')} right={d.toLocaleDateString(intlLocale(), { weekday: 'short' }).toUpperCase()}>
       <div className="nx-clock">
-        <div className="nx-hm">{pad2(d.getHours())}:{pad2(d.getMinutes())}</div>
-        <div className="nx-sec"><b>{pad2(d.getSeconds())}</b><i>{upper(t('nexus.secondsShort'))}</i></div>
+        <div className="nx-hm">
+          {pad2(d.getHours())}:{pad2(d.getMinutes())}
+        </div>
+        <div className="nx-sec">
+          <b>{pad2(d.getSeconds())}</b>
+          <i>{upper(t('nexus.secondsShort'))}</i>
+        </div>
       </div>
-      <div className="nx-date">{d.toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', ' ·')}</div>
-      <div className="nx-greet"><span>{greeting(d)}</span>.</div>
+      <div className="nx-date">
+        {d.toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', ' ·')}
+      </div>
+      <div className="nx-greet">
+        <span>{greeting(d)}</span>.
+      </div>
       <div className="nx-day">
         <div className="track" />
         {riseH != null && setH != null && <div className="sun" style={{ left: pos(riseH), width: pos(setH - riseH) }} />}
         <div className="now" style={{ left: pos(now) }} />
-        {riseH != null && <span className="lb" style={{ left: pos(riseH), transform: 'translateX(-50%)' }}>☀ {rise}</span>}
-        {setH != null && Math.abs(now - setH) > 1.2 && <span className="lb" style={{ left: pos(setH), transform: 'translateX(-50%)' }}>☾ {set}</span>}
-        <span className="lb" style={{ left: pos(now), transform: now > 20 ? 'translateX(calc(-100% - 6px))' : 'translateX(6px)', color: NX.cyan }}>{t('nexus.now')}</span>
+        {riseH != null && (
+          <span className="lb" style={{ left: pos(riseH), transform: 'translateX(-50%)' }}>
+            ☀ {rise}
+          </span>
+        )}
+        {setH != null && Math.abs(now - setH) > 1.2 && (
+          <span className="lb" style={{ left: pos(setH), transform: 'translateX(-50%)' }}>
+            ☾ {set}
+          </span>
+        )}
+        <span
+          className="lb"
+          style={{ left: pos(now), transform: now > 20 ? 'translateX(calc(-100% - 6px))' : 'translateX(6px)', color: NX.cyan }}
+        >
+          {t('nexus.now')}
+        </span>
       </div>
     </Panel>
   );

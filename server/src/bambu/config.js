@@ -31,7 +31,9 @@ export function sanitizeBambu(o = {}) {
   return {
     host: hostOf(src.host),
     // serial numbers are upper-case letters and digits; spaces and dashes of a copied number are dropped
-    serial: trimText(src.serial, 40).toUpperCase().replace(/[^A-Z0-9]/g, ''),
+    serial: trimText(src.serial, 40)
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, ''),
     accessCode: trimText(src.accessCode, 40),
     camera: BAMBU_CAMERAS.includes(src.camera) ? src.camera : 'auto',
     streamUrl: trimText(src.streamUrl, 500),

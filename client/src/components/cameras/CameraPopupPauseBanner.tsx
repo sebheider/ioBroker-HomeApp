@@ -46,10 +46,15 @@ function ActivePause({ until }: { until: number }) {
       <div className="flex-1 min-w-0" role="status">
         <strong>{t('cameras.cameraPopupsSuppressed')}</strong>
         <span className="block text-xs text-muted">
-          {t('cameras.inThisBrowserUntilTime', { time: new Date(until).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' }), minutes: Math.ceil((until - now) / 60000) })}
+          {t('cameras.inThisBrowserUntilTime', {
+            time: new Date(until).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' }),
+            minutes: Math.ceil((until - now) / 60000),
+          })}
         </span>
       </div>
-      <button type="button" className="btn !py-1.5 !px-3 !text-xs" onClick={resume}>{t('cameras.endSuppression')}</button>
+      <button type="button" className="btn !py-1.5 !px-3 !text-xs" onClick={resume}>
+        {t('cameras.endSuppression')}
+      </button>
     </div>
   );
 }

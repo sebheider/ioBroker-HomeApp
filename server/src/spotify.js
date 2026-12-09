@@ -32,7 +32,15 @@
 export { sanitizeSpotify } from './spotify/config.js';
 export { SPOTIFY_SCOPES, authorizeUrl, pkcePair, redirectUriFor } from './spotify/login.js';
 export { SpotifyError, networkCode, networkMessage, spotifyFetch, spotifyMessage } from './spotify/api.js';
-export { REPEAT_MODES, findDevice, normalizeDevices, normalizeItem, normalizePlayback, normalizeSearch, pickImage } from './spotify/normalize.js';
+export {
+  REPEAT_MODES,
+  findDevice,
+  normalizeDevices,
+  normalizeItem,
+  normalizePlayback,
+  normalizeSearch,
+  pickImage,
+} from './spotify/normalize.js';
 export { optimistic, sanitizeCommand } from './spotify/commands.js';
 export { SpotifyWebSource } from './spotify/web-source.js';
 export { DemoSpotifySource, demoCoverSvg } from './spotify/demo.js';

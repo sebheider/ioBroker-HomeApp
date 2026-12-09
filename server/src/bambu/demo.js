@@ -19,7 +19,7 @@ const START_STAGES = [
 const FIRMWARE = '01.08.00.00';
 
 /** Print stage after `done` seconds of the print. */
-const stageAt = (printing, done) => (printing ? START_STAGES.find(([until]) => done < until)?.[1] ?? 0 : 0);
+const stageAt = (printing, done) => (printing ? (START_STAGES.find(([until]) => done < until)?.[1] ?? 0) : 0);
 
 /**
  * State of the simulated printer.
@@ -76,6 +76,12 @@ export function demoBambu({ printing, done, total, temps, settings, name }) {
       ],
     },
   };
-  const status = normalizeBambu(report, { model: 'P1S', firmware: FIRMWARE, printTime: Math.round(done), camera: 'jpeg', serial: '01P00A000000000' });
+  const status = normalizeBambu(report, {
+    model: 'P1S',
+    firmware: FIRMWARE,
+    printTime: Math.round(done),
+    camera: 'jpeg',
+    serial: '01P00A000000000',
+  });
   return { ...status, meta: { version: `Firmware ${FIRMWARE} (Demo)`, user: null, name, webcam: defaultWebcam() } };
 }

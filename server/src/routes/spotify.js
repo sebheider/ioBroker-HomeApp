@@ -42,7 +42,8 @@ export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCove
   };
 
   /** Back to the Spotify tab of the settings; baseUrl keeps the mount prefix of the web extension (/homeapp). */
-  const backToSettings = (req, res, params) => res.redirect(`${req.baseUrl}/?${new URLSearchParams({ tab: 'spotify', ...params })}#settings`);
+  const backToSettings = (req, res, params) =>
+    res.redirect(`${req.baseUrl}/?${new URLSearchParams({ tab: 'spotify', ...params })}#settings`);
 
   /** Redirect that reports a failed login with its text in the language of the request. */
   const loginFailed = (req, res, err) => backToSettings(req, res, { spotify: 'error', message: errorText(err).format(req.locale) });
@@ -57,11 +58,26 @@ export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCove
       return { ok: true };
     }),
   );
-  app.get('/api/spotify/search', spotifyJson((req) => spotify.search(req.query.q)));
-  app.get('/api/spotify/playlists', spotifyJson(() => spotify.playlists()));
-  app.get('/api/spotify/devices', spotifyJson(() => spotify.devices()));
-  app.get('/api/spotify/queue', spotifyJson(() => spotify.queue()));
-  app.get('/api/spotify/recent', spotifyJson(() => spotify.recent()));
+  app.get(
+    '/api/spotify/search',
+    spotifyJson((req) => spotify.search(req.query.q)),
+  );
+  app.get(
+    '/api/spotify/playlists',
+    spotifyJson(() => spotify.playlists()),
+  );
+  app.get(
+    '/api/spotify/devices',
+    spotifyJson(() => spotify.devices()),
+  );
+  app.get(
+    '/api/spotify/queue',
+    spotifyJson(() => spotify.queue()),
+  );
+  app.get(
+    '/api/spotify/recent',
+    spotifyJson(() => spotify.recent()),
+  );
 
   app.get('/api/spotify/login', (req, res) => {
     try {

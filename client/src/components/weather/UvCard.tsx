@@ -6,13 +6,16 @@ import type { WeatherData } from '../../lib/api';
 import { hourLabel, SrcDot, CardTitle, BarColumn } from './shared';
 import { t } from '../../lib/i18n';
 
-const UV_SCALE = 'linear-gradient(90deg,#34d399 0%,#34d399 25%,#facc15 25%,#facc15 50%,#fb923c 50%,#fb923c 67%,#f43f5e 67%,#f43f5e 92%,#a855f7 92%)';
+const UV_SCALE =
+  'linear-gradient(90deg,#34d399 0%,#34d399 25%,#facc15 25%,#facc15 50%,#fb923c 50%,#fb923c 67%,#f43f5e 67%,#f43f5e 92%,#a855f7 92%)';
 
 /** UV index: always the online forecast for the configured location (not the local sensor). */
 export function UvCard({ web, nowSec }: { web: WeatherData; nowSec: number }) {
   return (
     <div className="glass tone-violet p-4 sm:p-5 h-full">
-      <CardTitle icon={<Sun size={15} />} right={<SrcDot src={web.current.uv == null ? null : 'web'} />}>{t('common.uvIndex')}</CardTitle>
+      <CardTitle icon={<Sun size={15} />} right={<SrcDot src={web.current.uv == null ? null : 'web'} />}>
+        {t('common.uvIndex')}
+      </CardTitle>
       <UvContent web={web} nowSec={nowSec} />
     </div>
   );
@@ -41,20 +44,33 @@ export function UvContent({ web, nowSec }: { web: WeatherData; nowSec: number })
   return (
     <div>
       <div className="flex items-end gap-3">
-        <span className="text-5xl font-bold tabular-nums leading-none" style={{ color: level.color }}>{numOrDash(cur, 1)}</span>
+        <span className="text-5xl font-bold tabular-nums leading-none" style={{ color: level.color }}>
+          {numOrDash(cur, 1)}
+        </span>
         <div className="pb-1">
-          <div className="font-semibold" style={{ color: level.color }}>{t(level.label)}</div>
-          {peak && <div className="text-xs text-muted">{t('weather.todaysMaximumIsValueAt', { value: num(peak.uv ?? 0, 1), time: fmtTime(peak.t, tz) })}</div>}
+          <div className="font-semibold" style={{ color: level.color }}>
+            {t(level.label)}
+          </div>
+          {peak && (
+            <div className="text-xs text-muted">
+              {t('weather.todaysMaximumIsValueAt', { value: num(peak.uv ?? 0, 1), time: fmtTime(peak.t, tz) })}
+            </div>
+          )}
         </div>
       </div>
       {/* colour scale with a marker at the current value (scale ends at UV 12) */}
       <div className="relative h-2 rounded-full mt-4" style={{ background: UV_SCALE }}>
-        <span className="absolute -top-1 w-4 h-4 rounded-full bg-white border-2 shadow" style={{ borderColor: level.color, left: `calc(${clamp((cur ?? 0) / 12, 0, 1) * 100}% - 8px)` }} />
+        <span
+          className="absolute -top-1 w-4 h-4 rounded-full bg-white border-2 shadow"
+          style={{ borderColor: level.color, left: `calc(${clamp((cur ?? 0) / 12, 0, 1) * 100}% - 8px)` }}
+        />
       </div>
 
       {shown.length > 0 && (
         <>
-          <div className="text-[0.7rem] text-muted mt-4">{tomorrow ? t('weather.forecastForTomorrow') : t('weather.forecastForTheComingHours')}</div>
+          <div className="text-[0.7rem] text-muted mt-4">
+            {tomorrow ? t('weather.forecastForTomorrow') : t('weather.forecastForTheComingHours')}
+          </div>
           <div className="flex items-stretch gap-1 h-28 mt-1">
             {shown.map((h, i) => (
               <BarColumn

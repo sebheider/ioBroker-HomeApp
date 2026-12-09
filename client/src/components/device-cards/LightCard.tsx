@@ -25,10 +25,13 @@ export function LightCard({ d }: { d: Device }) {
     else set(d.states.brightness, x ? max : 0);
   };
   // Scales a 0-100 % slider value to the device range; ranges of 0..1 must stay fractional
-  const scale = (p: number) => (max <= 1 ? Math.round(p) / 100 * max : Math.round((p / 100) * max));
+  const scale = (p: number) => (max <= 1 ? (Math.round(p) / 100) * max : Math.round((p / 100) * max));
   const color = typeof v.color === 'string' && /^#[0-9a-f]{6}$/i.test(v.color) ? v.color : null;
   // the light cone of the tile follows the brightness (full for lights without dimmer)
-  const tone = { ['--tone' as string]: on && color ? color : undefined, ['--level' as string]: hasDim ? clamp(bri, 0, 100) / 100 : 1 } as CSSProperties;
+  const tone = {
+    ['--tone' as string]: on && color ? color : undefined,
+    ['--level' as string]: hasDim ? clamp(bri, 0, 100) / 100 : 1,
+  } as CSSProperties;
   return (
     <div className={`glass tile tone-light p-4 flex flex-col gap-3 ${on ? 'active' : ''}`} style={tone}>
       <div className="cursor-pointer" onClick={() => toggle(!on)}>
@@ -57,7 +60,8 @@ export function LightCard({ d }: { d: Device }) {
       {d.states.color && on && (
         <div className="flex gap-2 flex-wrap">
           {SWATCHES.map((c) => (
-            <button type="button"
+            <button
+              type="button"
               key={c}
               aria-label={t('devices.colorColor', { color: c })}
               onClick={() => set(d.states.color, c)}

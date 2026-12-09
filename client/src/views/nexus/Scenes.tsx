@@ -31,7 +31,12 @@ export function Scenes() {
     <Panel title={t('common.scenes')} right={`${scenes.length}`} color={NX.violet}>
       <div className="nx-scenes">
         {scenes.map((s, i) => (
-          <button key={s.id} className={`nx-scene ${active === s.id ? 'on' : ''}`} style={tc(SCENE_COLORS[i % SCENE_COLORS.length])} onClick={() => start(s.id, s.name)}>
+          <button
+            key={s.id}
+            className={`nx-scene ${active === s.id ? 'on' : ''}`}
+            style={tc(SCENE_COLORS[i % SCENE_COLORS.length])}
+            onClick={() => start(s.id, s.name)}
+          >
             <Icon name={s.icon} size={18} />
             <span>{s.name}</span>
             {active === s.id && <em>{upper(t('common.active'))}</em>}

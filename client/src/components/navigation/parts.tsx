@@ -12,7 +12,10 @@ import { t } from '../../lib/i18n';
 /** Background of the app logo. */
 const BRAND_GRADIENT = 'linear-gradient(135deg,#7c5cff,#22d3ee)';
 /** Background of docked menus and sheets. */
-export const barStyle = (opacity: number) => ({ background: `color-mix(in srgb, var(--bg) ${opacity}%, transparent)`, backdropFilter: 'blur(20px)' });
+export const barStyle = (opacity: number) => ({
+  background: `color-mix(in srgb, var(--bg) ${opacity}%, transparent)`,
+  backdropFilter: 'blur(20px)',
+});
 
 /** Current time "HH:MM", refreshed every 15 seconds. */
 export function Clock({ className = '' }: { className?: string }) {
@@ -52,9 +55,17 @@ export function ConnectionStatus({ className = 'flex flex-col gap-1.5' }: { clas
   return (
     <div className={className}>
       <StatusDot ok={ws} label="Server" />
-      <StatusDot ok={Boolean(status?.source.connected)} label={status?.demo ? t('nav.demoData') : 'ioBroker'} title={status?.source.error ?? undefined} />
-      {status?.surveillance.enabled && <StatusDot ok={status.surveillance.connected} label="Surveillance" title={status.surveillance.error ?? undefined} />}
-      {status?.printer?.enabled && <StatusDot ok={status.printer.connected} label={t('common.n3dPrinter')} title={status.printer.error ?? undefined} />}
+      <StatusDot
+        ok={Boolean(status?.source.connected)}
+        label={status?.demo ? t('nav.demoData') : 'ioBroker'}
+        title={status?.source.error ?? undefined}
+      />
+      {status?.surveillance.enabled && (
+        <StatusDot ok={status.surveillance.connected} label="Surveillance" title={status.surveillance.error ?? undefined} />
+      )}
+      {status?.printer?.enabled && (
+        <StatusDot ok={status.printer.connected} label={t('common.n3dPrinter')} title={status.printer.error ?? undefined} />
+      )}
       {status?.spotify?.enabled && <StatusDot ok={status.spotify.connected} label="Spotify" title={status.spotify.error ?? undefined} />}
     </div>
   );
@@ -80,9 +91,21 @@ export function ThemeButton({ className = '', label = false }: { className?: str
   const theme = useStore((s) => s.theme);
   const setTheme = useStore((s) => s.setTheme);
   return (
-    <button type="button" className={`btn ${label ? '' : 'btn-icon'} ${className}`} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={label ? undefined : t('nav.switchColorScheme')}>
+    <button
+      type="button"
+      className={`btn ${label ? '' : 'btn-icon'} ${className}`}
+      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      aria-label={label ? undefined : t('nav.switchColorScheme')}
+    >
       <AnimatePresence mode="wait" initial={false}>
-        <motion.span key={theme} className="grid" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.2 }}>
+        <motion.span
+          key={theme}
+          className="grid"
+          initial={{ rotate: -90, opacity: 0 }}
+          animate={{ rotate: 0, opacity: 1 }}
+          exit={{ rotate: 90, opacity: 0 }}
+          transition={{ duration: 0.2 }}
+        >
           {theme === 'dark' ? <Moon size={18} /> : <Sun size={18} />}
         </motion.span>
       </AnimatePresence>
@@ -92,10 +115,24 @@ export function ThemeButton({ className = '', label = false }: { className?: str
 }
 
 /** Opens the settings page; `highlight` marks it while the settings are open. */
-export function SettingsButton({ highlight = false, label = false, className = '' }: { highlight?: boolean; label?: boolean; className?: string }) {
+export function SettingsButton({
+  highlight = false,
+  label = false,
+  className = '',
+}: {
+  highlight?: boolean;
+  label?: boolean;
+  className?: string;
+}) {
   const setView = useStore((s) => s.setView);
   return (
-    <button type="button" className={`btn ${label ? '' : 'btn-icon'} ${highlight ? 'primary' : ''} ${className}`} onClick={() => setView('settings')} aria-label={label ? undefined : t('common.settings')} aria-current={highlight ? 'page' : undefined}>
+    <button
+      type="button"
+      className={`btn ${label ? '' : 'btn-icon'} ${highlight ? 'primary' : ''} ${className}`}
+      onClick={() => setView('settings')}
+      aria-label={label ? undefined : t('common.settings')}
+      aria-current={highlight ? 'page' : undefined}
+    >
       <SettingsIcon size={18} />
       {label && t('common.settings')}
     </button>
@@ -105,7 +142,19 @@ export function SettingsButton({ highlight = false, label = false, className = '
 type NavVariant = 'side' | 'rail' | 'bottom' | 'dock' | 'dock-small';
 
 /** Navigation entry of the sidebar (lg), the icon rail (md), the phone bar and the portrait dock. */
-export function NavButton({ item, active, onClick, variant, label }: { item: Pick<NavItem, 'label' | 'icon'> | { label: string; icon: LucideIcon }; active: boolean; onClick: () => void; variant: NavVariant; label?: string }) {
+export function NavButton({
+  item,
+  active,
+  onClick,
+  variant,
+  label,
+}: {
+  item: Pick<NavItem, 'label' | 'icon'> | { label: string; icon: LucideIcon };
+  active: boolean;
+  onClick: () => void;
+  variant: NavVariant;
+  label?: string;
+}) {
   const Icon = item.icon;
   const layout = {
     side: 'gap-3 px-4 py-3 rounded-2xl text-[0.95rem] font-medium',
@@ -115,7 +164,8 @@ export function NavButton({ item, active, onClick, variant, label }: { item: Pic
     'dock-small': 'justify-center min-h-[3rem] rounded-2xl flex-1 min-w-0',
   }[variant];
   return (
-    <button type="button"
+    <button
+      type="button"
       onClick={onClick}
       className={`relative flex items-center transition-colors ${layout} ${active ? 'text-fg' : 'text-muted hover:text-fg'}`}
       aria-current={active ? 'page' : undefined}
@@ -127,7 +177,10 @@ export function NavButton({ item, active, onClick, variant, label }: { item: Pic
         <motion.span
           layoutId={`nav-pill-${variant}`}
           className="absolute inset-0 rounded-2xl"
-          style={{ background: 'linear-gradient(135deg, rgba(124,92,255,.35), rgba(34,211,238,.2))', border: '1px solid rgba(124,92,255,.45)' }}
+          style={{
+            background: 'linear-gradient(135deg, rgba(124,92,255,.35), rgba(34,211,238,.2))',
+            border: '1px solid rgba(124,92,255,.45)',
+          }}
           transition={{ type: 'spring', stiffness: 400, damping: 32 }}
         />
       )}
@@ -147,17 +200,21 @@ export function PagePosition({ nav, view, stacked = false }: { nav: NavItem[]; v
   return (
     <nav aria-label={t('nav.pagePosition')} className={`page-position ${stacked ? 'stacked' : ''}`}>
       <span aria-live="polite" aria-atomic="true">
-        <strong>{label}</strong> <span className="text-muted">· {ordinal === null ? t('nav.outsideTheSwipeSequence') : `${ordinal} / ${total}`}</span>
+        <strong>{label}</strong>{' '}
+        <span className="text-muted">· {ordinal === null ? t('nav.outsideTheSwipeSequence') : `${ordinal} / ${total}`}</span>
       </span>
       <ol className="flex items-center">
         {nav.map((page, index) => (
           <li key={page.id}>
-            <button type="button"
+            <button
+              type="button"
               onClick={() => setView(page.id)}
               aria-label={t('nav.pageIndexOfTotal', { page: page.label, index: index + 1, total })}
               title={`${page.label} · ${index + 1} / ${total}`}
               aria-current={page.id === view ? 'page' : undefined}
-            ><span /></button>
+            >
+              <span />
+            </button>
           </li>
         ))}
       </ol>

@@ -104,5 +104,8 @@ export interface TrailPoint {
 
 /** Adds a frame received at `at` to the afterglow and drops points older than `keepMs`. */
 export function addTrail(trail: TrailPoint[], at: number, frame: RadarFrame, keepMs = 2500): TrailPoint[] {
-  return [...trail.filter((p) => p.at < at && at - p.at < keepMs), { at, moving: frame.moving?.distance ?? null, still: frame.still?.distance ?? null }];
+  return [
+    ...trail.filter((p) => p.at < at && at - p.at < keepMs),
+    { at, moving: frame.moving?.distance ?? null, still: frame.still?.distance ?? null },
+  ];
 }

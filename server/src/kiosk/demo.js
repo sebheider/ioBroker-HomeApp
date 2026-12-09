@@ -74,5 +74,12 @@ export function demoRadarFrame(now = Date.now(), maxDistance = 0) {
     return Math.min(100, Math.round(noise + bump));
   };
   const gates = (target, phase) => Array.from({ length: DEMO_GATES }, (_, i) => gate(target, i, phase));
-  return { mode: 'engineering', presence, moving, still, gates: { moving: gates(moving, 0), still: gates(still, 1) }, gateCm: DEMO_GATE_CM };
+  return {
+    mode: 'engineering',
+    presence,
+    moving,
+    still,
+    gates: { moving: gates(moving, 0), still: gates(still, 1) },
+    gateCm: DEMO_GATE_CM,
+  };
 }

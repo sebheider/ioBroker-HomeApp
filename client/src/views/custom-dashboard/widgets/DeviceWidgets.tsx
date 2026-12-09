@@ -14,14 +14,33 @@ import { t } from '../../../lib/i18n';
 
 /** Light and switch tiles in the chosen size; with `small` the small tiles come first in their own denser grid. */
 function DeviceGrid({ devices, small }: { devices: Device[]; small: boolean }) {
-  if (!small) return <div className="grid-cards">{devices.map((d) => <DeviceCardSized key={d.id} device={d} small={false} />)}</div>;
+  if (!small)
+    return (
+      <div className="grid-cards">
+        {devices.map((d) => (
+          <DeviceCardSized key={d.id} device={d} small={false} />
+        ))}
+      </div>
+    );
   const isSmall = (d: Device) => d.type === 'light' || d.type === 'switch';
   const tiles = devices.filter(isSmall);
   const cards = devices.filter((d) => !isSmall(d));
   return (
     <>
-      {tiles.length > 0 && <div className="grid-switches">{tiles.map((d) => <DeviceCardSized key={d.id} device={d} small />)}</div>}
-      {cards.length > 0 && <div className={`grid-cards ${tiles.length ? 'mt-3' : ''}`}>{cards.map((d) => <DeviceCardSized key={d.id} device={d} small={false} />)}</div>}
+      {tiles.length > 0 && (
+        <div className="grid-switches">
+          {tiles.map((d) => (
+            <DeviceCardSized key={d.id} device={d} small />
+          ))}
+        </div>
+      )}
+      {cards.length > 0 && (
+        <div className={`grid-cards ${tiles.length ? 'mt-3' : ''}`}>
+          {cards.map((d) => (
+            <DeviceCardSized key={d.id} device={d} small={false} />
+          ))}
+        </div>
+      )}
     </>
   );
 }
@@ -33,7 +52,13 @@ export function LightsWidget({ o, small }: { o: Overview; small: boolean }) {
     <HudPanel
       title={t('common.switchedOn')}
       color={C.amber}
-      right={o.lightsOn.length > 0 && <button className="btn !py-1 !text-xs" onClick={() => switchAllOff(o.lightsOn, set)}><Power size={12} /> {t('common.allOff')}</button>}
+      right={
+        o.lightsOn.length > 0 && (
+          <button className="btn !py-1 !text-xs" onClick={() => switchAllOff(o.lightsOn, set)}>
+            <Power size={12} /> {t('common.allOff')}
+          </button>
+        )
+      }
     >
       {o.lightsOn.length ? (
         <DeviceGrid devices={o.lightsOn} small={small} />
@@ -47,7 +72,9 @@ export function LightsWidget({ o, small }: { o: Overview; small: boolean }) {
 /** The devices chosen in the widget settings (`devices` option) under an own title. */
 export function DevicesWidget({ o, w }: { o: Overview; w: Widget }) {
   const byId = new Map(o.devices.map((d) => [d.id, d]));
-  const devices = ids(w.options.devices).map((id) => byId.get(id)).filter((d) => d != null);
+  const devices = ids(w.options.devices)
+    .map((id) => byId.get(id))
+    .filter((d) => d != null);
   const title = str(w.options.title) || t('common.devices');
   if (!devices.length) return <WidgetNote type="devices" title={title} text={t('customDashboard.noDevicesSelectedYetWhile')} />;
   return (

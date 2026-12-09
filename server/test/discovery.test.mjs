@@ -21,9 +21,18 @@ test('hue: dimmable lamps, plugs and room scene buttons', () => {
   assert.equal(device('hue_esstisch').options.brightnessMax, 254, '.bri datapoints range up to 254');
   assert.equal(device('hue_kaffee_steckdose').type, 'switch');
   assert.equal(device('hue_kaffee_steckdose').icon, 'coffee');
-  assert.equal(result.devices.some((d) => /entertainment/i.test(d.name)), false, 'entertainment areas are skipped');
+  assert.equal(
+    result.devices.some((d) => /entertainment/i.test(d.name)),
+    false,
+    'entertainment areas are skipped',
+  );
   const night = result.scenes.find((s) => s.id === 'hue_wohnzimmer_nachtlicht');
-  assert.deepEqual(night, { id: 'hue_wohnzimmer_nachtlicht', name: 'Wohnzimmer: Nachtlicht', icon: 'moon', actions: [{ state: 'hue.0.Bridge.Wohnzimmer.scene_Nachtlicht', value: true }] });
+  assert.deepEqual(night, {
+    id: 'hue_wohnzimmer_nachtlicht',
+    name: 'Wohnzimmer: Nachtlicht',
+    icon: 'moon',
+    actions: [{ state: 'hue.0.Bridge.Wohnzimmer.scene_Nachtlicht', value: true }],
+  });
   assert.equal(result.scenes.find((s) => s.id === 'hue_esszimmer_lesen').icon, 'desk');
 });
 
@@ -43,7 +52,11 @@ test('homematic: thermostat, blinds, switches, dimmer and sensors', () => {
   // two channels of one actuator are numbered; the room prefix is stripped from the name
   assert.equal(device('hm_hm_rpc_0_sw1_3').name, 'Schrank 3');
   assert.equal(device('hm_hm_rpc_0_sw1_4').name, 'Schrank 4');
-  assert.equal(result.devices.some((d) => d.id.includes('heat1')), false, 'heating actuators are no lights');
+  assert.equal(
+    result.devices.some((d) => d.id.includes('heat1')),
+    false,
+    'heating actuators are no lights',
+  );
 
   const dimmer = device('hm_hm_rpc_0_dim1_1');
   assert.deepEqual([dimmer.type, dimmer.icon, dimmer.room, dimmer.options.brightnessMax], ['light', 'lamp', 'schlafzimmer', 1.01]);
@@ -58,7 +71,12 @@ test('e3dc: energy block with only the datapoints that exist', () => {
     enabled: true,
     batteryInvert: true,
     gridInvert: false,
-    states: { production: 'e3dc-rscp.0.EMS.POWER_PV', consumption: 'e3dc-rscp.0.EMS.POWER_HOME', grid: 'e3dc-rscp.0.EMS.POWER_GRID', batterySoc: 'e3dc-rscp.0.EMS.BAT_SOC' },
+    states: {
+      production: 'e3dc-rscp.0.EMS.POWER_PV',
+      consumption: 'e3dc-rscp.0.EMS.POWER_HOME',
+      grid: 'e3dc-rscp.0.EMS.POWER_GRID',
+      batterySoc: 'e3dc-rscp.0.EMS.BAT_SOC',
+    },
   });
 });
 
@@ -130,35 +148,67 @@ test('navimow: mower with state, map, commands and the cloud connection', () => 
     resetMap: `${base}.remote.resetMap`,
     online: 'navimow.0.info.connection',
   });
-  assert.deepEqual(result.rooms.find((r) => r.id === 'garten'), { id: 'garten', name: 'Garten', icon: 'trees' });
+  assert.deepEqual(
+    result.rooms.find((r) => r.id === 'garten'),
+    { id: 'garten', name: 'Garten', icon: 'trees' },
+  );
 });
 
 test('"all lights off" scene, sorting and room list', () => {
   const off = result.scenes[0];
   assert.equal(off.id, 'alle_lichter_aus');
-  assert.equal(off.actions.some((a) => a.state.includes('Kaffee')), false, 'the coffee machine is not a light');
-  assert.ok(off.actions.some((a) => a.state === 'hm-rpc.0.DIM1.1.LEVEL' && a.value === 0), 'dimmers are switched off via their level');
+  assert.equal(
+    off.actions.some((a) => a.state.includes('Kaffee')),
+    false,
+    'the coffee machine is not a light',
+  );
+  assert.ok(
+    off.actions.some((a) => a.state === 'hm-rpc.0.DIM1.1.LEVEL' && a.value === 0),
+    'dimmers are switched off via their level',
+  );
   const rooms = result.rooms.map((r) => r.name);
-  assert.deepEqual(rooms, [...rooms].sort((a, b) => a.localeCompare(b, 'de')));
-  assert.deepEqual(result.rooms.find((r) => r.id === 'kueche'), { id: 'kueche', name: 'Küche', icon: 'cooking' });
+  assert.deepEqual(
+    rooms,
+    [...rooms].sort((a, b) => a.localeCompare(b, 'de')),
+  );
+  assert.deepEqual(
+    result.rooms.find((r) => r.id === 'kueche'),
+    { id: 'kueche', name: 'Küche', icon: 'cooking' },
+  );
   const ids = result.devices.map((d) => d.room);
-  assert.deepEqual(ids, [...ids].sort((a, b) => a.localeCompare(b)), 'devices are grouped by room');
+  assert.deepEqual(
+    ids,
+    [...ids].sort((a, b) => a.localeCompare(b)),
+    'devices are grouped by room',
+  );
 });
 
 test('an English run names rooms, devices, modes and scenes in English; device ids stay the same', async () => {
   const en = await discover(objects, read, { locale: 'en' });
   const byId = (id) => en.devices.find((d) => d.id === id);
   assert.deepEqual(en.devices.map((d) => d.id).sort(), result.devices.map((d) => d.id).sort());
-  assert.deepEqual(en.rooms.find((r) => r.id === 'other'), { id: 'other', name: 'Other', icon: 'home' });
+  assert.deepEqual(
+    en.rooms.find((r) => r.id === 'other'),
+    { id: 'other', name: 'Other', icon: 'home' },
+  );
   assert.equal(byId('hm_hm_rpc_0_temp1_1_temp').room, 'other');
   assert.deepEqual([byId('hm_hm_rpc_0_temp1_1_temp').name, byId('hm_hm_rpc_0_temp1_1_hum').name], ['Temperature', 'Humidity']);
   assert.equal(byId('hm_hm_rpc_0_lux1_1_lux').room, 'outdoor');
   assert.equal(byId('hm_hm_rpc_0_therm1_1').name, 'Heating');
   const ac = byId('daikin_12345678_1234_1234_1234_123456789abc');
   assert.equal(ac.name, 'AC Büro');
-  assert.deepEqual(ac.options.modes.map((m) => m.label), ['Heat', 'Cool', 'Fan', 'special']);
-  assert.deepEqual(ac.options.fanModes.map((m) => m.label), ['Auto', 'Quiet', 'turbo']);
-  assert.deepEqual(en.rooms.find((r) => r.id === 'garden'), { id: 'garden', name: 'Garden', icon: 'trees' });
+  assert.deepEqual(
+    ac.options.modes.map((m) => m.label),
+    ['Heat', 'Cool', 'Fan', 'special'],
+  );
+  assert.deepEqual(
+    ac.options.fanModes.map((m) => m.label),
+    ['Auto', 'Quiet', 'turbo'],
+  );
+  assert.deepEqual(
+    en.rooms.find((r) => r.id === 'garden'),
+    { id: 'garden', name: 'Garden', icon: 'trees' },
+  );
   assert.equal(byId('weather_temperatur').name, 'Outdoor temperature');
   assert.deepEqual([en.scenes[0].id, en.scenes[0].name], ['alle_lichter_aus', 'All lights off']);
 });
@@ -166,18 +216,33 @@ test('an English run names rooms, devices, modes and scenes in English; device i
 test('English object names: rooms are guessed, translated names follow the language of the run', async () => {
   const list = new Map([
     ['hue.0.Coffee.on', { id: 'hue.0.Coffee.on', name: 'Coffee machine.on', role: 'switch.light', type: 'boolean', write: true }],
-    ['hue.0.Coffee.reachable', { id: 'hue.0.Coffee.reachable', name: 'Coffee machine.reachable', role: 'indicator.reachable', type: 'boolean' }],
+    [
+      'hue.0.Coffee.reachable',
+      { id: 'hue.0.Coffee.reachable', name: 'Coffee machine.reachable', role: 'indicator.reachable', type: 'boolean' },
+    ],
     ['hue.0.Lamp.on', { id: 'hue.0.Lamp.on', name: 'Living room lamp.on', role: 'switch.light', type: 'boolean', write: true }],
-    ['hue.0.Lamp.reachable', { id: 'hue.0.Lamp.reachable', name: 'Living room lamp.reachable', role: 'indicator.reachable', type: 'boolean' }],
+    [
+      'hue.0.Lamp.reachable',
+      { id: 'hue.0.Lamp.reachable', name: 'Living room lamp.reachable', role: 'indicator.reachable', type: 'boolean' },
+    ],
     ['hue.0.Lamp.level', { id: 'hue.0.Lamp.level', name: 'Living room lamp.level', role: 'level.dimmer', type: 'number', write: true }],
-    ['hue.0.Bridge.Office.scene_Cinema', { id: 'hue.0.Bridge.Office.scene_Cinema', name: 'Scene Cinema', role: 'button', type: 'boolean', write: true }],
+    [
+      'hue.0.Bridge.Office.scene_Cinema',
+      { id: 'hue.0.Bridge.Office.scene_Cinema', name: 'Scene Cinema', role: 'button', type: 'boolean', write: true },
+    ],
     ['enum.rooms.office', { type: 'enum', common: { name: { de: 'Arbeitszimmer', en: 'Study' }, members: ['hue.0.Lamp'] } }],
   ]);
   const en = await discover(list, async () => undefined, { locale: 'en' });
   const coffee = en.devices.find((d) => d.id === 'hue_coffee');
   assert.deepEqual([coffee.type, coffee.icon, coffee.room], ['switch', 'coffee', 'kitchen']);
   assert.equal(en.devices.find((d) => d.id === 'hue_lamp').room, 'study');
-  assert.deepEqual(en.rooms.map((r) => [r.name, r.icon]), [['Kitchen', 'cooking'], ['Study', 'desk']]);
+  assert.deepEqual(
+    en.rooms.map((r) => [r.name, r.icon]),
+    [
+      ['Kitchen', 'cooking'],
+      ['Study', 'desk'],
+    ],
+  );
   assert.equal(en.scenes.find((s) => s.name === 'Office: Cinema').icon, 'clapperboard');
   assert.deepEqual(en.scenes[0].actions, [{ state: 'hue.0.Lamp.on', value: false }], 'the coffee machine is not a light');
   const de = await discover(list, async () => undefined, { locale: 'de' });
@@ -187,7 +252,9 @@ test('English object names: rooms are guessed, translated names follow the langu
 
 const installation = (list) => new Map(list.map((o) => [o._id, o]));
 const state = (_id, role, type, write, extra = {}) => ({
-  _id, type: 'state', common: { name: _id.split('.').pop(), role, type, read: true, write, ...extra },
+  _id,
+  type: 'state',
+  common: { name: _id.split('.').pop(), role, type, read: true, write, ...extra },
 });
 
 test('generic controls use roles, function enums and inherited room enums without duplicates', async () => {
@@ -205,7 +272,11 @@ test('generic controls use roles, function enums and inherited room enums withou
     state('custom.4.sensor.humidity', 'value.humidity', 'number', false),
     state('custom.4.contact.open', 'sensor.window', 'boolean', false),
     { _id: 'enum.functions.light', type: 'enum', common: { name: { de: 'Licht', en: 'Light' }, members: ['shelly.3.relay'] } },
-    { _id: 'enum.rooms.study', type: 'enum', common: { name: { de: 'Arbeitsraum' }, members: ['zigbee.2.lamp', 'shelly.3.relay', 'custom.4'] } },
+    {
+      _id: 'enum.rooms.study',
+      type: 'enum',
+      common: { name: { de: 'Arbeitsraum' }, members: ['zigbee.2.lamp', 'shelly.3.relay', 'custom.4'] },
+    },
     { _id: 'enum.rooms.hall', type: 'enum', common: { name: 'Eingang', members: ['custom.4.contact.open'] } },
   ];
   const proposal = await discover(installation(list), async () => undefined);
@@ -249,8 +320,19 @@ test('air conditioners of any adapter are found through the standard roles, with
     target: 'midea.0.bedroom.target',
     fan: 'midea.0.bedroom.fan',
   });
-  assert.deepEqual(ac.options.modes.map((m) => [m.value, m.label, m.icon]), [['0', 'Auto', 'sparkles'], ['3', 'Cool', 'snowflake'], ['7', 'Heat', 'flame'], ['8', 'OFF', 'sparkles']]);
-  assert.deepEqual(ac.options.fanModes.map((m) => m.label), ['Auto', 'LOW', 'Quiet']);
+  assert.deepEqual(
+    ac.options.modes.map((m) => [m.value, m.label, m.icon]),
+    [
+      ['0', 'Auto', 'sparkles'],
+      ['3', 'Cool', 'snowflake'],
+      ['7', 'Heat', 'flame'],
+      ['8', 'OFF', 'sparkles'],
+    ],
+  );
+  assert.deepEqual(
+    ac.options.fanModes.map((m) => m.label),
+    ['Auto', 'LOW', 'Quiet'],
+  );
   assert.deepEqual([ac.options.min, ac.options.max, ac.options.step], [17, 30, 1]);
 });
 
@@ -311,7 +393,10 @@ test('nonzero instances, arbitrary weather topics and Hue scene groups are disco
   ]);
   const proposal = await discover(list, async () => undefined);
   assert.deepEqual(proposal.energy.states, { production: 'e3dc-rscp.5.EMS.POWER_PV', consumption: 'e3dc-rscp.5.EMS.POWER_HOME' });
-  assert.deepEqual(proposal.weather.states, { temperature: 'mqtt.3.Garden.station.temperatur', windGust: 'mqtt.3.Garden.station.wind_spitze' });
+  assert.deepEqual(proposal.weather.states, {
+    temperature: 'mqtt.3.Garden.station.temperatur',
+    windGust: 'mqtt.3.Garden.station.wind_spitze',
+  });
   assert.equal(proposal.scenes.find((s) => s.id === 'hue_buero_lesen').actions[0].state, 'hue.2.Bridge.Buero.scene_Lesen');
 });
 
@@ -323,16 +408,17 @@ test('partial legacy WeatherMan data still feeds the dashboard without a tempera
 });
 
 test('generic sockets and color-only lights do not add invalid or appliance actions to lights-off', async () => {
-  const proposal = await discover(installation([
-    state('shelly.0.socket.power', 'switch', 'boolean', true),
-    state('zigbee.0.rgb.color', 'level.color.rgb', 'string', true),
-    state('zigbee.0.light.power', 'switch.light', 'boolean', true),
-  ]), read);
+  const proposal = await discover(
+    installation([
+      state('shelly.0.socket.power', 'switch', 'boolean', true),
+      state('zigbee.0.rgb.color', 'level.color.rgb', 'string', true),
+      state('zigbee.0.light.power', 'switch.light', 'boolean', true),
+    ]),
+    read,
+  );
   assert.equal(proposal.devices.find((d) => d.states.power === 'shelly.0.socket.power').type, 'switch');
   assert.equal(proposal.devices.find((d) => d.states.color === 'zigbee.0.rgb.color').type, 'light');
-  assert.deepEqual(proposal.scenes.find((s) => s.id === 'alle_lichter_aus').actions, [
-    { state: 'zigbee.0.light.power', value: false },
-  ]);
+  assert.deepEqual(proposal.scenes.find((s) => s.id === 'alle_lichter_aus').actions, [{ state: 'zigbee.0.light.power', value: false }]);
 });
 
 test('ioBroker loads full discovery metadata but keeps datapoint search state-only', async () => {
@@ -346,18 +432,29 @@ test('ioBroker loads full discovery metadata but keeps datapoint search state-on
   });
   const source = new IoBrokerSource(adapter);
   await source.refreshObjects({ force: true });
-  assert.deepEqual(adapter.calls.map(([, design, type, range]) => [design, type, range]), ['state', 'channel', 'device', 'enum'].map((type) => ['system', type, { startkey: '', endkey: '\u9999' }]));
+  assert.deepEqual(
+    adapter.calls.map(([, design, type, range]) => [design, type, range]),
+    ['state', 'channel', 'device', 'enum'].map((type) => ['system', type, { startkey: '', endkey: '\u9999' }]),
+  );
   assert.equal(source.discoveryObjects.size, 3);
   assert.equal(source.discoveryObjects.get('custom.0.lamp.on').common.role, 'switch.light');
   assert.equal(source.discoveryObjects.get('enum.rooms.study').type, 'enum');
-  assert.deepEqual(source.search('').map((o) => o.id), ['custom.0.lamp.on']);
+  assert.deepEqual(
+    source.search('').map((o) => o.id),
+    ['custom.0.lamp.on'],
+  );
   assert.equal(adapter.calls.length, 4, 'a fresh object list is not loaded again');
   const proposal = await discover(source.discoveryObjects, (id) => source.read(id));
   assert.equal(proposal.devices.find((d) => d.states.power === 'custom.0.lamp.on').room, 'buero', 'the room enum of the channel applies');
 });
 
 test('missing metadata views leave state discovery available and report the read error', async () => {
-  const views = { state: [state('hue.0.a.on', 'switch.light', 'boolean', true)], channel: new Error('metadata unavailable'), device: new Error('metadata unavailable'), enum: new Error('metadata unavailable') };
+  const views = {
+    state: [state('hue.0.a.on', 'switch.light', 'boolean', true)],
+    channel: new Error('metadata unavailable'),
+    device: new Error('metadata unavailable'),
+    enum: new Error('metadata unavailable'),
+  };
   const source = new IoBrokerSource(fakeAdapter({ views }));
   await source.refreshObjects({ force: true });
   assert.equal(source.objects.size, 1);
@@ -374,14 +471,23 @@ test('missing metadata views leave state discovery available and report the read
 test('discovery readiness waits for all metadata views and tolerates empty views', async () => {
   const pending = new Map();
   const later = (type) => () => new Promise((resolve) => pending.set(type, resolve));
-  const source = new IoBrokerSource(fakeAdapter({
-    views: { state: [state('a.0.on', 'switch.light', 'boolean', true)], channel: later('channel'), device: later('device'), enum: later('enum') },
-  }));
+  const source = new IoBrokerSource(
+    fakeAdapter({
+      views: {
+        state: [state('a.0.on', 'switch.light', 'boolean', true)],
+        channel: later('channel'),
+        device: later('device'),
+        enum: later('enum'),
+      },
+    }),
+  );
   const loading = source.refreshObjects({ force: true });
   assert.equal(source.discoveryReady, loading);
   assert.equal(source.refreshObjects({ force: true }), loading, 'concurrent calls share one load');
   let ready = false;
-  source.discoveryReady.then(() => { ready = true; });
+  source.discoveryReady.then(() => {
+    ready = true;
+  });
   const answer = async (type, view) => {
     while (!pending.has(type)) await settle();
     pending.get(type)(view);

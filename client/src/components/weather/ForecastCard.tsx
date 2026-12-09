@@ -46,8 +46,18 @@ export function ForecastContent({ web }: { web: WeatherData }) {
               <div className="min-w-0 flex-1">
                 <div className="text-sm truncate">{c.label}</div>
                 <div className="text-[0.7rem] text-muted flex flex-wrap gap-x-3">
-                  {d.pop != null && <span className={`inline-flex items-center gap-1 ${d.pop >= 40 ? 'text-sky-300' : ''}`}><Umbrella size={11} />{d.pop} %{d.precip ? ` · ${num(d.precip, 1)} mm` : ''}</span>}
-                  {d.wind != null && <span className="inline-flex items-center gap-1"><Wind size={11} />{num(d.wind, 0)} km/h</span>}
+                  {d.pop != null && (
+                    <span className={`inline-flex items-center gap-1 ${d.pop >= 40 ? 'text-sky-300' : ''}`}>
+                      <Umbrella size={11} />
+                      {d.pop} %{d.precip ? ` · ${num(d.precip, 1)} mm` : ''}
+                    </span>
+                  )}
+                  {d.wind != null && (
+                    <span className="inline-flex items-center gap-1">
+                      <Wind size={11} />
+                      {num(d.wind, 0)} km/h
+                    </span>
+                  )}
                   {d.uvMax != null && <span style={{ color: uvLevel(d.uvMax).color }}>UV {num(d.uvMax, 0)}</span>}
                 </div>
               </div>
@@ -55,7 +65,10 @@ export function ForecastContent({ web }: { web: WeatherData }) {
             <div className="flex items-center gap-2 mt-2 text-sm tabular-nums">
               <span className="w-9 text-right text-sky-300">{d.tMin == null ? '–' : `${num(d.tMin, 0)}°`}</span>
               <div className="relative flex-1 h-1.5 rounded-full bg-white/10">
-                <div className="absolute h-full rounded-full" style={{ left: `${left}%`, width: `${width}%`, background: 'linear-gradient(90deg,#38bdf8,#fbbf24,#fb7185)' }} />
+                <div
+                  className="absolute h-full rounded-full"
+                  style={{ left: `${left}%`, width: `${width}%`, background: 'linear-gradient(90deg,#38bdf8,#fbbf24,#fb7185)' }}
+                />
               </div>
               <span className="w-9 font-semibold text-orange-300">{d.tMax == null ? '–' : `${num(d.tMax, 0)}°`}</span>
             </div>

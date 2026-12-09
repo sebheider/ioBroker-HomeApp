@@ -17,7 +17,11 @@ export function HudCamera({ cam }: { cam: CameraInfo }) {
   const evt = useRecentMotion(cam.id);
   const color = evt ? KIND_STYLE[evt.kind].color : C.violet;
   return (
-    <button className="hud-cam text-left" style={{ ...toneStyle(color), boxShadow: evt ? `0 0 26px -6px ${color}` : undefined }} onClick={() => open(cam.id)}>
+    <button
+      className="hud-cam text-left"
+      style={{ ...toneStyle(color), boxShadow: evt ? `0 0 26px -6px ${color}` : undefined }}
+      onClick={() => open(cam.id)}
+    >
       <SnapshotImage id={cam.id} seconds={refresh} quality="low" className="absolute inset-0" />
       <i className="hud-frame" aria-hidden />
       <div className="absolute inset-x-0 top-0 z-[3] px-3 pt-2.5 pb-5 flex items-center gap-1.5 text-[0.68rem] font-semibold text-white bg-gradient-to-b from-black/65 to-transparent">
@@ -35,7 +39,17 @@ export function HudCamera({ cam }: { cam: CameraInfo }) {
 }
 
 /** Timeline of the motion events of the last hours; the newest one pulses. */
-function ActivityTimeline({ events, now, hours = 6, hideEmpty = false }: { events: MotionEvent[]; now: number; hours?: number; hideEmpty?: boolean }) {
+function ActivityTimeline({
+  events,
+  now,
+  hours = 6,
+  hideEmpty = false,
+}: {
+  events: MotionEvent[];
+  now: number;
+  hours?: number;
+  hideEmpty?: boolean;
+}) {
   const from = now - hours * 3600e3;
   // newest first: everything up to the first older event
   const end = events.findIndex((e) => e.ts < from);
@@ -47,8 +61,13 @@ function ActivityTimeline({ events, now, hours = 6, hideEmpty = false }: { event
         <span>{t('dashboard.activityHoursH', { hours })}</span>
         <span>{t(list.length === 1 ? 'dashboard.countEvent' : 'dashboard.countEvents', { count: list.length })}</span>
       </div>
-      <div className="relative h-9 rounded-xl overflow-hidden border border-line" style={{ background: 'color-mix(in srgb, var(--tone) 7%, transparent)' }}>
-        {Array.from({ length: hours - 1 }, (_, i) => <i key={i} className="absolute top-0 bottom-0 w-px bg-[var(--line)]" style={{ left: `${((i + 1) / hours) * 100}%` }} />)}
+      <div
+        className="relative h-9 rounded-xl overflow-hidden border border-line"
+        style={{ background: 'color-mix(in srgb, var(--tone) 7%, transparent)' }}
+      >
+        {Array.from({ length: hours - 1 }, (_, i) => (
+          <i key={i} className="absolute top-0 bottom-0 w-px bg-[var(--line)]" style={{ left: `${((i + 1) / hours) * 100}%` }} />
+        ))}
         {list.map((e, i) => {
           const c = KIND_STYLE[e.kind].color;
           const size = e.kind === 'people' ? 10 : 8;
@@ -57,11 +76,23 @@ function ActivityTimeline({ events, now, hours = 6, hideEmpty = false }: { event
               key={motionKey(e)}
               title={`${t(MOTION_LABEL[e.kind])} · ${e.name} · ${clockTime(e.ts)}`}
               className={`absolute top-1/2 rounded-full ${i === 0 ? 'anim-ring' : ''}`}
-              style={{ ...toneStyle(c), left: `${Math.min(98.5, ((e.ts - from) / (now - from)) * 100)}%`, width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, background: c, boxShadow: `0 0 10px ${c}` }}
+              style={{
+                ...toneStyle(c),
+                left: `${Math.min(98.5, ((e.ts - from) / (now - from)) * 100)}%`,
+                width: size,
+                height: size,
+                marginLeft: -size / 2,
+                marginTop: -size / 2,
+                background: c,
+                boxShadow: `0 0 10px ${c}`,
+              }}
             />
           );
         })}
-        <i className="absolute right-0 top-0 bottom-0 w-0.5 anim-breathe" style={{ background: 'var(--tone)', boxShadow: '0 0 8px var(--tone)' }} />
+        <i
+          className="absolute right-0 top-0 bottom-0 w-0.5 anim-breathe"
+          style={{ background: 'var(--tone)', boxShadow: '0 0 8px var(--tone)' }}
+        />
       </div>
       <div className="flex justify-between text-[0.6rem] text-muted mt-1">
         <span>−{hours} h</span>
@@ -89,7 +120,9 @@ export function SecurityPanel({ contacts, compact = false }: { contacts: Overvie
     >
       {cameras.length > 0 && (
         <div className={`grid grid-cols-2 gap-2 sm:gap-3 ${compact ? 'kiosk-cams' : ''}`}>
-          {cameras.slice(0, 4).map((c) => <HudCamera key={c.id} cam={c} />)}
+          {cameras.slice(0, 4).map((c) => (
+            <HudCamera key={c.id} cam={c} />
+          ))}
         </div>
       )}
       {/* kiosk: an empty timeline leaves its room to the cameras */}
@@ -98,7 +131,8 @@ export function SecurityPanel({ contacts, compact = false }: { contacts: Overvie
         <div className="flex flex-wrap gap-2 mt-3">
           {shownContacts.map(({ d, open }) => (
             <span key={d.id} className="hud-chip" style={toneStyle(open ? C.alert : C.green)}>
-              {open ? <DoorOpen size={12} /> : <DoorClosed size={12} />} {open ? t('common.nameOpen', { name: d.name }) : t('dashboard.nameClosed', { name: d.name })}
+              {open ? <DoorOpen size={12} /> : <DoorClosed size={12} />}{' '}
+              {open ? t('common.nameOpen', { name: d.name }) : t('dashboard.nameClosed', { name: d.name })}
             </span>
           ))}
         </div>

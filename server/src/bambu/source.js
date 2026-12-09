@@ -325,7 +325,8 @@ export class BambuSource {
   /** Picture producer of a camera kind (see camera.js). */
   producer(kind) {
     const { host, accessCode, streamUrl } = this.cfg;
-    if (kind === 'rtsp') return rtspProducer({ url: `rtsps://${MQTT_USER}:${encodeURIComponent(accessCode)}@${host}:${RTSP_PORT}/streaming/live/1` });
+    if (kind === 'rtsp')
+      return rtspProducer({ url: `rtsps://${MQTT_USER}:${encodeURIComponent(accessCode)}@${host}:${RTSP_PORT}/streaming/live/1` });
     if (kind === 'url') return urlProducer({ url: streamUrl });
     return jpegProducer({ host, accessCode });
   }

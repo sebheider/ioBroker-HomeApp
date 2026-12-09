@@ -20,7 +20,26 @@ export const MAX_ROWS = 200;
 export const MAX_HEIGHT = 24;
 export const MAX_WIDGETS = 60;
 export const WIDGET_TYPES = [
-  'clock', 'status', 'weather', 'weatherPart', 'gauge', 'energy', 'energyPart', 'security', 'camera', 'rooms', 'room', 'scenes', 'lights', 'devices', 'text', 'printer', 'spotify', 'waste', 'ventilation', 'kiosk',
+  'clock',
+  'status',
+  'weather',
+  'weatherPart',
+  'gauge',
+  'energy',
+  'energyPart',
+  'security',
+  'camera',
+  'rooms',
+  'room',
+  'scenes',
+  'lights',
+  'devices',
+  'text',
+  'printer',
+  'spotify',
+  'waste',
+  'ventilation',
+  'kiosk',
   'extension',
 ];
 

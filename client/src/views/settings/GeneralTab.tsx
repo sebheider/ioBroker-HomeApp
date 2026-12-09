@@ -18,11 +18,12 @@ export function GeneralTab({ draft, setDraft }: TabProps) {
           <Field label="settings.general.appName">
             <input className="field" value={a.name} placeholder={t('common.home')} onChange={(e) => set({ name: e.target.value })} />
           </Field>
-          <Field
-            label="settings.general.defaultLanguage"
-            hint="settings.general.appliesToAllDevicesWithout"
-          >
-            <LanguageSelect value={a.language ?? 'auto'} onChange={(language) => set({ language })} autoLabel={t('settings.general.automaticBrowserLanguage')} />
+          <Field label="settings.general.defaultLanguage" hint="settings.general.appliesToAllDevicesWithout">
+            <LanguageSelect
+              value={a.language ?? 'auto'}
+              onChange={(language) => set({ language })}
+              autoLabel={t('settings.general.automaticBrowserLanguage')}
+            />
           </Field>
         </div>
       </Card>
@@ -40,8 +41,15 @@ function AboutCard() {
   return (
     <Card title={t('settings.general.aboutTheApp')}>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm">HomeApp <b>{t('common.version')} {VERSION}</b></span>
-        <button className="btn" onClick={() => showChangelog(true)}><Sparkles size={15} /> {t('common.whatsNew')}</button>
+        <span className="text-sm">
+          HomeApp{' '}
+          <b>
+            {t('common.version')} {VERSION}
+          </b>
+        </span>
+        <button className="btn" onClick={() => showChangelog(true)}>
+          <Sparkles size={15} /> {t('common.whatsNew')}
+        </button>
         {available && (
           <button className="btn primary" onClick={async () => (await install()) && toast(t('settings.general.installingApp'), 'success')}>
             <Download size={15} /> {t('settings.general.installAsApp')}

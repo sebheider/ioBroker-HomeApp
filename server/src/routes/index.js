@@ -92,7 +92,9 @@ export function registerApiRoutes(app, deps) {
 
   // a switched-off built-in module answers none of its requests
   for (const id of SWITCHABLE_MODULES) {
-    app.use(`/api/${id}`, (_req, res, next) => (full.store.effective?.modules?.[id] === false ? fail(res, 404, 'api.moduleDisabled', { id }) : next()));
+    app.use(`/api/${id}`, (_req, res, next) =>
+      full.store.effective?.modules?.[id] === false ? fail(res, 404, 'api.moduleDisabled', { id }) : next(),
+    );
   }
 
   registerCoreRoutes(app, full);

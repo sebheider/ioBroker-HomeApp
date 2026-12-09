@@ -20,7 +20,21 @@ import { useStore } from '../lib/store';
 import { useKioskLayout, useKioskScale } from '../lib/displayHooks';
 import { useElementSize, useMedia } from '../lib/hooks';
 import { useOverview } from '../lib/overview';
-import { GRID_COLS, MAX_WIDGETS, WIDGET_PARTS, addWidget, gridRows, normalizeDashboard, placeWidget, readingOrder, scalesContent, templateWidgets, type Widget, type WidgetOptions, type WidgetType } from '../lib/widgets';
+import {
+  GRID_COLS,
+  MAX_WIDGETS,
+  WIDGET_PARTS,
+  addWidget,
+  gridRows,
+  normalizeDashboard,
+  placeWidget,
+  readingOrder,
+  scalesContent,
+  templateWidgets,
+  type Widget,
+  type WidgetOptions,
+  type WidgetType,
+} from '../lib/widgets';
 import { useEnergy } from '../components/Energy';
 import { HudScale } from '../components/Hud';
 import { Empty } from '../components/ui';
@@ -51,7 +65,10 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
   const save = useStore((s) => s.saveDashboard);
   const reduceEffects = useStore((s) => s.display.kioskReduceEffects);
   // large kiosk screens enlarge the content (rem), so the grid metrics grow along
-  const ui = useKioskScale(useKioskLayout(useStore((s) => s.display.kiosk)), useStore((s) => s.display.kioskZoom));
+  const ui = useKioskScale(
+    useKioskLayout(useStore((s) => s.display.kiosk)),
+    useStore((s) => s.display.kioskZoom),
+  );
   const [ROW, GAP, MIN_FIT_ROW, FIT_GAP] = [BASE_ROW * ui, BASE_GAP * ui, BASE_MIN_FIT_ROW * ui, BASE_FIT_GAP * ui];
   const o = useOverview();
   const energy = useEnergy();
@@ -77,7 +94,17 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
     const cell = (grid.clientWidth - GAP * (GRID_COLS - 1)) / GRID_COLS;
-    drag.current = { id: w.id, kind, x: e.clientX, y: e.clientY, rect: { x: w.x, y: w.y, w: w.w, h: w.h }, list: widgets, pitchX: cell + GAP, pitchY: ROW + GAP, last: '' };
+    drag.current = {
+      id: w.id,
+      kind,
+      x: e.clientX,
+      y: e.clientY,
+      rect: { x: w.x, y: w.y, w: w.w, h: w.h },
+      list: widgets,
+      pitchX: cell + GAP,
+      pitchY: ROW + GAP,
+      last: '',
+    };
     setActive(w.id);
   };
   const moveDrag = (e: PointerEvent<HTMLButtonElement>) => {
@@ -106,7 +133,11 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
     e.preventDefault();
     e.stopPropagation();
     const [dx, dy] = step;
-    const next = placeWidget(widgets, w.id, e.shiftKey ? { ...w, w: Math.min(w.w + dx, GRID_COLS - w.x), h: w.h + dy } : { ...w, x: w.x + dx, y: w.y + dy });
+    const next = placeWidget(
+      widgets,
+      w.id,
+      e.shiftKey ? { ...w, w: Math.min(w.w + dx, GRID_COLS - w.x), h: w.h + dy } : { ...w, x: w.x + dx, y: w.y + dy },
+    );
     update(next);
     const moved = next.find((x) => x.id === w.id);
     if (moved) announce(describe(moved));
@@ -117,7 +148,11 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
     update(next);
     setAdding(false);
     // widgets that need a choice open their settings right away (unless a part was already chosen)
-    if (!options && (type === 'devices' || type === 'camera' || type === 'room' || type === 'text' || type === 'extension' || WIDGET_PARTS[type])) setSettingsOf(next[next.length - 1].id);
+    if (
+      !options &&
+      (type === 'devices' || type === 'camera' || type === 'room' || type === 'text' || type === 'extension' || WIDGET_PARTS[type])
+    )
+      setSettingsOf(next[next.length - 1].id);
   };
   const finish = async () => {
     setSaving(true);
@@ -134,10 +169,18 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
 
   if (!editing && !widgets.length) {
     return (
-      <Empty icon={<LayoutDashboard size={28} />} title={t('customDashboard.yourCustomHomePage')} text={t('customDashboard.buildYourOverviewFromWidgets')}>
+      <Empty
+        icon={<LayoutDashboard size={28} />}
+        title={t('customDashboard.yourCustomHomePage')}
+        text={t('customDashboard.buildYourOverviewFromWidgets')}
+      >
         <div className="flex flex-wrap justify-center gap-2">
-          <button className="btn primary" onClick={() => edit([])}><Plus size={15} /> {t('customDashboard.startBlank')}</button>
-          <button className="btn" onClick={() => edit(templateWidgets())}><LayoutTemplate size={15} /> {t('customDashboard.startWithTemplate')}</button>
+          <button className="btn primary" onClick={() => edit([])}>
+            <Plus size={15} /> {t('customDashboard.startBlank')}
+          </button>
+          <button className="btn" onClick={() => edit(templateWidgets())}>
+            <LayoutTemplate size={15} /> {t('customDashboard.startWithTemplate')}
+          </button>
         </div>
       </Empty>
     );
@@ -151,7 +194,9 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
     wide ? { gridColumn: `${w.x + 1} / span ${w.w}`, gridRow: `${w.y + 1} / span ${w.h}` } : { minHeight: w.h * ROW + (w.h - 1) * GAP };
 
   return (
-    <div className={`${fill ? 'h-full min-h-0 flex flex-col' : ''} ${fitScreen ? `kiosk-dash ${reduceEffects ? 'kiosk-reduce-effects' : ''}` : ''}`}>
+    <div
+      className={`${fill ? 'h-full min-h-0 flex flex-col' : ''} ${fitScreen ? `kiosk-dash ${reduceEffects ? 'kiosk-reduce-effects' : ''}` : ''}`}
+    >
       {editing ? (
         <div className="glass cdash-toolbar sticky top-0 z-20 mb-4 p-3 flex flex-wrap items-center gap-2" data-no-swipe>
           <div className="flex-1 min-w-[12rem]">
@@ -161,15 +206,27 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
               {fill && wide && ' ' + t('customDashboard.inKioskModeRowsShare')}
             </p>
           </div>
-          <button className="btn" onClick={() => setAdding(true)}><Plus size={15} /> {t('customDashboard.widget')}</button>
-          {!widgets.length && <button className="btn" onClick={() => update(templateWidgets())}><LayoutTemplate size={15} /> {t('customDashboard.template')}</button>}
-          <button className="btn" onClick={() => edit(null)}><X size={15} /> {t('common.cancel')}</button>
-          <button className="btn primary" onClick={finish} disabled={saving}><Save size={15} /> {t('common.save')}</button>
+          <button className="btn" onClick={() => setAdding(true)}>
+            <Plus size={15} /> {t('customDashboard.widget')}
+          </button>
+          {!widgets.length && (
+            <button className="btn" onClick={() => update(templateWidgets())}>
+              <LayoutTemplate size={15} /> {t('customDashboard.template')}
+            </button>
+          )}
+          <button className="btn" onClick={() => edit(null)}>
+            <X size={15} /> {t('common.cancel')}
+          </button>
+          <button className="btn primary" onClick={finish} disabled={saving}>
+            <Save size={15} /> {t('common.save')}
+          </button>
         </div>
       ) : (
         !fill && (
           <div className="flex justify-end mb-3">
-            <button className="btn !py-1.5 !text-xs" onClick={() => edit(saved)}><Pencil size={13} /> {t('common.edit')}</button>
+            <button className="btn !py-1.5 !text-xs" onClick={() => edit(saved)}>
+              <Pencil size={13} /> {t('common.edit')}
+            </button>
           </div>
         )
       )}
@@ -181,13 +238,29 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
           data-no-swipe={editing || undefined}
           style={
             wide
-              ? { gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, ${fitScreen ? 'minmax(0, 1fr)' : `${ROW}px`})`, gap: fitScreen ? FIT_GAP : GAP }
+              ? {
+                  gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))`,
+                  gridTemplateRows: `repeat(${rows}, ${fitScreen ? 'minmax(0, 1fr)' : `${ROW}px`})`,
+                  gap: fitScreen ? FIT_GAP : GAP,
+                }
               : { gridTemplateColumns: 'minmax(0, 1fr)', gap: GAP }
           }
         >
-          {editing && wide && Array.from({ length: GRID_COLS }, (_, i) => (
-            <i key={`col-${i}`} className="cdash-col" style={{ gridColumn: i + 1, gridRow: `1 / span ${rows}`, ['--pitch' as string]: `${ROW + GAP}px`, ['--row' as string]: `${ROW}px` }} aria-hidden />
-          ))}
+          {editing &&
+            wide &&
+            Array.from({ length: GRID_COLS }, (_, i) => (
+              <i
+                key={`col-${i}`}
+                className="cdash-col"
+                style={{
+                  gridColumn: i + 1,
+                  gridRow: `1 / span ${rows}`,
+                  ['--pitch' as string]: `${ROW + GAP}px`,
+                  ['--row' as string]: `${ROW}px`,
+                }}
+                aria-hidden
+              />
+            ))}
           {list.map((w) => (
             <div key={w.id} className={`cdash-cell ${w.type === 'gauge' ? 'cdash-gauge' : ''}`} style={cellStyle(w)}>
               {/* larger widgets enlarge their content (not on phones, where the cells grow with their content) */}
@@ -210,12 +283,12 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
             </div>
           ))}
         </div>
-        {editing && !widgets.length && (
-          <p className="text-sm text-muted text-center mt-4">{t('customDashboard.stillEmptyAddTheFirst')}</p>
-        )}
+        {editing && !widgets.length && <p className="text-sm text-muted text-center mt-4">{t('customDashboard.stillEmptyAddTheFirst')}</p>}
       </div>
 
-      <span role="status" aria-live="polite" className="sr-only">{announcement}</span>
+      <span role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </span>
       <AddDialog open={adding} onClose={() => setAdding(false)} onAdd={add} full={widgets.length >= MAX_WIDGETS} />
       {configured && (
         <WidgetSettings

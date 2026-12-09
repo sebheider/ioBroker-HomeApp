@@ -59,7 +59,17 @@ function laneWaypoints() {
     const y = round(LAWN.minY + LANE / 2 + i * LANE, 2);
     const left = LAWN.minX + 0.2;
     const right = LAWN.maxX - 0.2;
-    pts.push(...(i % 2 === 0 ? [[left, y], [right, y]] : [[right, y], [left, y]]));
+    pts.push(
+      ...(i % 2 === 0
+        ? [
+            [left, y],
+            [right, y],
+          ]
+        : [
+            [right, y],
+            [left, y],
+          ]),
+    );
   }
   return pts;
 }
@@ -277,7 +287,9 @@ export class DemoMower {
       firmware: FIRMWARE,
       online: true,
     };
-    return Object.entries(values).filter(([k]) => this.ids[k]).map(([k, v]) => [this.ids[k], v]);
+    return Object.entries(values)
+      .filter(([k]) => this.ids[k])
+      .map(([k, v]) => [this.ids[k], v]);
   }
 }
 

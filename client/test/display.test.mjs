@@ -1,6 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_DISPLAY, dashboardDesign, effectsLevel, inTimeWindow, kioskScale, launcherColumns, loadDisplay, navShell, kioskZoom, menuMode, menuModeSettings, nextMenuMode, saveDisplay, screenHint, screensaverSpot } from '../src/lib/display.ts';
+import {
+  DEFAULT_DISPLAY,
+  dashboardDesign,
+  effectsLevel,
+  inTimeWindow,
+  kioskScale,
+  launcherColumns,
+  loadDisplay,
+  navShell,
+  kioskZoom,
+  menuMode,
+  menuModeSettings,
+  nextMenuMode,
+  saveDisplay,
+  screenHint,
+  screensaverSpot,
+} from '../src/lib/display.ts';
 import { getLocale, setLocale } from '../src/lib/i18n.ts';
 
 test('the screensaver is off by default and runs at night with a clock', () => {
@@ -30,7 +46,12 @@ test('hero weather effects default on and individual choices persist on this dev
   const oldStorage = globalThis.localStorage;
   const oldLocation = globalThis.location;
   let saved = JSON.stringify({ effects: 'high' });
-  globalThis.localStorage = { getItem: () => saved, setItem: (_key, value) => { saved = value; } };
+  globalThis.localStorage = {
+    getItem: () => saved,
+    setItem: (_key, value) => {
+      saved = value;
+    },
+  };
   globalThis.location = { search: '' };
   try {
     let display = loadDisplay();
@@ -83,7 +104,12 @@ test('kiosk content scales with screens larger than 1280 × 800, but never shrin
   assert.equal(kioskScale(1920, 1080), 1.35);
   assert.equal(kioskScale(960, 600), 1);
   assert.equal(kioskScale(4000, 3000), 2);
-  for (const [w, h] of [[0, 0], [NaN, 800], [1920, -1]]) assert.equal(kioskScale(w, h), 1);
+  for (const [w, h] of [
+    [0, 0],
+    [NaN, 800],
+    [1920, -1],
+  ])
+    assert.equal(kioskScale(w, h), 1);
 });
 
 test('portrait kiosk screens scale against an 800 × 1280 base', () => {
@@ -150,7 +176,12 @@ test('stored non-object settings fall back to the defaults and blocked storage d
       assert.equal('0' in display, false, saved);
       assert.equal(display.kiosk, DEFAULT_DISPLAY.kiosk, saved);
     }
-    globalThis.localStorage = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
+    globalThis.localStorage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    };
     assert.doesNotThrow(() => saveDisplay(DEFAULT_DISPLAY));
   } finally {
     globalThis.localStorage = oldStorage;

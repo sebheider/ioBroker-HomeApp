@@ -39,7 +39,10 @@ export function registerHouseholdRoutes(app, { store, waste, ventilation, pushov
     }),
   );
 
-  app.post('/api/waste/preview', jsonRoute((req) => previewWaste(req.body?.url)));
+  app.post(
+    '/api/waste/preview',
+    jsonRoute((req) => previewWaste(req.body?.url)),
+  );
 
   /* ---------------------------------------------------------------- ventilation */
 

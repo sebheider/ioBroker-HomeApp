@@ -19,10 +19,16 @@ const DEFAULT_WASTE: WasteConfig = { enabled: false, url: '', remindFrom: '17:00
 function ExpiryNote({ last }: { last: string | null | undefined }) {
   if (!last) return null;
   const left = daysUntil(last, new Date());
-  if (left > 21) return <p className="text-xs text-muted mt-1">{t('settings.waste.datesThroughDate', { date: new Date(`${last}T12:00`).toLocaleDateString(intlLocale()) })}</p>;
+  if (left > 21)
+    return (
+      <p className="text-xs text-muted mt-1">
+        {t('settings.waste.datesThroughDate', { date: new Date(`${last}T12:00`).toLocaleDateString(intlLocale()) })}
+      </p>
+    );
   return (
     <p className="text-xs text-amber-400 mt-1">
-      {t(left < 0 ? 'settings.waste.theCalendarHasNoFuture' : 'settings.waste.theCalendarEndsInCount', { count: left })} {t('settings.waste.pleaseGetTheAddressFor')}
+      {t(left < 0 ? 'settings.waste.theCalendarHasNoFuture' : 'settings.waste.theCalendarEndsInCount', { count: left })}{' '}
+      {t('settings.waste.pleaseGetTheAddressFor')}
     </p>
   );
 }
@@ -40,7 +46,10 @@ export function WasteTab({ draft, setDraft }: TabProps) {
   // reload the server's calendar whenever a new one was pushed; a late answer of an older request is dropped
   useEffect(() => {
     let alive = true;
-    api.waste().then((d) => alive && setServer(d)).catch(() => {});
+    api
+      .waste()
+      .then((d) => alive && setServer(d))
+      .catch(() => {});
     return () => {
       alive = false;
     };
@@ -70,7 +79,10 @@ export function WasteTab({ draft, setDraft }: TabProps) {
   const last = preview ? preview.last : server?.last;
   return (
     <>
-      <Card title={t('settings.waste.collectionCalendar')} right={<Toggle checked={w.enabled} onChange={(v) => set({ enabled: v })} label={t('settings.waste.showWasteCollection')} />}>
+      <Card
+        title={t('settings.waste.collectionCalendar')}
+        right={<Toggle checked={w.enabled} onChange={(v) => set({ enabled: v })} label={t('settings.waste.showWasteCollection')} />}
+      >
         <div className={`grid gap-4 ${dimUnless(w.enabled)}`}>
           <Field
             label={t('settings.waste.calendarUrlIcsOrWebcal')}
@@ -78,29 +90,56 @@ export function WasteTab({ draft, setDraft }: TabProps) {
             note={<ExpiryNote last={last} />}
           >
             <div className="flex gap-2">
-              <input className="field flex-1" value={w.url} placeholder="https://…/ics" onChange={(e) => { set({ url: e.target.value }); setPreview(null); }} />
-              <button className="btn" disabled={busy || !w.url.trim()} onClick={test}><CalendarCheck size={15} /> {t('settings.waste.test')}</button>
+              <input
+                className="field flex-1"
+                value={w.url}
+                placeholder="https://…/ics"
+                onChange={(e) => {
+                  set({ url: e.target.value });
+                  setPreview(null);
+                }}
+              />
+              <button className="btn" disabled={busy || !w.url.trim()} onClick={test}>
+                <CalendarCheck size={15} /> {t('settings.waste.test')}
+              </button>
             </div>
           </Field>
-          {server?.error && !preview && <p className="text-xs text-amber-400">{t('settings.waste.lastFetchError', { error: server.error })}</p>}
+          {server?.error && !preview && (
+            <p className="text-xs text-amber-400">{t('settings.waste.lastFetchError', { error: server.error })}</p>
+          )}
           {next.length > 0 && (
             <div>
-              <div className="lbl">{t(preview ? 'settings.waste.upcomingDatesTest' : 'settings.waste.upcomingDates')}{server?.demo && !preview ? ' – ' + t('settings.waste.sampleCalendarDemoMode') : ''}</div>
+              <div className="lbl">
+                {t(preview ? 'settings.waste.upcomingDatesTest' : 'settings.waste.upcomingDates')}
+                {server?.demo && !preview ? ' – ' + t('settings.waste.sampleCalendarDemoMode') : ''}
+              </div>
               <ul className="grid gap-1 text-sm">
                 {next.map((d) => (
                   <li key={d.date} className="flex items-center gap-3">
                     <span className="w-24 text-muted shrink-0">{pickupDay(d.date, new Date())}</span>
-                    <span className="flex flex-wrap gap-x-3 gap-y-1">{d.items.map((i) => <span key={i.key} className="inline-flex items-center gap-1.5"><WasteBin item={i} size={12} /> {i.label}</span>)}</span>
+                    <span className="flex flex-wrap gap-x-3 gap-y-1">
+                      {d.items.map((i) => (
+                        <span key={i.key} className="inline-flex items-center gap-1.5">
+                          <WasteBin item={i} size={12} /> {i.label}
+                        </span>
+                      ))}
+                    </span>
                   </li>
                 ))}
               </ul>
             </div>
           )}
           <div>
-            <button className="btn !py-1 !text-xs" disabled={busy || !server?.enabled} onClick={refresh}><RotateCw size={13} /> {t('settings.waste.refreshNow')}</button>
+            <button className="btn !py-1 !text-xs" disabled={busy || !server?.enabled} onClick={refresh}>
+              <RotateCw size={13} /> {t('settings.waste.refreshNow')}
+            </button>
             <span className="text-xs text-muted ml-2">
-              {server?.fetchedAt ? t('settings.waste.lastFetchedTime', { time: new Date(server.fetchedAt).toLocaleString(intlLocale(), { dateStyle: 'short', timeStyle: 'short' }) }) : ''}
-              {' '}{t('settings.waste.automaticallyEvery6HoursSaved')}
+              {server?.fetchedAt
+                ? t('settings.waste.lastFetchedTime', {
+                    time: new Date(server.fetchedAt).toLocaleString(intlLocale(), { dateStyle: 'short', timeStyle: 'short' }),
+                  })
+                : ''}{' '}
+              {t('settings.waste.automaticallyEvery6HoursSaved')}
             </span>
           </div>
         </div>
@@ -122,11 +161,18 @@ export function WasteTab({ draft, setDraft }: TabProps) {
           </Field>
           <div className="sm:col-span-3">
             <div className="lbl">{t('settings.waste.remindAbout')}</div>
-            {kinds.length === 0 ? <p className="text-xs text-muted">{t('settings.waste.wasteTypesFromTheCalendar')}</p> : (
+            {kinds.length === 0 ? (
+              <p className="text-xs text-muted">{t('settings.waste.wasteTypesFromTheCalendar')}</p>
+            ) : (
               <div className="flex flex-wrap gap-2">
                 {kinds.map((k) => (
                   <label key={k.key} className={`chip cursor-pointer ${w.hidden.includes(k.key) ? '' : 'on'}`} title={k.summary}>
-                    <input type="checkbox" className="sr-only" checked={!w.hidden.includes(k.key)} onChange={() => set({ hidden: toggleItem(w.hidden, k.key) })} />
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={!w.hidden.includes(k.key)}
+                      onChange={() => set({ hidden: toggleItem(w.hidden, k.key) })}
+                    />
                     <WasteBin item={k} size={12} /> {k.label}
                   </label>
                 ))}

@@ -3,7 +3,33 @@
  * the individual tabs live in ./settings/.
  */
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { Bell, BellRing, Camera, ChevronDown, CloudOff, CloudSun, Fan, Info, LayoutGrid, LayoutList, LifeBuoy, MonitorSmartphone, Music, Network, Plug, Printer3d, Puzzle, Radar, RotateCw, Save, Search, Sparkles, Trash2, Zap, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  BellRing,
+  Camera,
+  ChevronDown,
+  CloudOff,
+  CloudSun,
+  Fan,
+  Info,
+  LayoutGrid,
+  LayoutList,
+  LifeBuoy,
+  MonitorSmartphone,
+  Music,
+  Network,
+  Plug,
+  Printer3d,
+  Puzzle,
+  Radar,
+  RotateCw,
+  Save,
+  Search,
+  Sparkles,
+  Trash2,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { AppConfig } from '../lib/types';
@@ -30,35 +56,188 @@ import { ModulesTab } from './settings/ModulesTab';
 import { HelpTab } from './settings/HelpTab';
 import { t, intlLocale } from '../lib/i18n';
 
-type Tab = 'modules' | 'connection' | 'devices' | 'rooms' | 'layout' | 'scenes' | 'cameras' | 'printer' | 'spotify' | 'energy' | 'weather' | 'alerts' | 'display' | 'general' | 'kiosk' | 'waste' | 'ventilation' | 'pushover' | 'help';
+type Tab =
+  | 'modules'
+  | 'connection'
+  | 'devices'
+  | 'rooms'
+  | 'layout'
+  | 'scenes'
+  | 'cameras'
+  | 'printer'
+  | 'spotify'
+  | 'energy'
+  | 'weather'
+  | 'alerts'
+  | 'display'
+  | 'general'
+  | 'kiosk'
+  | 'waste'
+  | 'ventilation'
+  | 'pushover'
+  | 'help';
 
 /** Tabs in display order with their components. */
 const TABS: { id: Tab; label: string; group: string; description: string; icon: LucideIcon; Component: ComponentType<TabProps> }[] = [
-  { id: 'display', label: 'common.displayControls', group: 'settings.everydayUse', description: 'settings.designAnimationDetailMenuKiosk', icon: MonitorSmartphone, Component: DisplayTab },
-  { id: 'layout', label: 'settings.pagesOrder', group: 'settings.everydayUse', description: 'settings.groupLightsAndClimateSort', icon: LayoutList, Component: LayoutTab },
-  { id: 'alerts', label: 'common.notifications', group: 'settings.everydayUse', description: 'settings.configureAlertsAndNotices', icon: Bell, Component: AlertsTab },
-  { id: 'pushover', label: 'settings.pushoverPhone', group: 'settings.everydayUse', description: 'settings.pushNotificationsOnYourPhone', icon: BellRing, Component: PushoverTab },
-  { id: 'rooms', label: 'common.rooms', group: 'settings.myHome', description: 'settings.nameRoomsAssignFloorsAnd', icon: LayoutGrid, Component: RoomsTab },
-  { id: 'devices', label: 'common.devices', group: 'settings.myHome', description: 'settings.findDevicesMapDatapointsAnd', icon: Plug, Component: DevicesTab },
-  { id: 'scenes', label: 'common.scenes', group: 'settings.myHome', description: 'settings.runSeveralActionsWithOne', icon: Sparkles, Component: ScenesTab },
-  { id: 'cameras', label: 'settings.camerasPopUps', group: 'settings.features', description: 'settings.configureCamerasMotionDetectionPreviews', icon: Camera, Component: CamerasTab },
-  { id: 'printer', label: 'common.n3dPrinter', group: 'settings.features', description: 'settings.connectOctoprintOrBambuLab', icon: Printer3d, Component: PrinterTab },
-  { id: 'spotify', label: 'common.spotify', group: 'settings.features', description: 'settings.connectASpotifyAccountChoose', icon: Music, Component: SpotifyTab },
-  { id: 'weather', label: 'common.weather', group: 'settings.features', description: 'settings.configureTheLocationWeatherStation', icon: CloudSun, Component: WeatherTab },
-  { id: 'waste', label: 'common.wasteCollection', group: 'settings.features', description: 'settings.subscribeToACollectionCalendar', icon: Trash2, Component: WasteTab },
-  { id: 'ventilation', label: 'common.ventilation', group: 'settings.features', description: 'settings.ventilationAdviceBasedOnHumidity', icon: Fan, Component: VentilationTab },
-  { id: 'kiosk', label: 'common.kioskSensors', group: 'settings.features', description: 'settings.ld2410PresenceRadarLightSensor', icon: Radar, Component: KioskTab },
-  { id: 'energy', label: 'common.pvSystem', group: 'settings.features', description: 'settings.mapSolarBatteryGridAnd', icon: Zap, Component: EnergyTab },
-  { id: 'general', label: 'settings.generalApp', group: 'settings.system', description: 'settings.appNameVersionReleaseNotes', icon: Info, Component: GeneralTab },
-  { id: 'modules', label: 'common.modules', group: 'settings.system', description: 'settings.disableBuiltInModulesInstall', icon: Puzzle, Component: ModulesTab },
-  { id: 'connection', label: 'common.connectionsAccess', group: 'settings.system', description: 'settings.configureTheDataSourceAnd', icon: Network, Component: ConnectionTab },
-  { id: 'help', label: 'settings.helpTitle', group: 'settings.system', description: 'settings.gettingStartedTipsFrequentlyAsked', icon: LifeBuoy, Component: HelpTab },
+  {
+    id: 'display',
+    label: 'common.displayControls',
+    group: 'settings.everydayUse',
+    description: 'settings.designAnimationDetailMenuKiosk',
+    icon: MonitorSmartphone,
+    Component: DisplayTab,
+  },
+  {
+    id: 'layout',
+    label: 'settings.pagesOrder',
+    group: 'settings.everydayUse',
+    description: 'settings.groupLightsAndClimateSort',
+    icon: LayoutList,
+    Component: LayoutTab,
+  },
+  {
+    id: 'alerts',
+    label: 'common.notifications',
+    group: 'settings.everydayUse',
+    description: 'settings.configureAlertsAndNotices',
+    icon: Bell,
+    Component: AlertsTab,
+  },
+  {
+    id: 'pushover',
+    label: 'settings.pushoverPhone',
+    group: 'settings.everydayUse',
+    description: 'settings.pushNotificationsOnYourPhone',
+    icon: BellRing,
+    Component: PushoverTab,
+  },
+  {
+    id: 'rooms',
+    label: 'common.rooms',
+    group: 'settings.myHome',
+    description: 'settings.nameRoomsAssignFloorsAnd',
+    icon: LayoutGrid,
+    Component: RoomsTab,
+  },
+  {
+    id: 'devices',
+    label: 'common.devices',
+    group: 'settings.myHome',
+    description: 'settings.findDevicesMapDatapointsAnd',
+    icon: Plug,
+    Component: DevicesTab,
+  },
+  {
+    id: 'scenes',
+    label: 'common.scenes',
+    group: 'settings.myHome',
+    description: 'settings.runSeveralActionsWithOne',
+    icon: Sparkles,
+    Component: ScenesTab,
+  },
+  {
+    id: 'cameras',
+    label: 'settings.camerasPopUps',
+    group: 'settings.features',
+    description: 'settings.configureCamerasMotionDetectionPreviews',
+    icon: Camera,
+    Component: CamerasTab,
+  },
+  {
+    id: 'printer',
+    label: 'common.n3dPrinter',
+    group: 'settings.features',
+    description: 'settings.connectOctoprintOrBambuLab',
+    icon: Printer3d,
+    Component: PrinterTab,
+  },
+  {
+    id: 'spotify',
+    label: 'common.spotify',
+    group: 'settings.features',
+    description: 'settings.connectASpotifyAccountChoose',
+    icon: Music,
+    Component: SpotifyTab,
+  },
+  {
+    id: 'weather',
+    label: 'common.weather',
+    group: 'settings.features',
+    description: 'settings.configureTheLocationWeatherStation',
+    icon: CloudSun,
+    Component: WeatherTab,
+  },
+  {
+    id: 'waste',
+    label: 'common.wasteCollection',
+    group: 'settings.features',
+    description: 'settings.subscribeToACollectionCalendar',
+    icon: Trash2,
+    Component: WasteTab,
+  },
+  {
+    id: 'ventilation',
+    label: 'common.ventilation',
+    group: 'settings.features',
+    description: 'settings.ventilationAdviceBasedOnHumidity',
+    icon: Fan,
+    Component: VentilationTab,
+  },
+  {
+    id: 'kiosk',
+    label: 'common.kioskSensors',
+    group: 'settings.features',
+    description: 'settings.ld2410PresenceRadarLightSensor',
+    icon: Radar,
+    Component: KioskTab,
+  },
+  {
+    id: 'energy',
+    label: 'common.pvSystem',
+    group: 'settings.features',
+    description: 'settings.mapSolarBatteryGridAnd',
+    icon: Zap,
+    Component: EnergyTab,
+  },
+  {
+    id: 'general',
+    label: 'settings.generalApp',
+    group: 'settings.system',
+    description: 'settings.appNameVersionReleaseNotes',
+    icon: Info,
+    Component: GeneralTab,
+  },
+  {
+    id: 'modules',
+    label: 'common.modules',
+    group: 'settings.system',
+    description: 'settings.disableBuiltInModulesInstall',
+    icon: Puzzle,
+    Component: ModulesTab,
+  },
+  {
+    id: 'connection',
+    label: 'common.connectionsAccess',
+    group: 'settings.system',
+    description: 'settings.configureTheDataSourceAnd',
+    icon: Network,
+    Component: ConnectionTab,
+  },
+  {
+    id: 'help',
+    label: 'settings.helpTitle',
+    group: 'settings.system',
+    description: 'settings.gettingStartedTipsFrequentlyAsked',
+    icon: LifeBuoy,
+    Component: HelpTab,
+  },
 ];
 /** Group headings in the order of their first area. */
 const GROUPS = [...new Set(TABS.map((t) => t.group))];
 
 /** The given areas sorted into their groups; groups without a match are left out (used by picker and side nav). */
-const groupTabs = (tabs: TabInfo[]) => GROUPS.map((group) => ({ group, entries: tabs.filter((t) => t.group === group) })).filter((g) => g.entries.length > 0);
+const groupTabs = (tabs: TabInfo[]) =>
+  GROUPS.map((group) => ({ group, entries: tabs.filter((t) => t.group === group) })).filter((g) => g.entries.length > 0);
 
 /** Area to open from the address (`?tab=spotify`, used when Spotify's login returns). */
 function tabFromAddress(): Tab {
@@ -91,7 +270,15 @@ function TabSearch({ query, setQuery, autoFocus = false }: { query: string; setQ
   return (
     <div className="relative">
       <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
-      <input className="field !pl-9" type="search" placeholder={t('settings.findASection')} aria-label={t('settings.searchSettingsSections')} value={query} onChange={(e) => setQuery(e.target.value)} autoFocus={autoFocus} />
+      <input
+        className="field !pl-9"
+        type="search"
+        placeholder={t('settings.findASection')}
+        aria-label={t('settings.searchSettingsSections')}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        autoFocus={autoFocus}
+      />
     </div>
   );
 }
@@ -112,8 +299,15 @@ function TabPicker({ active, onPick }: { active: TabInfo; onPick: (tab: Tab) => 
   };
   return (
     <div className="settings-select lg:hidden min-w-0">
-      <button className="settings-picker glass w-full" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t('settings.settingsSectionLabelChangeSection', { label: t(active.label) })}>
-        <span className="icon-bubble on tone-violet"><ActiveIcon size={20} /></span>
+      <button
+        className="settings-picker glass w-full"
+        onClick={() => setOpen(true)}
+        aria-haspopup="dialog"
+        aria-label={t('settings.settingsSectionLabelChangeSection', { label: t(active.label) })}
+      >
+        <span className="icon-bubble on tone-violet">
+          <ActiveIcon size={20} />
+        </span>
         <span className="flex-1 min-w-0 text-left">
           <span className="block text-xs text-muted">{t(active.group)}</span>
           <span className="block font-semibold truncate">{t(active.label)}</span>
@@ -132,8 +326,15 @@ function TabPicker({ active, onPick }: { active: TabInfo; onPick: (tab: Tab) => 
                   const Icon = tabItem.icon;
                   const current = tabItem.id === active.id;
                   return (
-                    <button key={tabItem.id} className={`settings-tile ${current ? 'on' : ''}`} onClick={() => pick(tabItem.id)} aria-current={current ? 'page' : undefined}>
-                      <span className={`icon-bubble tone-violet ${current ? 'on' : ''}`}><Icon size={20} /></span>
+                    <button
+                      key={tabItem.id}
+                      className={`settings-tile ${current ? 'on' : ''}`}
+                      onClick={() => pick(tabItem.id)}
+                      aria-current={current ? 'page' : undefined}
+                    >
+                      <span className={`icon-bubble tone-violet ${current ? 'on' : ''}`}>
+                        <Icon size={20} />
+                      </span>
                       <span className="min-w-0">
                         <span className="block font-semibold">{t(tabItem.label)}</span>
                         <span className="block text-xs text-muted line-clamp-2">{t(tabItem.description)}</span>
@@ -144,7 +345,11 @@ function TabPicker({ active, onPick }: { active: TabInfo; onPick: (tab: Tab) => 
               </div>
             </section>
           ))}
-          {matches.length === 0 && <p className="text-sm text-muted" role="status">{t('settings.noMatchingSectionFound')}</p>}
+          {matches.length === 0 && (
+            <p className="text-sm text-muted" role="status">
+              {t('settings.noMatchingSectionFound')}
+            </p>
+          )}
         </div>
       </Modal>
     </div>
@@ -182,7 +387,9 @@ export function SettingsView() {
   useEffect(initialLoad, []);
   useEffect(() => {
     if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
@@ -193,7 +400,9 @@ export function SettingsView() {
       <div>
         <PageHeader title={t('common.settings')} />
         <Empty icon={<CloudOff size={28} />} title={t('settings.settingsUnavailable')} text={t(loadError)}>
-          <button className="btn primary" onClick={initialLoad}><RotateCw size={15} /> {t('common.tryAgain')}</button>
+          <button className="btn primary" onClick={initialLoad}>
+            <RotateCw size={15} /> {t('common.tryAgain')}
+          </button>
         </Empty>
       </div>
     );
@@ -228,12 +437,16 @@ export function SettingsView() {
   return (
     <div>
       <PageHeader title={t('common.settings')} subtitle={t('settings.yourHomeAndYourInterface')}>
-        <button className="btn primary" disabled={!dirty || saving} onClick={save}><Save size={16} /> {saving ? t('settings.saving') : t('common.save')}</button>
+        <button className="btn primary" disabled={!dirty || saving} onClick={save}>
+          <Save size={16} /> {saving ? t('settings.saving') : t('common.save')}
+        </button>
       </PageHeader>
       <div className="settings-grid grid lg:grid-cols-[15rem_minmax(0,1fr)] gap-5 items-start">
         <TabPicker active={active} onPick={pickTab} />
         <nav aria-label={t('settings.searchSettingsSections')} className="settings-nav glass p-3 hidden lg:block">
-          <div className="mb-4"><TabSearch query={query} setQuery={setQuery} /></div>
+          <div className="mb-4">
+            <TabSearch query={query} setQuery={setQuery} />
+          </div>
           <div className="grid gap-4">
             {groupTabs(matches).map(({ group, entries }) => (
               <div key={group}>
@@ -241,19 +454,37 @@ export function SettingsView() {
                 <div className="flex flex-col gap-1">
                   {entries.map((tabItem) => {
                     const Icon = tabItem.icon;
-                    return <button key={tabItem.id} aria-current={tab === tabItem.id ? 'page' : undefined} aria-controls="settings-content" className={`chip !rounded-xl text-left !justify-start ${tab === tabItem.id ? 'on' : ''}`} onClick={() => setTab(tabItem.id)}><Icon size={15} /> {t(tabItem.label)}</button>;
+                    return (
+                      <button
+                        key={tabItem.id}
+                        aria-current={tab === tabItem.id ? 'page' : undefined}
+                        aria-controls="settings-content"
+                        className={`chip !rounded-xl text-left !justify-start ${tab === tabItem.id ? 'on' : ''}`}
+                        onClick={() => setTab(tabItem.id)}
+                      >
+                        <Icon size={15} /> {t(tabItem.label)}
+                      </button>
+                    );
                   })}
                 </div>
               </div>
             ))}
           </div>
-          {matches.length === 0 && <p className="text-sm text-muted p-2" role="status">{t('settings.noMatchingSectionFound')}</p>}
+          {matches.length === 0 && (
+            <p className="text-sm text-muted p-2" role="status">
+              {t('settings.noMatchingSectionFound')}
+            </p>
+          )}
         </nav>
         <section id="settings-content" aria-labelledby="settings-heading" className="min-w-0 max-w-5xl">
           <div className="mb-4">
-            <h2 id="settings-heading" className="text-xl font-semibold">{t(active.label)}</h2>
+            <h2 id="settings-heading" className="text-xl font-semibold">
+              {t(active.label)}
+            </h2>
             <p className="text-sm text-muted mt-1">{t(active.description)}</p>
-            <p className="text-xs text-muted mt-2">{tab === 'display' ? t('settings.thisDeviceOnlyChangesTake') : t('settings.allDevicesClickSaveTo')}</p>
+            <p className="text-xs text-muted mt-2">
+              {tab === 'display' ? t('settings.thisDeviceOnlyChangesTake') : t('settings.allDevicesClickSaveTo')}
+            </p>
           </div>
           <fieldset disabled={saving} className="min-w-0">
             <Active {...props} />
@@ -261,9 +492,14 @@ export function SettingsView() {
         </section>
       </div>
       {dirty && (
-        <div className="sticky bottom-3 z-20 glass !bg-[var(--bg2)] p-3 mt-4 flex flex-wrap items-center justify-between gap-3" role="status">
+        <div
+          className="sticky bottom-3 z-20 glass !bg-[var(--bg2)] p-3 mt-4 flex flex-wrap items-center justify-between gap-3"
+          role="status"
+        >
           <span className="text-sm">{t('settings.unsavedChangesForAllDevices')}</span>
-          <button className="btn primary" disabled={saving} onClick={save}><Save size={16} /> {saving ? t('settings.saving') : t('settings.saveChanges')}</button>
+          <button className="btn primary" disabled={saving} onClick={save}>
+            <Save size={16} /> {saving ? t('settings.saving') : t('settings.saveChanges')}
+          </button>
         </div>
       )}
     </div>

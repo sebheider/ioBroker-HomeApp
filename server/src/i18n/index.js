@@ -38,7 +38,10 @@ const catalogDir = (locale) => new URL(`../../../i18n/${locale}/`, import.meta.u
  */
 function loadCatalog(locale) {
   const dir = catalogDir(locale);
-  const files = fs.readdirSync(dir).filter((name) => /^server(\.[\w-]+)?\.json$/.test(name)).sort();
+  const files = fs
+    .readdirSync(dir)
+    .filter((name) => /^server(\.[\w-]+)?\.json$/.test(name))
+    .sort();
   const catalog = {};
   for (const name of files) {
     for (const [key, text] of Object.entries(JSON.parse(fs.readFileSync(new URL(name, dir), 'utf8')))) {
@@ -245,7 +248,9 @@ export const computedText = (render) => new ComputedText(render);
  * @param {unknown[]} items
  */
 export const listText = (items) =>
-  computedText((locale) => new Intl.ListFormat(intlTag(locale), { style: 'long', type: 'conjunction' }).format(items.map((item) => renderValue(item, locale))));
+  computedText((locale) =>
+    new Intl.ListFormat(intlTag(locale), { style: 'long', type: 'conjunction' }).format(items.map((item) => renderValue(item, locale))),
+  );
 
 /** True for a value that is rendered per receiver. */
 export const isLocalized = (value) => value instanceof I18nText;

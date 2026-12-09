@@ -15,7 +15,8 @@ function EnergyValue({ value, unit, sub, children }: { value: string; unit: stri
   return (
     <div>
       <div className="text-4xl font-bold tracking-tight tabular-nums leading-none hud-glow-text whitespace-nowrap">
-        {value}<span className="text-base text-muted font-semibold ml-1">{unit}</span>
+        {value}
+        <span className="text-base text-muted font-semibold ml-1">{unit}</span>
       </div>
       {sub && <div className="text-xs text-muted mt-1.5 truncate">{sub}</div>}
       {children}
@@ -38,7 +39,11 @@ export function EnergyPartWidget({ energy: e, w }: { energy: EnergyValues; w: Wi
     return (
       <HudPanel title={label} color={C.cyan} right={list.length > 1 ? <Legend items={list} /> : '24 h'}>
         {list.some((s) => s.data.length > 1) ? (
-          part === 'chartSoc' ? <AreaChart series={list} unit="%" height={160} format={(v) => `${Math.round(v)}`} /> : <AreaChart series={list} unit="kW" format={kw} />
+          part === 'chartSoc' ? (
+            <AreaChart series={list} unit="%" height={160} format={(v) => `${Math.round(v)}`} />
+          ) : (
+            <AreaChart series={list} unit="kW" format={kw} />
+          )
         ) : (
           <p className="text-sm text-muted">{t('customDashboard.noHistoryAvailableYet')}</p>
         )}
@@ -46,20 +51,41 @@ export function EnergyPartWidget({ energy: e, w }: { energy: EnergyValues; w: Wi
     );
   }
   const pct = (v: number | null, color: string, sub?: string) =>
-    v == null ? missing : <HudPanel title={label} color={color}><EnergyValue value={num(v, 0)} unit="%" sub={sub} /></HudPanel>;
+    v == null ? (
+      missing
+    ) : (
+      <HudPanel title={label} color={color}>
+        <EnergyValue value={num(v, 0)} unit="%" sub={sub} />
+      </HudPanel>
+    );
   switch (part) {
     case 'production': {
       const p = power(e.pv);
-      return <HudPanel title={label} color={C.solar}><EnergyValue {...p} sub={e.dailyYield != null ? t('common.todayValueKwh', { value: num(e.dailyYield, 1) }) : undefined} /></HudPanel>;
+      return (
+        <HudPanel title={label} color={C.solar}>
+          <EnergyValue {...p} sub={e.dailyYield != null ? t('common.todayValueKwh', { value: num(e.dailyYield, 1) }) : undefined} />
+        </HudPanel>
+      );
     }
     case 'consumption': {
       const p = power(e.home);
-      return <HudPanel title={label} color={C.violet}><EnergyValue {...p} sub={t('customDashboard.houseConsumption')} /></HudPanel>;
+      return (
+        <HudPanel title={label} color={C.violet}>
+          <EnergyValue {...p} sub={t('customDashboard.houseConsumption')} />
+        </HudPanel>
+      );
     }
     case 'grid': {
       if (!e.hasGrid) return missing;
       const p = power(Math.abs(e.grid));
-      return <HudPanel title={label} color={C.cyan}><EnergyValue {...p} sub={t(e.grid > IDLE_W ? 'common.gridImport' : e.grid < -IDLE_W ? 'common.gridExport' : 'customDashboard.balanced')} /></HudPanel>;
+      return (
+        <HudPanel title={label} color={C.cyan}>
+          <EnergyValue
+            {...p}
+            sub={t(e.grid > IDLE_W ? 'common.gridImport' : e.grid < -IDLE_W ? 'common.gridExport' : 'customDashboard.balanced')}
+          />
+        </HudPanel>
+      );
     }
     case 'battery': {
       if (!e.hasBattery && e.soc == null) return missing;
@@ -71,7 +97,9 @@ export function EnergyPartWidget({ energy: e, w }: { energy: EnergyValues; w: Wi
         <HudPanel title={label} color={C.green}>
           {e.soc != null ? (
             <EnergyValue value={num(e.soc, 0)} unit="%" sub={e.hasBattery ? `${state}${idle ? '' : ` · ${p.value} ${p.unit}`}` : undefined}>
-              <div className="mt-2"><BatteryBar soc={e.soc} charging={charging} /></div>
+              <div className="mt-2">
+                <BatteryBar soc={e.soc} charging={charging} />
+              </div>
             </EnergyValue>
           ) : (
             <EnergyValue {...p} sub={state} />

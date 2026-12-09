@@ -47,7 +47,8 @@ export function freshAlerts(known, list) {
 }
 
 /** Texts of a reported list, each cut to `maxLength`, at most `maxItems`. */
-const textList = (list, maxItems, maxLength) => (Array.isArray(list) ? list : []).map((item) => String(item).slice(0, maxLength)).slice(0, maxItems);
+const textList = (list, maxItems, maxLength) =>
+  (Array.isArray(list) ? list : []).map((item) => String(item).slice(0, maxLength)).slice(0, maxItems);
 
 /** The readings of a report: the sensors plus the display state (screen on, forced on, brightness). */
 function reportedValues(body) {
@@ -125,7 +126,8 @@ export class KioskHub extends EventEmitter {
       errors: textList(body.errors, MAX_ERRORS, MAX_ERROR),
     };
     this.agents.set(id, agent);
-    const changed = !before || !before.online || before.name !== agent.name || JSON.stringify(before.errors) !== JSON.stringify(agent.errors);
+    const changed =
+      !before || !before.online || before.name !== agent.name || JSON.stringify(before.errors) !== JSON.stringify(agent.errors);
     if (changed) this.emit('agents');
     return id;
   }

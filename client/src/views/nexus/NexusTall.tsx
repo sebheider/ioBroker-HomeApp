@@ -34,7 +34,12 @@ export function NexusTall({ o, energy, weather }: { o: Overview; energy: EnergyV
   const items: { key: string; h: number; node: ReactNode }[] = [];
   if (o.lights.length) items.push({ key: 'lights', h: 84, node: <Lights key="lights" o={o} compact /> });
   if (scenes) items.push({ key: 'scenes', h: 52 + Math.min(2, Math.ceil(scenes / 2)) * 51, node: <Scenes key="scenes" /> });
-  if (cams.length || o.openContacts.length) items.push({ key: 'alerts', h: (cams.length ? 200 : 50) + (o.openContacts.length ? 40 : 0), node: <Alerts key="alerts" o={o} cams={cams} /> });
+  if (cams.length || o.openContacts.length)
+    items.push({
+      key: 'alerts',
+      h: (cams.length ? 200 : 50) + (o.openContacts.length ? 40 : 0),
+      node: <Alerts key="alerts" o={o} cams={cams} />,
+    });
   if (printing) items.push({ key: 'print', h: 100, node: <Print key="print" fill compact /> });
   if (music) items.push({ key: 'music', h: 124, node: <NowPlaying key="music" compact /> });
   const cols: [ReactNode[], ReactNode[]] = [[], []];

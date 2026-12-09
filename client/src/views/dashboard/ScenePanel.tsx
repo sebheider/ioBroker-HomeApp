@@ -32,8 +32,16 @@ export function ScenePanel({ compact = false, row = false }: { compact?: boolean
     later(() => setRipple((p) => (p?.id === id ? null : p)), 750);
   };
   return (
-    <HudPanel title={t('common.scenes')} color={C.violet} className={compact ? 'h-full min-h-0 flex flex-col' : ''} bodyClassName={compact ? 'flex-1 min-h-0 overflow-y-auto no-scrollbar' : ''}>
-      <div className={row ? 'grid gap-2' : compact ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap gap-2'} style={row ? { gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, scenes.length))}, minmax(0, 1fr))` } : undefined}>
+    <HudPanel
+      title={t('common.scenes')}
+      color={C.violet}
+      className={compact ? 'h-full min-h-0 flex flex-col' : ''}
+      bodyClassName={compact ? 'flex-1 min-h-0 overflow-y-auto no-scrollbar' : ''}
+    >
+      <div
+        className={row ? 'grid gap-2' : compact ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap gap-2'}
+        style={row ? { gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, scenes.length))}, minmax(0, 1fr))` } : undefined}
+      >
         {scenes.map((s) => (
           <motion.button
             key={s.id}

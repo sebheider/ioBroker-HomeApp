@@ -56,7 +56,8 @@ export function reloadIfUpdated(): Promise<void> {
 }
 
 /** True while the app runs installed (standalone window instead of a browser tab). */
-export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+export const isStandalone = () =>
+  window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 
 /** Call once at start-up: service worker + install prompt handling. */
 export function initPwa() {

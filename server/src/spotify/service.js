@@ -370,7 +370,8 @@ export class SpotifyService extends EventEmitter {
     try {
       const me = await this.request(`${API}/me`, { headers: { Authorization: `Bearer ${accessToken}` } });
       const profile = await me.json().catch(() => ({}));
-      if (me.status === 403) throw new SpotifyError(403, spotifyMessage(403, null, profile?.error?.message ?? String(profile?.error ?? '')));
+      if (me.status === 403)
+        throw new SpotifyError(403, spotifyMessage(403, null, profile?.error?.message ?? String(profile?.error ?? '')));
       return trimText(profile.display_name || profile.id, 100);
     } catch (err) {
       if (err instanceof SpotifyError && err.status === 403) throw err;

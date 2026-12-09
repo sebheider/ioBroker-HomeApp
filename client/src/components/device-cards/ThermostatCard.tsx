@@ -18,7 +18,14 @@ export function ThermostatCard({ d }: { d: Device }) {
   const heating = valve > 5;
   return (
     <div className={`glass tile ${heating ? 'tone-heat active' : 'tone-warm'} p-4 flex flex-col gap-2`}>
-      <Head d={d} icon="flame" on={heating} iconClass={heating ? 'anim-flicker' : ''} glow={heating ? glowLevel(valve) : undefined} sub={heating ? t('devices.heatingValveValue', { value: Math.round(valve) }) : undefined} />
+      <Head
+        d={d}
+        icon="flame"
+        on={heating}
+        iconClass={heating ? 'anim-flicker' : ''}
+        glow={heating ? glowLevel(valve) : undefined}
+        sub={heating ? t('devices.heatingValveValue', { value: Math.round(valve) }) : undefined}
+      />
       <Dial
         value={target}
         min={min}

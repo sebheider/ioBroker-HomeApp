@@ -30,10 +30,15 @@ export function ClimateView() {
   const systems = shown.filter((d) => d.type === 'heatpump' || d.type === 'climate').length;
   return (
     <div>
-      <PageHeader title={t('climate.climateHeating')} subtitle={t('climate.thermostatsThermostatsSystemsSystems', { thermostats, systems })} />
+      <PageHeader
+        title={t('climate.climateHeating')}
+        subtitle={t('climate.thermostatsThermostatsSystemsSystems', { thermostats, systems })}
+      />
       {/* groups of heat pumps / air conditioners use the wider grid for their larger cards */}
       <div className="section-flow">
-        {groups.map((g) => <DeviceSection key={g.key} icon={<Icon name={g.icon} size={16} />} title={g.title} devices={g.devices} wide={isSystemGroup(g)} />)}
+        {groups.map((g) => (
+          <DeviceSection key={g.key} icon={<Icon name={g.icon} size={16} />} title={g.title} devices={g.devices} wide={isSystemGroup(g)} />
+        ))}
       </div>
     </div>
   );

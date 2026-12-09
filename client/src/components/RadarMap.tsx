@@ -101,7 +101,13 @@ export function RadarMap({ lat, lon, tz, fill = false }: { lat: number; lon: num
     const out: Tile[] = [];
     for (let ty = Math.max(0, Math.floor(top / TILE)); ty <= Math.min(max - 1, Math.floor((top + size.h) / TILE)); ty++) {
       for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + size.w) / TILE); tx++) {
-        out.push({ key: `${tx}/${ty}`, x: ((tx % max) + max) % max, y: ty, px: Math.round(tx * TILE - left), py: Math.round(ty * TILE - top) });
+        out.push({
+          key: `${tx}/${ty}`,
+          x: ((tx % max) + max) % max,
+          y: ty,
+          px: Math.round(tx * TILE - left),
+          py: Math.round(ty * TILE - top),
+        });
       }
     }
     return out;
@@ -114,7 +120,10 @@ export function RadarMap({ lat, lon, tz, fill = false }: { lat: number; lon: num
 
   return (
     <div className={`relative ${fill ? 'flex-1 min-h-0 flex flex-col' : ''}`}>
-      <div ref={wrap} className={`relative ${fill ? 'flex-1 min-h-32' : 'h-64 sm:h-80 xl:h-96'} rounded-2xl overflow-hidden bg-black/20 border border-line select-none`}>
+      <div
+        ref={wrap}
+        className={`relative ${fill ? 'flex-1 min-h-32' : 'h-64 sm:h-80 xl:h-96'} rounded-2xl overflow-hidden bg-black/20 border border-line select-none`}
+      >
         {tiles.map((t) => (
           <TileImg key={`b${zoom}/${t.key}`} tile={t} src={`${ESRI}/World_${style}_Gray_Base/MapServer/tile/${zoom}/${t.y}/${t.x}`} />
         ))}
@@ -130,7 +139,12 @@ export function RadarMap({ lat, lon, tz, fill = false }: { lat: number; lon: num
 
         {/* place names on top of the radar */}
         {tiles.map((t) => (
-          <TileImg key={`l${zoom}/${t.key}`} tile={t} src={`${ESRI}/World_${style}_Gray_Reference/MapServer/tile/${zoom}/${t.y}/${t.x}`} className="pointer-events-none" />
+          <TileImg
+            key={`l${zoom}/${t.key}`}
+            tile={t}
+            src={`${ESRI}/World_${style}_Gray_Reference/MapServer/tile/${zoom}/${t.y}/${t.x}`}
+            className="pointer-events-none"
+          />
         ))}
         {/* location marker */}
         <div className="absolute" style={{ left: '50%', top: '50%' }}>
@@ -139,8 +153,24 @@ export function RadarMap({ lat, lon, tz, fill = false }: { lat: number; lon: num
         </div>
 
         <div className="absolute top-2 right-2 flex flex-col gap-1.5">
-          <button type="button" className="btn btn-icon backdrop-blur" aria-label={t('radar.zoomIn')} disabled={zoom >= MAX_ZOOM} onClick={() => setZoom(zoom + 1)}><Plus size={15} /></button>
-          <button type="button" className="btn btn-icon backdrop-blur" aria-label={t('radar.zoomOut')} disabled={zoom <= MIN_ZOOM} onClick={() => setZoom(zoom - 1)}><Minus size={15} /></button>
+          <button
+            type="button"
+            className="btn btn-icon backdrop-blur"
+            aria-label={t('radar.zoomIn')}
+            disabled={zoom >= MAX_ZOOM}
+            onClick={() => setZoom(zoom + 1)}
+          >
+            <Plus size={15} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-icon backdrop-blur"
+            aria-label={t('radar.zoomOut')}
+            disabled={zoom <= MIN_ZOOM}
+            onClick={() => setZoom(zoom - 1)}
+          >
+            <Minus size={15} />
+          </button>
         </div>
 
         {error && <div className="absolute inset-x-0 bottom-0 bg-rose-500/80 text-white text-xs px-3 py-1.5">{error}</div>}
@@ -150,7 +180,14 @@ export function RadarMap({ lat, lon, tz, fill = false }: { lat: number; lon: num
 
       {frames.length > 0 && (
         <div className="flex items-center gap-3 mt-3">
-          <button type="button" className="btn btn-icon" aria-label={playing ? t('common.pause') : t('radar.play')} onClick={() => setPlaying(!playing)}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
+          <button
+            type="button"
+            className="btn btn-icon"
+            aria-label={playing ? t('common.pause') : t('radar.play')}
+            onClick={() => setPlaying(!playing)}
+          >
+            {playing ? <Pause size={15} /> : <Play size={15} />}
+          </button>
           <input
             type="range"
             className="flex-1 accent-violet-400"
@@ -165,7 +202,13 @@ export function RadarMap({ lat, lon, tz, fill = false }: { lat: number; lon: num
           />
           <div className="text-xs tabular-nums text-right w-28">
             <div className="font-semibold">{t('radar.time', { time: fmtTime(frame?.time, tz) })}</div>
-            <div className="text-muted">{ageMin < -2 ? t('radar.inCountMin', { count: -ageMin }) : ageMin <= 2 ? t('common.current') : t('radar.countMinAgo', { count: ageMin })}</div>
+            <div className="text-muted">
+              {ageMin < -2
+                ? t('radar.inCountMin', { count: -ageMin })
+                : ageMin <= 2
+                  ? t('common.current')
+                  : t('radar.countMinAgo', { count: ageMin })}
+            </div>
           </div>
         </div>
       )}

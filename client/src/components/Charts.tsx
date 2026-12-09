@@ -44,7 +44,10 @@ export function Legend({ items, className = '' }: { items: Pick<ChartSeries, 'id
   return (
     <div className={`flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted ${className}`}>
       {items.map((s) => (
-        <span key={s.id} className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-full" style={{ background: s.color }} />{s.label}</span>
+        <span key={s.id} className="inline-flex items-center gap-1.5">
+          <i className="w-2.5 h-2.5 rounded-full" style={{ background: s.color }} />
+          {s.label}
+        </span>
       ))}
     </div>
   );
@@ -121,7 +124,11 @@ export function AreaChart({ series, height = 220, unit = '', compact = false, fo
   }, [series, H, W, autoMin]);
 
   if (!geo) {
-    return <div ref={wrap} className="grid place-items-center text-sm text-muted" style={{ height: compact ? 56 : height }}>{t('charts.noHistoryDataYet')}</div>;
+    return (
+      <div ref={wrap} className="grid place-items-center text-sm text-muted" style={{ height: compact ? 56 : height }}>
+        {t('charts.noHistoryDataYet')}
+      </div>
+    );
   }
   const { t0, t1, lo, hi, step, x, y } = geo;
   const fmt = format || ((v: number) => `${Math.round(v * 10) / 10}`);
@@ -174,8 +181,18 @@ export function AreaChart({ series, height = 220, unit = '', compact = false, fo
         {!compact &&
           ticks.map((v) => (
             <g key={v}>
-              <line x1={padL} x2={W - padR} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeDasharray={v === 0 ? '0' : '3 5'} vectorEffect="non-scaling-stroke" />
-              <text x={padL - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--muted)">{fmt(v)}</text>
+              <line
+                x1={padL}
+                x2={W - padR}
+                y1={y(v)}
+                y2={y(v)}
+                stroke="var(--line)"
+                strokeDasharray={v === 0 ? '0' : '3 5'}
+                vectorEffect="non-scaling-stroke"
+              />
+              <text x={padL - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--muted)">
+                {fmt(v)}
+              </text>
             </g>
           ))}
         {!compact &&
@@ -194,7 +211,16 @@ export function AreaChart({ series, height = 220, unit = '', compact = false, fo
             <g key={s.id}>
               {!s.line && <path className="chart-area" d={area} fill={`url(#${gradientId(s)})`} />}
               {/* drawn in real pixels, so no non-scaling stroke is needed (it would break the dash-based draw-in) */}
-              <path className="chart-line" pathLength={1} d={line} fill="none" stroke={s.color} strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
+              <path
+                className="chart-line"
+                pathLength={1}
+                d={line}
+                fill="none"
+                stroke={s.color}
+                strokeWidth="2.2"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
               {/* only measured values are "live", not forecasts that end in the future */}
               {!compact && last[0] <= now + 5 * 60e3 && <LiveDot x={x(last[0])} y={y(last[1])} color={s.color} />}
             </g>
@@ -202,10 +228,31 @@ export function AreaChart({ series, height = 220, unit = '', compact = false, fo
         })}
         {hover !== null && !compact && (
           <g>
-            <line x1={x(hover)} x2={x(hover)} y1={padT} y2={H - padB} stroke="var(--muted)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+            <line
+              x1={x(hover)}
+              x2={x(hover)}
+              y1={padT}
+              y2={H - padB}
+              stroke="var(--muted)"
+              strokeDasharray="3 4"
+              vectorEffect="non-scaling-stroke"
+            />
             {series.map((s, i) => {
               const p = hoverPts?.[i];
-              return p && <circle key={s.id} cx={x(p[0])} cy={y(p[1])} r="4" fill={s.color} stroke="#fff" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />;
+              return (
+                p && (
+                  <circle
+                    key={s.id}
+                    cx={x(p[0])}
+                    cy={y(p[1])}
+                    r="4"
+                    fill={s.color}
+                    stroke="#fff"
+                    strokeWidth="1.5"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )
+              );
             })}
           </g>
         )}
@@ -213,16 +260,25 @@ export function AreaChart({ series, height = 220, unit = '', compact = false, fo
       {hover !== null && !compact && (
         <div
           className="absolute top-0 pointer-events-none glass !rounded-xl px-3 py-2 text-xs whitespace-nowrap z-10"
-          style={{ left: `${(x(hover) / W) * 100}%`, transform: `translateX(${x(hover) / W > 0.7 ? '-105%' : '8%'})`, background: 'color-mix(in srgb, var(--bg2) 90%, transparent)' }}
+          style={{
+            left: `${(x(hover) / W) * 100}%`,
+            transform: `translateX(${x(hover) / W > 0.7 ? '-105%' : '8%'})`,
+            background: 'color-mix(in srgb, var(--bg2) 90%, transparent)',
+          }}
         >
           <div className="text-muted mb-1">{clockTime(hover)}</div>
-          {series.map((s, i) => hoverPts?.[i] && (
-            <div key={s.id} className="flex items-center gap-2">
-              <i className="w-2 h-2 rounded-full" style={{ background: s.color }} />
-              <span>{s.label}</span>
-              <b className="ml-auto pl-3 tabular-nums">{fmt(hoverPts[i]![1])} {unit}</b>
-            </div>
-          ))}
+          {series.map(
+            (s, i) =>
+              hoverPts?.[i] && (
+                <div key={s.id} className="flex items-center gap-2">
+                  <i className="w-2 h-2 rounded-full" style={{ background: s.color }} />
+                  <span>{s.label}</span>
+                  <b className="ml-auto pl-3 tabular-nums">
+                    {fmt(hoverPts[i]![1])} {unit}
+                  </b>
+                </div>
+              ),
+          )}
         </div>
       )}
     </div>
