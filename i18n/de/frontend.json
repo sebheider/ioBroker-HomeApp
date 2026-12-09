@@ -1035,6 +1035,7 @@
   "settings.devices.datapoints": "Datenpunkte",
   "settings.devices.discoverAutomatically": "Automatisch erkennen",
   "settings.devices.discoveredDevicesImportedSaveNow": "Erkannte Geräte übernommen – jetzt speichern",
+  "settings.devices.discoveredDevicesImportedSkipped": "Erkannte Geräte übernommen – jetzt speichern. {count} davon waren schon eingerichtet und bleiben unverändert.",
   "settings.devices.discoveryFailedError": "Erkennung fehlgeschlagen: {error}",
   "settings.devices.editDevice": "Gerät bearbeiten",
   "settings.devices.filterDevices": "Geräte filtern …",

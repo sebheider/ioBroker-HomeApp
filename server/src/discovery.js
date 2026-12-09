@@ -9,14 +9,16 @@
  * ioBroker roles and enum.functions.* are detected with @iobroker/type-detector;
  * enum.rooms.* takes precedence over room guesses.
  *
- * Three layers, in this order (a datapoint claimed by one layer is not used again by a later one):
- *   1. code for two adapters whose naming needs logic: hue (lights, plugs, scene buttons of room groups)
- *      and hm-rpc (Homematic / HomematicIP thermostats, blinds, switches, dimmers, sensors),
- *   2. integration profiles (integrations/): one declarative JSON file per adapter maps its datapoints onto
- *      the generic areas lawn mower, PV system, heat pump, air conditioner and weather station – built-in
- *      profiles plus the user's own ones in the instance data folder,
- *   3. the ioBroker standard roles (discovery/generic.js): lights, sockets, blinds, thermostats, sensors,
- *      air conditioners and a weather station of any adapter that sets them.
+ * Order (a datapoint belongs to one device only; a device whose datapoints were taken before is dropped):
+ *   1. integration profiles (integrations/) reserve their composite devices: one declarative JSON file per
+ *      adapter maps its datapoints onto a lawn mower, PV system, heat pump, air conditioner or weather
+ *      station – things the type detector cannot recognise as a whole and would only find in pieces
+ *      (single sensors, a setpoint as thermostat). Built-in profiles plus the user's own ones.
+ *   2. the ioBroker standard roles and function enums (discovery/generic.js, @iobroker/type-detector) decide
+ *      everything else for every adapter: lights, sockets, blinds, thermostats, sensors, air conditioners and
+ *      a weather station.
+ *   3. adapter-specific code only adds what the roles do not describe: the scene buttons of Hue room groups
+ *      and Hue / Homematic devices without suitable roles (discovery/hue.js, discovery/homematic.js).
  *
  * The result is only a *proposal*: the settings page (POST /api/discovery, routes/core.js) lets the user
  * review and merge it into the configuration by id. Nothing in here writes to ioBroker.
@@ -32,7 +34,7 @@ import { getServerLocale, translate } from './i18n/index.js';
 import { escapeRegExp } from './util/text.js';
 import { discoverHomematic } from './discovery/homematic.js';
 import { discoverHue } from './discovery/hue.js';
-import { COFFEE, enumRoomLookup, objectName, RoomBook } from './discovery/names.js';
+import { enumRoomLookup, objectName, RoomBook } from './discovery/names.js';
 import { discoverGeneric } from './discovery/generic.js';
 import { applyProfiles, loadProfiles } from './integrations/index.js';
 
@@ -50,7 +52,8 @@ const TYPE_ORDER = { light: 0, switch: 1, thermostat: 2, climate: 3, heatpump: 4
  * @property {Map<string, object>} byId the same, by id
  * @property {Map<string, object>} objects the full object list (channels, devices, enums)
  * @property {RoomBook} rooms rooms collected so far
- * @property {(device: object, roomKey: object) => void} add adds a device; its room is resolved at the end
+ * @property {(device: object, roomKey: object) => boolean} add adds a device unless one of its datapoints
+ *   belongs to a device already (then false); its room is resolved at the end
  * @property {(re: RegExp, pred?: (o: object) => boolean) => object[]} matching states whose id matches `re`
  * @property {(id: string) => Promise<unknown>} read current value of a state
  * @property {object[]} scenes scenes collected so far
@@ -59,16 +62,11 @@ const TYPE_ORDER = { light: 0, switch: 1, thermostat: 2, climate: 3, heatpump: 4
  */
 
 /**
- * The scene "all lights off" built from every discovered light and plug (coffee machines and generic
- * sockets excluded); null without lights.
+ * The scene "all lights off" built from every discovered light; null without lights. Sockets and switch
+ * actuators stay out – what they switch is unknown (a function enum "light" makes them lights).
  */
 function allLightsOffScene(devices, t) {
-  const lights = devices.filter(
-    (d) =>
-      (d.type === 'light' || (d.type === 'switch' && !d.id.startsWith('auto_'))) &&
-      (d.states.power || d.states.brightness) &&
-      !COFFEE.test(d.name),
-  );
+  const lights = devices.filter((d) => d.type === 'light' && (d.states.power || d.states.brightness));
   if (!lights.length) return null;
   return {
     id: 'alle_lichter_aus',
@@ -103,6 +101,8 @@ export async function discover(objects, read, { locale = getServerLocale(), prof
   const rooms = new RoomBook(t);
   const devices = [];
   const scenes = [];
+  /** Datapoints that belong to a device already. */
+  const claimed = new Set();
 
   /** @type {DiscoveryContext} */
   const ctx = {
@@ -110,7 +110,13 @@ export async function discover(objects, read, { locale = getServerLocale(), prof
     byId,
     objects,
     rooms,
-    add: (device, roomKey) => devices.push({ ...device, _room: roomKey }),
+    add: (device, roomKey) => {
+      const ids = Object.values(device.states).filter(Boolean);
+      if (ids.some((id) => claimed.has(id))) return false;
+      ids.forEach((id) => claimed.add(id));
+      devices.push({ ...device, _room: roomKey });
+      return true;
+    },
     matching: (re, pred = () => true) => all.filter((o) => re.test(o.id) && pred(o)),
     read,
     scenes,
@@ -119,11 +125,10 @@ export async function discover(objects, read, { locale = getServerLocale(), prof
   };
 
   // fixed order: devices with equal room, type and name (the final sort is stable) and scenes keep it
+  const profiled = await applyProfiles(profiles, ctx);
+  const generic = discoverGeneric({ ...ctx, claimed, weatherClaimed: Object.keys(profiled.weatherStates).length > 0 });
   discoverHue(ctx);
   discoverHomematic(ctx);
-  const profiled = await applyProfiles(profiles, ctx);
-  // roles and function enums add whatever the adapter-specific mappings did not claim
-  const generic = discoverGeneric({ ...ctx, devices, weatherClaimed: Object.keys(profiled.weatherStates).length > 0 });
   const energy = profiled.energy;
   const weatherStates = Object.keys(profiled.weatherStates).length ? profiled.weatherStates : generic.weatherStates;
 

@@ -9,17 +9,11 @@ import { api, type Discovery } from '../../lib/api';
 import { useStore } from '../../lib/store';
 import { DEVICE_TYPES } from '../../lib/deviceTypes';
 import { INTEGRATION_AREAS } from '../../lib/integrations';
+import { mergeById, mergeDevices } from '../../lib/discovery';
 import type { AppConfig, DeviceType } from '../../lib/types';
 import { Modal } from '../../components/ui';
 import { Switch } from './shared';
 import { t } from '../../lib/i18n';
-
-/** Merges two lists by id; entries of `add` win over existing ones with the same id. */
-const mergeById = <T extends { id: string }>(old: T[], add: T[]) => {
-  const m = new Map(old.map((x) => [x.id, x]));
-  for (const x of add) m.set(x.id, x);
-  return [...m.values()];
-};
 
 /** Shows what the discovery found and applies it to the draft (not saved yet). */
 export function DiscoveryDialog({ draft, setDraft, onClose }: { draft: AppConfig; setDraft: (c: AppConfig) => void; onClose: () => void }) {
@@ -42,16 +36,23 @@ export function DiscoveryDialog({ draft, setDraft, onClose }: { draft: AppConfig
 
   const apply = () => {
     if (!found) return;
+    // devices set up before keep their settings; the discovery only adds what is new
+    const merged = replace ? { devices: found.devices, skipped: 0 } : mergeDevices(draft.devices, found.devices);
     setDraft({
       ...draft,
       rooms: replace ? found.rooms : mergeById(draft.rooms, found.rooms),
-      devices: replace ? found.devices : mergeById(draft.devices, found.devices),
+      devices: merged.devices,
       scenes: replace ? found.scenes : mergeById(draft.scenes, found.scenes),
       energy: found.energy ?? draft.energy,
       // weather datapoints mapped by hand win over discovered ones
       weather: found.weather ? { ...draft.weather, states: { ...found.weather.states, ...draft.weather.states } } : draft.weather,
     });
-    toast(t('settings.devices.discoveredDevicesImportedSaveNow'), 'success');
+    toast(
+      merged.skipped
+        ? t('settings.devices.discoveredDevicesImportedSkipped', { count: merged.skipped })
+        : t('settings.devices.discoveredDevicesImportedSaveNow'),
+      'success',
+    );
     onClose();
   };
 

@@ -2,11 +2,17 @@
  * Adapter-independent discovery from the ioBroker standard roles and function enums
  * (@iobroker/type-detector): lights, sockets, blinds, thermostats, sensors and air conditioners of any
  * adapter that sets the roles, plus a local weather station recognised by its measurement roles.
- * Adapter-specific mappings (hue, homematic, integration profiles) run first; only datapoints none of them
- * claimed are added here. Rooms are guessed from the names unless a room enum names them (see discovery.js).
+ *
+ * This is the first and main layer of the discovery (see discovery.js): only the datapoints of the composite
+ * devices of integration profiles (lawn mower, PV system, heat pump …) are reserved before, the adapter
+ * specific code (hue, homematic) only adds what is left afterwards.
+ *
+ * Names come from the channel object, else from the datapoint, without the technical parts adapters add
+ * (see cleanName); "floor - room - device" names give the room, otherwise a room enum (applied in
+ * discovery.js) or a room word in the name does.
  */
 import ChannelDetector from '@iobroker/type-detector';
-import { ENTERTAINMENT, HEATING_ACTUATOR, objectName, parentOf, slug } from './names.js';
+import { ENTERTAINMENT, HEATING_ACTUATOR, cleanName, deviceOf, iconFor, objectName, parentOf, parseFloorRoomName, slug } from './names.js';
 
 /** Sensor controls of the type detector: detector type -> [state name of the value, sensor kind]. */
 const SENSOR_TYPES = {
@@ -20,6 +26,8 @@ const SENSOR_TYPES = {
   fireAlarm: ['ACTUAL', 'smoke'],
   floodAlarm: ['ACTUAL', 'water'],
 };
+/** Sensor kinds whose value is named after the kind when it belongs to another control ("Heizung" humidity). */
+const KIND_NAMES = { humidity: 'names.humidity', lux: 'names.brightness', temperature: 'names.temperature' };
 /** Detector types the discovery turns into devices. */
 const ALLOWED_TYPES = ['light', 'dimmer', 'rgbSingle', 'socket', 'blind', 'thermostat', 'airCondition', ...Object.keys(SENSOR_TYPES)];
 
@@ -180,41 +188,60 @@ function controlDevice(type, detected, byId, t) {
   return null;
 }
 
-/** Datapoints the legacy adapter rules deliberately skipped (entertainment areas, heating relays). */
+/** Datapoints that are no device of their own: Hue entertainment areas and Homematic heating relays. */
 function excluded(id, o) {
   return (
     (/^hue\./.test(id) && ENTERTAINMENT.test(o.name)) || (/^hm-rpc\./.test(id) && HEATING_ACTUATOR.test(o.name) && o.role === 'switch')
   );
 }
 
+/** A control of a Hue room group: only lamps and plugs have a `reachable` state (groups are no devices of their own). */
+const hueGroup = (id, byId) => /^hue\.\d+\./.test(id) && !byId.has(`${parentOf(id)}.reachable`);
+
 /**
- * Adds the controls of every datapoint that is not claimed yet.
- * @param {import('../discovery.js').DiscoveryContext & {devices: object[], weatherClaimed?: boolean}} ctx
- *   `devices`: the devices found by the adapter-specific modules (their datapoints are claimed);
+ * Adds a device for every control of the standard roles whose datapoints no device took before.
+ * @param {import('../discovery.js').DiscoveryContext & {claimed: Set<string>, weatherClaimed?: boolean}} ctx
+ *   `claimed`: datapoints of the devices found before (the composite devices of the integration profiles);
  *   `weatherClaimed`: a profile already provided the weather station (no search by roles)
  * @returns {{weatherStates: Record<string, string>}} the weather station found by its roles (empty if none)
  */
-export function discoverGeneric({ objects, byId, rooms, add, devices, locale, t, weatherClaimed = false }) {
+export function discoverGeneric({ objects, byId, rooms, add, claimed, locale, t, weatherClaimed = false }) {
   const detectorObjects = detectorObjectsOf(objects, byId);
   const keys = Object.keys(detectorObjects).sort();
-  const usedIds = [...new Set(devices.flatMap((d) => Object.values(d.states)))];
-  const claimed = new Set(usedIds);
+  // datapoints taken in this run; the devices are added at the end, once their names are unique
+  const taken = new Set(claimed);
+  const usedIds = [...claimed];
   const detector = new ChannelDetector();
+  /** @type {{device: object, roomKey: object, primary: string, kind?: string}[]} */
+  const found = [];
 
-  /** Adds a sensor for an unclaimed datapoint. */
-  const sensor = (id, kind) => {
-    if (!id || claimed.has(id)) return;
+  /** Name and room key of the device a datapoint belongs to. */
+  const placeOf = (id) => {
+    const channel = detectorObjects[parentOf(id)];
+    const raw = objectName(channel?.common?.name, locale) || byId.get(id)?.name || parentOf(id).split('.').pop();
+    const { floor, room, device } = parseFloorRoomName(cleanName(raw, id));
+    const name = device || id.split('.').pop();
+    return { name, roomKey: room ? rooms.key(room, floor) : rooms.guess(name, floor) };
+  };
+
+  /** Remembers a sensor for a datapoint nobody took yet; `of`: name of the control the value belongs to. */
+  const sensor = (id, kind, of = null) => {
+    if (!id || taken.has(id)) return;
     const o = byId.get(id);
-    const name = o?.name || id.split('.').pop();
-    add(
-      { id: `auto_${slug(id)}`, type: 'sensor', name, states: { value: id }, options: { kind, ...(o?.unit ? { unit: o.unit } : {}) } },
-      rooms.guess(o?.name || ''),
-    );
-    claimed.add(id);
+    const place = placeOf(id);
+    const name = of && place.name === of && KIND_NAMES[kind] ? t(KIND_NAMES[kind]) : place.name;
+    const options = { kind, ...(o?.unit ? { unit: o.unit } : {}) };
+    found.push({
+      device: { id: `auto_${slug(id)}`, type: 'sensor', name, states: { value: id }, options },
+      roomKey: place.roomKey,
+      primary: id,
+      kind,
+    });
+    taken.add(id);
   };
 
   for (const id of [...byId.keys()].sort()) {
-    if (claimed.has(id) || excluded(id, byId.get(id))) continue;
+    if (taken.has(id) || excluded(id, byId.get(id))) continue;
     const controls =
       detector.detect({
         objects: detectorObjects,
@@ -229,24 +256,54 @@ export function discoverGeneric({ objects, byId, rooms, add, devices, locale, t,
       const detected = Object.fromEntries(control.states.filter((s) => s.id).map((s) => [s.name, s.id]));
       if (SENSOR_TYPES[control.type]) {
         const [field, kind] = SENSOR_TYPES[control.type];
+        const own = detected[field] ? placeOf(detected[field]).name : null;
         sensor(detected[field], kind);
         // combined sensors report their second value in SECOND
-        if (control.type === 'temperature') sensor(detected.SECOND, 'humidity');
-        if (control.type === 'motion') sensor(detected.SECOND, 'lux');
+        if (control.type === 'temperature') sensor(detected.SECOND, 'humidity', own);
+        if (control.type === 'motion') sensor(detected.SECOND, 'lux', own);
         continue;
       }
-      if (control.type === 'thermostat') sensor(detected.HUMIDITY, 'humidity');
       const device = controlDevice(control.type, detected, byId, t);
-      if (!device || !Object.values(device.states).some(Boolean)) continue;
-      const { states } = device;
+      const states = device?.states ?? {};
       const primary =
         states.target || states.targetHeat || states.position || states.brightness || states.mode || states.power || states.color;
-      if (claimed.has(primary)) continue;
-      const channel = detectorObjects[parentOf(primary)];
-      const name = objectName(channel?.common?.name, locale) || byId.get(primary)?.name || parentOf(primary).split('.').pop();
-      add({ id: `auto_${slug(primary)}`, type: device.type, name, states, options: device.options }, rooms.guess(name));
-      Object.values(states).forEach((state) => claimed.add(state));
+      // only what can be operated is a device: a read-only control (e.g. the status channel of a blind
+      // actuator next to its writable one) or a Hue room group is none
+      const usable =
+        primary &&
+        byId.get(primary)?.write !== false &&
+        !hueGroup(primary, byId) &&
+        !Object.values(states).some((state) => taken.has(state));
+      if (!usable) {
+        if (control.type === 'thermostat') sensor(detected.HUMIDITY, 'humidity');
+        continue;
+      }
+      const { name, roomKey } = placeOf(primary);
+      const icon = (device.type === 'light' || device.type === 'switch') && iconFor(name);
+      found.push({
+        device: { id: `auto_${slug(primary)}`, type: device.type, name, states, options: device.options, ...(icon ? { icon } : {}) },
+        roomKey,
+        primary,
+      });
+      Object.values(states).forEach((state) => taken.add(state));
+      if (control.type === 'thermostat') sensor(detected.HUMIDITY, 'humidity', name);
     }
   }
+
+  // several channels of one physical device with the same name: sensors get their kind, controls their
+  // channel number appended ("Schrank 3", "Schrank 4")
+  const sameName = new Map();
+  for (const entry of found) {
+    const key = `${deviceOf(entry.primary)}|${entry.device.type}|${entry.device.name}`;
+    sameName.set(key, [...(sameName.get(key) ?? []), entry]);
+  }
+  for (const entries of sameName.values()) {
+    if (entries.length < 2) continue;
+    for (const { device, primary, kind } of entries) {
+      const suffix = kind && KIND_NAMES[kind] ? t(KIND_NAMES[kind]) : primary.split('.').slice(-2, -1)[0];
+      device.name = `${device.name} ${suffix}`;
+    }
+  }
+  for (const { device, roomKey } of found) add(device, roomKey);
   return { weatherStates: weatherClaimed ? {} : weatherStationByRoles(byId) };
 }

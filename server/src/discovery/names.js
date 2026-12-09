@@ -40,16 +40,20 @@ const ROOM_ICONS = [
 ];
 const roomIcon = (name) => ROOM_ICONS.find(([re]) => re.test(name))?.[1] || 'home';
 
-/** Room guess for names that do not carry an explicit room (e.g. Hue lamp names): catalog key of the room. */
+/**
+ * Room guess for devices without a room enum or a "floor - room - device" name: catalog key of the room a
+ * room word in the device name stands for ("Küche Spots" -> kitchen). Only room words count – guessing
+ * rooms from things ("floor lamp" -> living room) would only fit one particular home.
+ */
 const ROOM_KEYWORDS = [
-  [/esstisch|esszimmer|dining/i, 'names.diningRoom'],
-  [/wohnzimmer|kugel|tv|stehlampe|living|floor lamp/i, 'names.livingRoom'],
-  [/küche|kueche|schrank|milch|kaffee|kitchen|cupboard|coffee/i, 'names.kitchen'],
+  [/esszimmer|essbereich|dining/i, 'names.diningRoom'],
+  [/wohnzimmer|living/i, 'names.livingRoom'],
+  [/küche|kueche|kitchen/i, 'names.kitchen'],
   [/keller|basement|cellar/i, 'names.basement'],
-  [/garten|mauer|terasse|terrasse|blumenbeet|trockenmauer|außen|aussen|garden|outdoor|outside|terrace|patio/i, 'names.outdoor'],
-  [/schlaf|bedroom/i, 'names.bedroom'],
-  [/büro|buero|office/i, 'names.office'],
-  [/bad|bath/i, 'names.bathroom'],
+  [/garten|terrasse|außen|aussen|garden|outdoor|outside|terrace|patio/i, 'names.outdoor'],
+  [/schlafzimmer|bedroom/i, 'names.bedroom'],
+  [/büro|buero|arbeitszimmer|office|study/i, 'names.office'],
+  [/badezimmer|\bbad\b|bathroom/i, 'names.bathroom'],
 ];
 
 /**
@@ -73,8 +77,20 @@ const SCENE_ICONS = [
  */
 export const sceneIcon = (label) => SCENE_ICONS.find(([re]) => re.test(label))?.[1] || 'light';
 
-/** Coffee machines are switched like lamps but are no light (German and English names). */
-export const COFFEE = /kaffee|coffee/i;
+/** Icon suggestion for a light or switch, derived from its name (German and English; first match wins). */
+const DEVICE_ICONS = [
+  [/stehlampe|stehleuchte|floor lamp/i, 'lamp'],
+  [/kaffee|coffee|espresso/i, 'coffee'],
+  [/fernseher|\btv\b|television/i, 'tv'],
+  [/waschmaschine|trockner|washing|dryer/i, 'washing'],
+];
+
+/**
+ * Icon a device name suggests, or undefined (the device type's default icon applies).
+ * @param {string} name
+ * @returns {string|undefined}
+ */
+export const iconFor = (name) => DEVICE_ICONS.find(([re]) => re.test(name))?.[1];
 /** Heating actuators switch relays like lights but are none. */
 export const HEATING_ACTUATOR = /heizaktor|heizung|heating/i;
 /** Hue entertainment areas are no lamps. */
@@ -122,16 +138,33 @@ export function enumRoomLookup(objects, locale) {
 export const deviceOf = (id) => id.split('.').slice(0, 3).join('.');
 
 /**
- * Splits the Homematic naming convention "floor - room - device":
- * "EG - Küche - Rollade:4.LEVEL" -> { floor: 'EG', room: 'Küche', device: 'Rollade' }.
+ * Device name from an object name, without the technical parts adapters add to it: a Homematic channel
+ * suffix ("Rollade:4.LEVEL", "Rollade:4") and a trailing state name ("Esstisch.bri" for `hue.0.Esstisch.bri`).
+ * @param {unknown} name object name
+ * @param {string} [id] id of the object the name belongs to
+ * @returns {string}
+ */
+export function cleanName(name, id = '') {
+  let text = String(name || '')
+    .trim()
+    .replace(/:\d+(\..*)?$/, '');
+  const state = id.split('.').pop();
+  if (state && text.toLowerCase().endsWith(`.${state.toLowerCase()}`)) text = text.slice(0, -state.length - 1);
+  return text.trim();
+}
+
+/**
+ * Splits the naming convention "floor - room - device" (common on Homematic CCUs, usable with any adapter):
+ * "EG - Küche - Rollade:4.LEVEL" -> { floor: 'EG', room: 'Küche', device: 'Rollade' }. Other names are
+ * returned as the device name.
  * @param {unknown} name
  * @returns {{floor: string|null, room: string|null, device: string}}
  */
-export function parseHmName(name) {
-  const clean = String(name || '').replace(/:\d+\..*$/, '');
-  const m = clean.match(/^(EG|OG|KG|DG)\s*-\s*(.+?)\s*-\s*(.+)$/);
+export function parseFloorRoomName(name) {
+  const clean = cleanName(name);
+  const m = clean.match(/^(EG|OG|KG|DG|UG)\s*-\s*(.+?)\s*-\s*(.+)$/);
   if (m) return { floor: m[1], room: m[2].trim(), device: m[3].trim() };
-  return { floor: null, room: null, device: clean.trim() };
+  return { floor: null, room: null, device: clean };
 }
 
 /**

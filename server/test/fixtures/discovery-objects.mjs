@@ -14,7 +14,7 @@ const list = [
   { id: 'hue.0.Kaffee_Steckdose.reachable', name: 'Kaffee Steckdose.reachable', role: 'indicator.reachable', type: 'boolean' },
   { id: 'hue.0.Esstisch.on', name: 'Esstisch.on', role: 'switch.light', type: 'boolean', write: true },
   { id: 'hue.0.Esstisch.reachable', name: 'Esstisch.reachable', role: 'indicator.reachable', type: 'boolean' },
-  { id: 'hue.0.Esstisch.bri', name: 'Esstisch.bri', role: 'level.dimmer', type: 'number', write: true },
+  { id: 'hue.0.Esstisch.bri', name: 'Esstisch.bri', role: 'level.dimmer', type: 'number', write: true, max: 254 },
   { id: 'hue.0.TV_Entertainment.on', name: 'TV Entertainment.on', role: 'switch.light', type: 'boolean', write: true },
   { id: 'hue.0.TV_Entertainment.reachable', name: 'TV Entertainment.reachable', role: 'indicator.reachable', type: 'boolean' },
   { id: 'hue.0.Bridge.Wohnzimmer.scene_Nachtlicht', name: 'Scene Nachtlicht', role: 'button', type: 'boolean', write: true },

@@ -8,19 +8,28 @@ import { IoBrokerSource } from '../src/iobroker.js';
 
 const result = await discover(objects, read);
 const device = (id) => result.devices.find((d) => d.id === id);
+/** The device a datapoint belongs to. */
+const byState = (id, list = result.devices) => list.find((d) => Object.values(d.states).includes(id));
 
-test('hue: dimmable lamps, plugs and room scene buttons', () => {
-  assert.deepEqual(device('hue_stehlampe'), {
-    id: 'hue_stehlampe',
+test('every datapoint belongs to one device only', () => {
+  const ids = result.devices.flatMap((d) => Object.values(d.states));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('hue: lamps through the standard roles, the scene buttons of room groups from the hue code', () => {
+  assert.deepEqual(byState('hue.0.Stehlampe.level'), {
+    id: 'auto_hue_0_stehlampe_level',
     type: 'light',
     name: 'Stehlampe',
-    room: 'wohnzimmer',
+    room: 'sonstiges',
+    icon: 'lamp',
     states: { power: 'hue.0.Stehlampe.on', brightness: 'hue.0.Stehlampe.level' },
     options: { brightnessMax: 100 },
   });
-  assert.equal(device('hue_esstisch').options.brightnessMax, 254, '.bri datapoints range up to 254');
-  assert.equal(device('hue_kaffee_steckdose').type, 'switch');
-  assert.equal(device('hue_kaffee_steckdose').icon, 'coffee');
+  assert.equal(byState('hue.0.Esstisch.bri').name, 'Esstisch', 'the state name is cut off the object name');
+  assert.equal(byState('hue.0.Esstisch.bri').options.brightnessMax, 254);
+  // the adapter gives the plug the role of a light; only its icon comes from the name
+  assert.deepEqual([byState('hue.0.Kaffee_Steckdose.on').type, byState('hue.0.Kaffee_Steckdose.on').icon], ['light', 'coffee']);
   assert.equal(
     result.devices.some((d) => /entertainment/i.test(d.name)),
     false,
@@ -36,34 +45,39 @@ test('hue: dimmable lamps, plugs and room scene buttons', () => {
   assert.equal(result.scenes.find((s) => s.id === 'hue_esszimmer_lesen').icon, 'desk');
 });
 
-test('homematic: thermostat, blinds, switches, dimmer and sensors', () => {
-  const thermo = device('hm_hm_rpc_0_therm1_1');
-  assert.equal(thermo.type, 'thermostat');
-  assert.equal(thermo.room, 'kueche');
+test('homematic: thermostat, blinds, switches, dimmer and sensors through the standard roles, without duplicates', () => {
+  const thermo = byState('hm-rpc.0.THERM1.1.SET_POINT_TEMPERATURE');
+  assert.deepEqual([thermo.type, thermo.name, thermo.room], ['thermostat', 'Heizung', 'kueche'], '"floor - room - device" names');
   assert.deepEqual(thermo.options, { min: 4.5, max: 30.5, step: 0.5 });
   assert.equal(thermo.states.current, 'hm-rpc.0.THERM1.1.ACTUAL_TEMPERATURE');
-  assert.equal(device('hm_hm_rpc_0_therm1_1_hum').states.value, 'hm-rpc.0.THERM1.1.HUMIDITY');
+  const humidity = byState('hm-rpc.0.THERM1.1.HUMIDITY');
+  assert.deepEqual([humidity.name, humidity.room, humidity.options.kind], ['Luftfeuchte', 'kueche', 'humidity']);
 
+  // one blind per actuator: the read-only status channel 3 is no second blind
+  const blinds = result.devices.filter((d) => d.type === 'blind');
+  assert.deepEqual(blinds.map((d) => d.states.position).sort(), ['hm-rpc.0.BLIND1.4.LEVEL', 'hm-rpc.0.BLIND2.4.LEVEL']);
   // a room that exists on two floors gets the floor appended
-  assert.equal(device('hm_hm_rpc_0_blind1_4').room, 'flur_eg');
-  assert.equal(device('hm_hm_rpc_0_blind2_4').room, 'flur_kg');
-  assert.equal(device('hm_hm_rpc_0_other_4'), undefined, 'channel 4 without blind transmitter is no blind');
+  assert.deepEqual([byState('hm-rpc.0.BLIND1.4.LEVEL').room, byState('hm-rpc.0.BLIND2.4.LEVEL').room], ['flur_eg', 'flur_kg']);
+  assert.equal(byState('hm-rpc.0.OTHER.4.LEVEL'), undefined, 'a plain level is no blind');
 
-  // two channels of one actuator are numbered; the room prefix is stripped from the name
-  assert.equal(device('hm_hm_rpc_0_sw1_3').name, 'Schrank 3');
-  assert.equal(device('hm_hm_rpc_0_sw1_4').name, 'Schrank 4');
-  assert.equal(
-    result.devices.some((d) => d.id.includes('heat1')),
-    false,
-    'heating actuators are no lights',
+  // switch actuators are switches (what they switch is unknown); channels of one actuator are numbered and the
+  // room prefix is stripped from the name
+  assert.deepEqual(
+    ['hm-rpc.0.SW1.3.STATE', 'hm-rpc.0.SW1.4.STATE'].map((id) => [byState(id).type, byState(id).name, byState(id).room]),
+    [
+      ['switch', 'Schrank 3', 'wohnzimmer'],
+      ['switch', 'Schrank 4', 'wohnzimmer'],
+    ],
   );
+  assert.equal(byState('hm-rpc.0.HEAT1.3.STATE'), undefined, 'heating actuators are left out');
 
-  const dimmer = device('hm_hm_rpc_0_dim1_1');
+  const dimmer = byState('hm-rpc.0.DIM1.1.LEVEL');
   assert.deepEqual([dimmer.type, dimmer.icon, dimmer.room, dimmer.options.brightnessMax], ['light', 'lamp', 'schlafzimmer', 1.01]);
 
-  assert.equal(device('hm_hm_rpc_0_lux1_1_lux').room, 'aussen');
-  assert.equal(device('hm_hm_rpc_0_temp1_1_temp').room, 'sonstiges');
-  assert.ok(device('hm_hm_rpc_0_temp1_1_hum'));
+  // sensors without a room in their name are not placed by guesswork
+  assert.equal(byState('hm-rpc.0.LUX1.1.AVERAGE_ILLUMINATION').room, 'sonstiges');
+  assert.equal(byState('hm-rpc.0.TEMP1.1.TEMPERATURE').room, 'sonstiges');
+  assert.equal(byState('hm-rpc.0.TEMP1.1.HUMIDITY').name, 'Temperatursensor Feuchte');
 });
 
 test('e3dc: energy block with only the datapoints that exist', () => {
@@ -158,9 +172,9 @@ test('"all lights off" scene, sorting and room list', () => {
   const off = result.scenes[0];
   assert.equal(off.id, 'alle_lichter_aus');
   assert.equal(
-    off.actions.some((a) => a.state.includes('Kaffee')),
+    off.actions.some((a) => a.state.startsWith('hm-rpc.0.SW1.')),
     false,
-    'the coffee machine is not a light',
+    'switch actuators and sockets are no lights',
   );
   assert.ok(
     off.actions.some((a) => a.state === 'hm-rpc.0.DIM1.1.LEVEL' && a.value === 0),
@@ -191,10 +205,9 @@ test('an English run names rooms, devices, modes and scenes in English; device i
     en.rooms.find((r) => r.id === 'other'),
     { id: 'other', name: 'Other', icon: 'home' },
   );
-  assert.equal(byId('hm_hm_rpc_0_temp1_1_temp').room, 'other');
-  assert.deepEqual([byId('hm_hm_rpc_0_temp1_1_temp').name, byId('hm_hm_rpc_0_temp1_1_hum').name], ['Temperature', 'Humidity']);
-  assert.equal(byId('hm_hm_rpc_0_lux1_1_lux').room, 'outdoor');
-  assert.equal(byId('hm_hm_rpc_0_therm1_1').name, 'Heating');
+  assert.equal(byState('hm-rpc.0.TEMP1.1.TEMPERATURE', en.devices).room, 'other');
+  assert.equal(byState('hm-rpc.0.THERM1.1.HUMIDITY', en.devices).name, 'Humidity', 'invented names follow the language');
+  assert.equal(byState('hm-rpc.0.TEMP1.1.TEMPERATURE', en.devices).name, 'Temperatursensor', 'object names are user data');
   const ac = byId('daikin_12345678_1234_1234_1234_123456789abc');
   assert.equal(ac.name, 'AC Büro');
   assert.deepEqual(
@@ -215,10 +228,10 @@ test('an English run names rooms, devices, modes and scenes in English; device i
 
 test('English object names: rooms are guessed, translated names follow the language of the run', async () => {
   const list = new Map([
-    ['hue.0.Coffee.on', { id: 'hue.0.Coffee.on', name: 'Coffee machine.on', role: 'switch.light', type: 'boolean', write: true }],
+    ['hue.0.Coffee.on', { id: 'hue.0.Coffee.on', name: 'Kitchen coffee machine.on', role: 'switch.light', type: 'boolean', write: true }],
     [
       'hue.0.Coffee.reachable',
-      { id: 'hue.0.Coffee.reachable', name: 'Coffee machine.reachable', role: 'indicator.reachable', type: 'boolean' },
+      { id: 'hue.0.Coffee.reachable', name: 'Kitchen coffee machine.reachable', role: 'indicator.reachable', type: 'boolean' },
     ],
     ['hue.0.Lamp.on', { id: 'hue.0.Lamp.on', name: 'Living room lamp.on', role: 'switch.light', type: 'boolean', write: true }],
     [
@@ -233,9 +246,13 @@ test('English object names: rooms are guessed, translated names follow the langu
     ['enum.rooms.office', { type: 'enum', common: { name: { de: 'Arbeitszimmer', en: 'Study' }, members: ['hue.0.Lamp'] } }],
   ]);
   const en = await discover(list, async () => undefined, { locale: 'en' });
-  const coffee = en.devices.find((d) => d.id === 'hue_coffee');
-  assert.deepEqual([coffee.type, coffee.icon, coffee.room], ['switch', 'coffee', 'kitchen']);
-  assert.equal(en.devices.find((d) => d.id === 'hue_lamp').room, 'study');
+  const coffee = byState('hue.0.Coffee.on', en.devices);
+  assert.deepEqual(
+    [coffee.name, coffee.icon, coffee.room],
+    ['Coffee machine', 'coffee', 'kitchen'],
+    'room words count; the room prefix is stripped',
+  );
+  assert.equal(byState('hue.0.Lamp.level', en.devices).room, 'study');
   assert.deepEqual(
     en.rooms.map((r) => [r.name, r.icon]),
     [
@@ -244,9 +261,12 @@ test('English object names: rooms are guessed, translated names follow the langu
     ],
   );
   assert.equal(en.scenes.find((s) => s.name === 'Office: Cinema').icon, 'clapperboard');
-  assert.deepEqual(en.scenes[0].actions, [{ state: 'hue.0.Lamp.on', value: false }], 'the coffee machine is not a light');
+  assert.deepEqual(
+    en.scenes[0].actions.map((a) => a.state),
+    ['hue.0.Coffee.on', 'hue.0.Lamp.on'],
+  );
   const de = await discover(list, async () => undefined, { locale: 'de' });
-  assert.equal(de.devices.find((d) => d.id === 'hue_lamp').room, 'arbeitszimmer');
+  assert.equal(byState('hue.0.Lamp.level', de.devices).room, 'arbeitszimmer');
   assert.equal(de.rooms.find((r) => r.id === 'kueche').name, 'Küche');
 });
 
@@ -361,7 +381,7 @@ test('a local weather station of any adapter is recognised by its measurement ro
   assert.deepEqual(forecastOnly.integrations, []);
 });
 
-test('legacy rules remain a fallback without roles, channels or enums', async () => {
+test('the hue and homematic code adds the devices whose datapoints carry no roles', async () => {
   const sparse = new Map([...objects].map(([id, o]) => [id, { ...o, role: undefined }]));
   const proposal = await discover(sparse, read);
   assert.ok(proposal.devices.some((d) => d.id === 'hm_hm_rpc_0_therm1_1'));
@@ -376,9 +396,9 @@ test('explicit room enums also override legacy adapter guesses, including state 
   list.set('enum.rooms.sensor', { type: 'enum', common: { name: 'Archiv', members: ['hm-rpc.0.TEMP1.1'] } });
   list.set('enum.rooms.state', { type: 'enum', common: { name: 'Labor', members: ['hm-rpc.0.TEMP1.1.TEMPERATURE'] } });
   const proposal = await discover(list, read);
-  assert.equal(proposal.devices.find((d) => d.id === 'hue_stehlampe').room, 'leseraum');
-  assert.equal(proposal.devices.find((d) => d.id === 'hm_hm_rpc_0_temp1_1_temp').room, 'labor');
-  assert.equal(proposal.devices.find((d) => d.id === 'hm_hm_rpc_0_temp1_1_hum').room, 'archiv');
+  assert.equal(byState('hue.0.Stehlampe.level', proposal.devices).room, 'leseraum');
+  assert.equal(byState('hm-rpc.0.TEMP1.1.TEMPERATURE', proposal.devices).room, 'labor');
+  assert.equal(byState('hm-rpc.0.TEMP1.1.HUMIDITY', proposal.devices).room, 'archiv');
 });
 
 test('nonzero instances, arbitrary weather topics and Hue scene groups are discovered', async () => {

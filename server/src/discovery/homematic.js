@@ -1,12 +1,10 @@
 /**
- * Homematic / HomematicIP (adapter `hm-rpc`): thermostats, blinds, switches, dimmers and sensors. Rooms and
- * floors come from the naming convention "EG - Küche - Rollade" (see parseHmName), otherwise from the
- * device name.
+ * Homematic / HomematicIP (adapter `hm-rpc`): thermostats, blinds, switches, dimmers and sensors whose
+ * datapoints the ioBroker standard roles do not describe well enough for the type detector (discovery.js runs
+ * it first; datapoints it took are skipped here). Rooms and floors come from the naming convention
+ * "EG - Küche - Rollade" (see parseFloorRoomName), otherwise from the device name.
  */
-import { HEATING_ACTUATOR, deviceOf, parentOf, parseHmName, slug } from './names.js';
-
-/** Standing lamps get the lamp icon. */
-const FLOOR_LAMP = /stehlampe|floor lamp/i;
+import { HEATING_ACTUATOR, deviceOf, iconFor, parentOf, parseFloorRoomName, slug } from './names.js';
 
 /**
  * Adds the devices.
@@ -36,7 +34,7 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
   // Radiator thermostats: SET_POINT_TEMPERATURE + ACTUAL_TEMPERATURE (+ humidity)
   for (const o of matching(/^hm-rpc\.\d+\.[^.]+\.\d+\.SET_POINT_TEMPERATURE$/)) {
     const base = parentOf(o.id);
-    const roomKey = hmRoom(parseHmName(o.name));
+    const roomKey = hmRoom(parseFloorRoomName(o.name));
     const states = { target: o.id };
     if (byId.has(`${base}.ACTUAL_TEMPERATURE`)) states.current = `${base}.ACTUAL_TEMPERATURE`;
     add(
@@ -56,20 +54,21 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
   for (const o of matching(/^hm-rpc\.\d+\.[^.]+\.4\.LEVEL$/, (x) => x.write)) {
     const sibling = byId.get(o.id.replace(/\.4\.LEVEL$/, '.3.LEVEL'));
     if (!sibling || sibling.role !== 'level.blind') continue;
-    const hm = parseHmName(o.name);
+    const hm = parseFloorRoomName(o.name);
     add(
       { id: `hm_${slug(parentOf(o.id))}`, type: 'blind', name: hm.device || t('names.blind'), states: { position: o.id }, options: {} },
       hmRoom(hm),
     );
   }
 
-  // Switchable lights: role "switch" STATE datapoints (heating actuator relays are not lights)
+  // Switch actuators: role "switch" STATE datapoints (heating actuator relays are left out). What they switch
+  // is unknown – a function enum "light" makes the type detector take them as lights before this runs.
   const isSwitch = (x) => /\.\d+\.STATE$/.test(x.id) && x.role === 'switch';
   // switch channels per device, counted once instead of scanning all objects for every switch
   const switchesPerDevice = new Map();
   for (const x of all) if (isSwitch(x)) switchesPerDevice.set(deviceOf(x.id), (switchesPerDevice.get(deviceOf(x.id)) || 0) + 1);
   for (const o of matching(/^hm-rpc\.\d+\.[^.]+\.\d+\.STATE$/, (x) => x.role === 'switch' && x.write)) {
-    const hm = parseHmName(o.name);
+    const hm = parseFloorRoomName(o.name);
     if (HEATING_ACTUATOR.test(hm.device)) continue;
     const channel = o.id.split('.').slice(-2, -1)[0];
     // actuators with several switch channels get the channel number appended to the name
@@ -77,11 +76,11 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
     add(
       {
         id: `hm_${slug(parentOf(o.id))}`,
-        type: 'light',
+        type: 'switch',
         name: sameDevice > 1 ? `${hm.device} ${channel}` : hm.device,
         states: { power: o.id },
         options: {},
-        icon: 'ceiling',
+        ...(iconFor(hm.device) ? { icon: iconFor(hm.device) } : {}),
       },
       hmRoom(hm),
     );
@@ -89,7 +88,7 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
 
   // Dimmer actuators (e.g. standing lamp): the level doubles as on/off
   for (const o of matching(/^hm-rpc\.\d+\.[^.]+\.1\.LEVEL$/, (x) => x.role === 'level.dimmer' && x.write)) {
-    const hm = parseHmName(o.name);
+    const hm = parseFloorRoomName(o.name);
     add(
       {
         id: `hm_${slug(parentOf(o.id))}`,
@@ -97,7 +96,7 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
         name: hm.device,
         states: { brightness: o.id },
         options: { brightnessMax: o.max ?? 1 },
-        icon: FLOOR_LAMP.test(hm.device) ? 'lamp' : 'light',
+        icon: iconFor(hm.device) ?? 'light',
       },
       hmRoom(hm),
     );
@@ -112,7 +111,7 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
       states: { value: o.id },
       options: { kind: 'lux' },
     };
-    add(sensor, hmRoom(parseHmName(o.name), 'names.outdoor'));
+    add(sensor, hmRoom(parseFloorRoomName(o.name), 'names.outdoor'));
   }
   for (const o of matching(/^hm-rpc\.\d+\.[^.]+\.1\.TEMPERATURE$/, (x) => x.role === 'value.temperature')) {
     const base = parentOf(o.id);

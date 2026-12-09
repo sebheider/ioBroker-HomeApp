@@ -1,8 +1,9 @@
 /**
- * Philips Hue (adapter `hue`): lights and smart plugs, and the saved scenes of room groups. Hue lamps carry
- * no room, so the room is guessed from the lamp name.
+ * Philips Hue (adapter `hue`): the saved scenes of room groups (scene buttons, which the type detector does
+ * not know), plus lights and smart plugs the type detector did not take already (discovery.js runs it first).
+ * Hue lamps carry no room, so the room is guessed from the lamp name.
  */
-import { COFFEE, ENTERTAINMENT, objectName, parentOf, sceneIcon, slug } from './names.js';
+import { ENTERTAINMENT, iconFor, objectName, parentOf, sceneIcon, slug } from './names.js';
 
 /**
  * Adds the lights and plugs and collects the scenes of the room groups.
@@ -28,7 +29,7 @@ export function discoverHue({ byId, objects, rooms, add, matching, scenes, local
         states,
         // `bri` datapoints range up to 254, `level` up to 100
         options: dimmer ? { brightnessMax: dimmer.id.endsWith('.bri') ? 254 : 100 } : {},
-        ...(isPlug && COFFEE.test(name) ? { icon: 'coffee' } : {}),
+        ...(iconFor(name) ? { icon: iconFor(name) } : {}),
       },
       rooms.guess(name),
     );

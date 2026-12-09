@@ -1035,6 +1035,7 @@
   "settings.devices.datapoints": "Datapoints",
   "settings.devices.discoverAutomatically": "Discover automatically",
   "settings.devices.discoveredDevicesImportedSaveNow": "Discovered devices imported — save now",
+  "settings.devices.discoveredDevicesImportedSkipped": "Discovered devices imported — save now. {count} of them were already set up and stay unchanged.",
   "settings.devices.discoveryFailedError": "Discovery failed: {error}",
   "settings.devices.editDevice": "Edit device",
   "settings.devices.filterDevices": "Filter devices…",
