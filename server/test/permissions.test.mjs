@@ -1,12 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { analyseWrite, buildFixScript, controlIds, userIdOf } from '../src/permissions.js';
+import { analyseWrite, buildFixScript, controlIds, isAdministrator, userIdOf } from '../src/permissions.js';
 
 const admin = { owner: 'system.user.admin', ownerGroup: 'system.group.administrator', state: 0x664, object: 0x664 };
 
 test('user id from login name', () => {
   assert.equal(userIdOf('homeapp'), 'system.user.homeapp');
   assert.equal(userIdOf(' Home App '), 'system.user.home_app');
+  // an id that already has the prefix is kept as it is
+  assert.equal(userIdOf('system.user.x'), 'system.user.x');
+  assert.equal(userIdOf('system.user.Anna'), 'system.user.Anna');
+});
+
+test('administrators: the admin user and every member of the administrator group', () => {
+  assert.equal(isAdministrator('system.user.admin'), true);
+  assert.equal(isAdministrator('system.user.anna', ['system.group.user', 'system.group.administrator']), true);
+  assert.equal(isAdministrator('system.user.anna', ['system.group.user']), false);
+  assert.equal(isAdministrator('system.user.anna'), false);
 });
 
 test('user in group "user" is "others" for admin-owned states (the reported problem)', () => {

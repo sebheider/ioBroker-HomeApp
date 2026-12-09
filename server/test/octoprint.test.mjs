@@ -138,7 +138,7 @@ test('finishReason and connection messages', () => {
   assert.match(connectionMessage({ status: 403 }), /API-Key/);
   assert.match(connectionMessage({ code: 'ECONNREFUSED' }), /abgelehnt/);
   assert.match(connectionMessage({ code: 'DEPTH_ZERO_SELF_SIGNED_CERT' }), /Zertifikat/);
-  assert.match(connectionMessage({ code: 'ETIMEDOUT', message: 'Zeitüberschreitung' }), /nicht erreichbar/);
+  assert.match(connectionMessage({ code: 'ETIMEDOUT', message: 'timed out' }), /nicht erreichbar/);
 });
 
 /** Service whose source is replaced by `read` (no timers). */
@@ -261,7 +261,7 @@ test('PrinterService: only connection settings reconnect; data is only pushed on
   s.stop();
   assert.equal(s.configure({ enabled: false, host: '10.0.0.10' }), true);
   assert.equal(s.status().enabled, false);
-  await assert.rejects(s.snapshot(), /Kein 3D-Drucker/);
+  await assert.rejects(s.snapshot(), /No 3D printer configured/);
 });
 
 test('demo printer: prints, cools down afterwards and draws its webcam picture', async () => {
@@ -280,7 +280,7 @@ test('demo printer: prints, cools down afterwards and draws its webcam picture',
   assert.match(snap.body.toString(), /<svg/);
   const temps = await demo.temps(t0);
   assert.equal(temps.tool0.actual.length, 181);
-  await assert.rejects(demo.openStream(), /Demo/);
+  await assert.rejects(demo.openStream(), /demo mode/);
 
   const s = new PrinterService();
   s.configure({}, { demo: true });

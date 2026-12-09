@@ -14,7 +14,6 @@ export const VERSION_FILES = [
   'client/package.json',
   'client/package-lock.json',
   'server/package.json',
-  'server/package-lock.json',
   'io-package.json',
 ];
 

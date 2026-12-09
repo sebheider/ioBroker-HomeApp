@@ -34,6 +34,7 @@
   "files": [
     "admin",
     "client/dist",
+    "i18n/*/server*.json",
     "io-package.json",
     "lib",
     "main.js",
@@ -42,13 +43,8 @@
   "dependencies": {
     "@iobroker/adapter-core": "^3.3.2",
     "@iobroker/type-detector": "^6.2.0",
-    "@iobroker/ws": "^3.1.3",
     "express": "^4.21.2",
-    "socket.io-client": "^4.8.1",
     "ws": "^8.23.1"
-  },
-  "overrides": {
-    "ws": "$ws"
   },
   "iobroker": {
     "adapter": "homeapp"

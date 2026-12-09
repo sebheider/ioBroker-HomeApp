@@ -1,48 +1,37 @@
 /**
- * ioBroker connection.
+ * ioBroker connection through the adapter object of the web adapter.
  *
- * Two wire protocols are supported:
- *   - "ws"        pure WebSocket of ioBroker admin (v6+) and the ws adapter, via `@iobroker/ws`
- *   - "socketio"  classic socket.io of the web / socketio adapters
+ * HomeApp runs as an extension inside ioBroker.web (see lib/web.js). web hands every extension its own adapter
+ * object, so HomeApp reads, subscribes and writes states directly in the ioBroker databases – there is no
+ * network connection, no login and no token. Since web 9.5.0 the subscriptions made through that object belong
+ * to the extension: web releases them when the extension stops. State changes reach HomeApp through the
+ * `stateChange()` method of the extension, which forwards them to {@link IoBrokerSource#onStateChange}.
  *
- * Authentication: if a user is configured, an OAuth2 access token is requested
- * (`POST /oauth/token`, password grant) and passed to the socket. Tokens live for
- * one hour, so the connection is renewed with a fresh token after 50 minutes.
+ * Permissions: reading uses the rights of web (the dashboard shows exactly the datapoints its configuration
+ * names). Writing happens with the rights of the user logged in at web (or web's default user when web runs
+ * without authentication): js-controller checks the object ACL for the `user` option of every write, the same
+ * way it does for the socket clients of web.
  *
- * The user needs read (and for control: write) permission on the states – in the
- * ioBroker admin the user must be a member of a group such as "user".
- *
- * Interface shared with the demo source: `states` (Map), `start/stop`, `setIds`,
- * `set`, `search`, `read`, `status` and the events `state`, `connection`, `objects`.
+ * Interface shared with the demo source (demo.js): `states` (Map), `objects` (Map), `discoveryObjects`,
+ * `discoveryReady`, `connected`, `start/stop`, `setIds`, `set`, `read`, `search`, `status` and the events
+ * `state`, `connection` and `objects`.
  */
 import { EventEmitter } from 'node:events';
-import { createRequire } from 'node:module';
-import http from 'node:http';
-import https from 'node:https';
-import WebSocket from 'ws';
-import { Socket, io as socketIo } from 'socket.io-client';
 import { objectName } from './discovery/names.js';
-import { analyseWrite, userIdOf } from './permissions.js';
+import { LocalizedError, errorText } from './i18n/index.js';
+import { analyseWrite, isAdministrator } from './permissions.js';
 import { searchObjects } from './util/states.js';
-import { addTimeout, clearTimeouts } from './util/timers.js';
 
-const require = createRequire(import.meta.url);
-require('@iobroker/ws'); // registers globalThis.io.connect (plain websocket protocol of ioBroker admin / ws adapter)
+/** The object list (search, discovery, value types) is reloaded on demand when it is older than this. */
+const OBJECTS_MAX_AGE_MS = 10 * 60 * 1000;
+/** Object types besides states that the adapter-independent discovery needs. */
+const DISCOVERY_TYPES = ['channel', 'device', 'enum'];
+/** Objects whose ACL is checked at the same time by {@link IoBrokerSource#checkWriteAccess}. */
+const ACL_BATCH = 20;
+/** js-controller's error text for a missing permission (ERROR_PERMISSION). */
+const PERMISSION_ERROR = 'permissionError';
 
-/** A connection is renewed (new token) after this time; ioBroker access tokens live for one hour. */
-const TOKEN_REFRESH_MS = 50 * 60 * 1000;
-/** Wait before the next attempt after a failed login / unreachable host. */
-const RETRY_MS = 10000;
-/** How long a request (setState, getObject, ...) may take before it counts as failed. */
-const REQUEST_TIMEOUT_MS = 10000;
-const PERMISSION_HINT =
-  'Keine Berechtigung: Der ioBroker-Benutzer ist keiner Gruppe mit Lese-/Schreibrechten zugeordnet (Admin → Benutzer/Gruppen → Gruppe "user" oder "administrator").';
-const WRITE_DENIED =
-  'Keine Schreibberechtigung für diesen Datenpunkt. Vermutlich gehört er einer anderen Gruppe (Objektrechte): siehe Einstellungen → Verbindung → „Schreibrechte prüfen“.';
-/** Error codes / messages that mean "host not reachable" (as opposed to a rejected login). */
-const NETWORK_ERROR = /ECONN|EHOST|ENOTFOUND|ETIMEDOUT|Zeit|EAI_AGAIN/;
-
-/** Parses ioBroker value types so a UI value always matches the target object. */
+/** Converts a value of the UI to the type of the target object, so a switch never writes "true" as text. */
 export function coerce(value, type) {
   if (type === 'boolean') return value === true || value === 1 || value === '1' || value === 'true';
   if (type === 'number') {
@@ -53,365 +42,248 @@ export function coerce(value, type) {
   return value;
 }
 
-/** Minimal HTTP(S) form POST (used for the OAuth2 token request). Resolves with status code and body text. */
-function postForm(urlString, form, verifySsl) {
-  return new Promise((resolve, reject) => {
-    const url = new URL(urlString);
-    const body = new URLSearchParams(form).toString();
-    const lib = url.protocol === 'https:' ? https : http;
-    const req = lib.request(
-      url,
-      {
-        method: 'POST',
-        rejectUnauthorized: verifySsl,
-        timeout: 8000,
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body) },
-      },
-      (res) => {
-        let text = '';
-        res.on('data', (c) => (text += c));
-        res.on('end', () => resolve({ status: res.statusCode, text }));
-      },
-    );
-    req.on('timeout', () => req.destroy(new Error('Zeitüberschreitung')));
-    req.on('error', reject);
-    req.end(body);
-  });
+/** Search entry of a state object (what the datapoint search and the settings show). */
+function searchEntry(id, common = {}) {
+  return {
+    id,
+    name: objectName(common.name),
+    type: common.type,
+    role: common.role,
+    unit: common.unit,
+    write: common.write !== false,
+    min: common.min,
+    max: common.max,
+    states: common.states && typeof common.states === 'object' && !Array.isArray(common.states) ? common.states : undefined,
+  };
 }
 
-/** Connection to ioBroker (ws / socketio adapter or admin) incl. OAuth2 login. */
+/** True for js-controller's permission error, however it is wrapped. */
+const isPermissionError = (err) => String(err?.message ?? err).includes(PERMISSION_ERROR);
+
+/** States of ioBroker, read and written through the adapter object of the web adapter. */
 export class IoBrokerSource extends EventEmitter {
-  constructor() {
+  /** @type {ioBroker.Adapter|null} */
+  #adapter;
+  /** Ids subscribed in ioBroker right now. */
+  #subscribed = new Set();
+  /** Changes of the subscriptions run one after the other (see {@link setIds}). */
+  #subscriptionQueue = Promise.resolve();
+  /** Increased by every start / stop: answers of an older run are dropped. */
+  #generation = 0;
+  /** When the object list was loaded last (0 = never), and the load in progress. */
+  #objectsLoadedAt = 0;
+  #objectsLoading = null;
+
+  /** @param {ioBroker.Adapter|null} adapter the adapter object web gave the extension (null: no ioBroker, e.g. the dev server) */
+  constructor(adapter = null) {
     super();
+    this.#adapter = adapter;
     this.kind = 'iobroker';
-    /** state id -> { val, ts, ack } of all subscribed states */
+    /** state id -> { val, ts, ack } of the subscribed states */
     this.states = new Map();
-    /** state id -> object info (name, type, role, unit, ...) of the whole installation, for search and discovery */
+    /** state id -> search entry (name, type, role, unit, …) of the whole installation */
     this.objects = new Map();
-    /** Full state, channel, device and enum objects for adapter-independent discovery. */
+    /** Full state, channel, device and enum objects for the adapter-independent discovery. */
     this.discoveryObjects = new Map();
+    /** Resolves when the object list of the last load is complete. */
     this.discoveryReady = Promise.resolve();
-    /** state ids the app needs (from the configuration) */
+    /** State ids the configuration needs. */
     this.wanted = new Set();
-    /** state ids subscribed on the current connection */
-    this.subscribed = new Set();
     this.connected = false;
+    /** User-facing text of the last problem, or null. */
     this.error = null;
-    this.permissionDenied = false;
-    this.client = null;
-    // Every (re)connect increments the generation. Callbacks of older connections compare their
-    // generation with the current one and ignore themselves, so a stale socket cannot change the status.
-    this.generation = 0;
-    this.timers = new Set();
   }
 
-  /** setTimeout that is cancelled automatically by {@link stop}. */
-  later(fn, ms) {
-    addTimeout(this.timers, fn, ms);
-  }
-
-  /** Connects with the given configuration (`host`, `port`, `secure`, `protocol`, `user`, `password`, `verifySsl`). */
-  start(cfg) {
+  /** Starts serving states: subscribes the wanted ids (see {@link setIds}) and loads the object list. */
+  start() {
     this.stop();
-    this.cfg = cfg;
-    if (!cfg.host) {
-      this.error = 'Kein ioBroker-Host konfiguriert';
+    const generation = ++this.#generation;
+    if (!this.#adapter) {
+      this.error = errorText(new LocalizedError('iobroker.notAvailable'));
       this.emit('connection');
       return;
     }
-    this.open(++this.generation);
+    this.connected = true;
+    this.error = null;
+    this.emit('connection');
+    this.#sync();
+    void this.refreshObjects({ force: true }).then(() => generation === this.#generation && this.emit('connection'));
   }
 
-  /** Disconnects, cancels all timers and forgets the states (objects are kept for the search). */
+  /** Stops serving states: unsubscribes everything and forgets the values (the object list is kept for the search). */
   stop() {
-    this.generation++;
-    clearTimeouts(this.timers);
-    this.closeClient();
+    this.#generation++;
     this.connected = false;
-    this.permissionDenied = false;
     this.states.clear();
-    this.subscribed.clear();
+    const subscribed = [...this.#subscribed];
+    this.#subscribed.clear();
+    if (subscribed.length && this.#adapter) this.#enqueue(() => this.#adapter.unsubscribeForeignStatesAsync(subscribed));
   }
 
-  /** Closes the current socket without emitting events and without reconnecting (both client libraries). */
-  closeClient() {
-    const c = this.client;
-    this.client = null;
-    if (!c) return;
-    try {
-      if (c instanceof Socket) {
-        // socket.io: drop our listeners first, disconnect() would emit 'disconnect'; destroy() is internal there
-        c.removeAllListeners();
-        c.disconnect();
-      } else {
-        // @iobroker/ws: destroy() closes for good, its disconnect() would reconnect
-        c.destroy();
-      }
-    } catch {
-      /* already closed */
-    }
-  }
-
-  /** http(s)://host:port of the configured adapter (default port 8084 = ws adapter). */
-  get baseUrl() {
-    return `${this.cfg.secure ? 'https' : 'http'}://${this.cfg.host}:${this.cfg.port || 8084}`;
+  /** Sets the state ids the configuration needs and brings the subscriptions in line. */
+  setIds(ids) {
+    this.wanted = new Set(ids);
+    this.#sync();
   }
 
   /**
-   * Requests an OAuth2 access token.
-   * @returns {Promise<string|null>} the token, or null if no user is configured / the adapter has no authentication
+   * A state changed in ioBroker (called by the `stateChange()` of the web extension for every change web
+   * receives, also of ids subscribed by others – only the wanted ones are kept).
    */
-  async login() {
-    if (!this.cfg.user) return null;
-    const res = await postForm(
-      `${this.baseUrl}/oauth/token`,
-      { grant_type: 'password', username: this.cfg.user, password: this.cfg.password || '', client_id: 'ioBroker', stay_logged_in: 'false' },
-      Boolean(this.cfg.verifySsl),
-    );
-    if (res.status === 200) return JSON.parse(res.text).access_token;
-    if (res.status === 404) return null; // adapter without authentication
-    throw new Error(res.status === 401 || res.status === 400 ? 'Anmeldung am ioBroker fehlgeschlagen (Benutzer oder Passwort falsch)' : `Anmeldung fehlgeschlagen (HTTP ${res.status})`);
+  onStateChange(id, state) {
+    if (!this.connected || !state || !this.wanted.has(id)) return;
+    this.#applyState(id, state);
   }
 
-  /** Creates the socket for the configured wire protocol (not yet wired to any event). */
-  createClient(token) {
-    const verify = Boolean(this.cfg.verifySsl);
-    if (this.cfg.protocol !== 'socketio') {
-      // @iobroker/ws creates the WebSocket itself; this subclass passes the TLS option through
-      class TlsWebSocket extends WebSocket {
-        constructor(url) {
-          super(url, { rejectUnauthorized: verify });
-        }
-      }
-      return globalThis.io.connect(this.baseUrl, { token: token || undefined, name: 'HomeApp', WebSocket: TlsWebSocket, callbackTimeout: 15000 });
+  /** Runs one subscription change after the previous one; failures are reported in the status. */
+  #enqueue(task) {
+    this.#subscriptionQueue = this.#subscriptionQueue.then(task).catch((err) => {
+      this.error = errorText(err);
+      this.emit('connection');
+    });
+    return this.#subscriptionQueue;
+  }
+
+  /** Subscribes and reads the newly wanted ids, unsubscribes the ones no longer needed. */
+  #sync() {
+    if (!this.connected) return;
+    const generation = this.#generation;
+    const added = [...this.wanted].filter((id) => !this.#subscribed.has(id));
+    const removed = [...this.#subscribed].filter((id) => !this.wanted.has(id));
+    for (const id of added) this.#subscribed.add(id);
+    for (const id of removed) {
+      this.#subscribed.delete(id);
+      this.states.delete(id);
     }
-    return socketIo(this.baseUrl, {
-      path: '/socket.io',
-      transports: ['websocket'],
-      reconnectionDelay: 2000,
-      reconnectionDelayMax: 15000,
-      timeout: 8000,
-      query: { name: 'HomeApp', ...(token ? { token } : {}) },
-      extraHeaders: token ? { Cookie: `access_token=${token}` } : undefined,
-      rejectUnauthorized: verify,
+    if (removed.length) this.#enqueue(() => this.#adapter.unsubscribeForeignStatesAsync(removed));
+    if (!added.length) return;
+    this.#enqueue(async () => {
+      await this.#adapter.subscribeForeignStatesAsync(added);
+      const values = (await this.#adapter.getForeignStatesAsync(added)) ?? {};
+      if (generation !== this.#generation) return;
+      // a change that arrived in between is newer than the value read here
+      for (const [id, state] of Object.entries(values)) if (state && this.wanted.has(id) && !this.states.has(id)) this.#applyState(id, state);
     });
   }
 
-  /**
-   * Logs in (if needed), opens the socket and wires its events. `gen` is the generation this
-   * attempt belongs to; everything is ignored as soon as a newer attempt (or stop) happened.
-   */
-  async open(gen) {
-    const current = () => gen === this.generation;
-    /** Schedules a complete reconnect (new token, new socket). */
-    const reopen = (ms) => current() && this.later(() => current() && this.open(++this.generation), ms);
-    let token = null;
-    try {
-      token = await this.login();
-    } catch (err) {
-      if (!current()) return;
-      this.connected = false;
-      this.error = NETWORK_ERROR.test(`${err.code} ${err.message}`) ? `ioBroker nicht erreichbar: ${err.message || err.code}` : err.message;
-      this.emit('connection');
-      return reopen(RETRY_MS);
-    }
-    if (!current()) return;
-    this.closeClient();
-    const client = this.createClient(token);
-    this.client = client;
-    client.on('connect', () => {
-      if (!current()) return;
-      this.connected = true;
-      this.error = null;
-      this.subscribed.clear();
-      this.emit('connection');
-      this.loadObjects();
-      this.sync();
-    });
-    client.on('disconnect', () => {
-      if (!current()) return;
-      this.connected = false;
-      this.error = 'Verbindung zum ioBroker getrennt – verbinde neu …';
-      this.emit('connection');
-    });
-    const onError = (err) => {
-      if (!current()) return;
-      this.connected = false;
-      this.error = `ioBroker nicht erreichbar: ${err?.message || err}`;
-      this.emit('connection');
-    };
-    client.on('error', onError);
-    client.on('connect_error', onError);
-    client.on('stateChange', (id, state) => {
-      if (this.wanted.has(id)) this.applyState(id, state);
-    });
-    // tokens are valid for one hour: reconnect with a fresh one before it expires
-    if (token) reopen(TOKEN_REFRESH_MS);
-  }
-
-  /** Stores a state received from ioBroker and emits `state`. */
-  applyState(id, state) {
-    if (!state) return;
+  /** Stores a state and emits `state`. */
+  #applyState(id, state) {
     const entry = { val: state.val, ts: state.ts || Date.now(), ack: Boolean(state.ack) };
     this.states.set(id, entry);
     this.emit('state', id, entry);
   }
 
-  /** Sets the state ids the app needs and (un)subscribes accordingly. */
-  setIds(ids) {
-    this.wanted = new Set(ids);
-    this.sync();
-  }
-
-  /** Handles a `permissionError` answer: reports it once as connection error. Returns true if `err` was one. */
-  denied(err) {
-    if (err !== 'permissionError') return false;
-    if (!this.permissionDenied) {
-      this.permissionDenied = true;
-      this.error = PERMISSION_HINT;
-      this.emit('connection');
-    }
-    return true;
-  }
-
-  /** Brings the subscriptions in line with `wanted`: subscribes + reads new ids, unsubscribes obsolete ones. */
-  sync() {
-    if (!this.connected || !this.client) return;
-    for (const id of this.wanted) {
-      if (this.subscribed.has(id)) continue;
-      this.subscribed.add(id);
-      this.client.emit('subscribe', id, (err) => this.denied(err));
-      this.client.emit('getState', id, (err, state) => {
-        if (!err && state) this.applyState(id, state);
-        else this.denied(err);
-      });
-    }
-    for (const id of [...this.subscribed]) {
-      if (!this.wanted.has(id)) {
-        this.client.emit('unsubscribe', id, () => {});
-        this.subscribed.delete(id);
-        this.states.delete(id);
-      }
-    }
-  }
-
-  /** Loads all state objects of the installation (for the datapoint search and the discovery). */
-  loadObjects() {
-    const client = this.client;
-    const generation = this.generation;
-    this.client.emit('getObjectView', 'system', 'state', { startkey: '', endkey: '\u9999' }, (err, res) => {
-      if (client !== this.client || generation !== this.generation) return;
-      if (this.denied(err) || err || !res?.rows) return;
-      this.permissionDenied = false;
-      this.objects.clear();
-      this.discoveryObjects.clear();
-      for (const row of res.rows) {
-        const c = row.value?.common || {};
-        this.discoveryObjects.set(row.id, { ...row.value, _id: row.id, type: 'state', common: c });
-        this.objects.set(row.id, {
-          id: row.id,
-          name: objectName(c.name),
-          type: c.type,
-          role: c.role,
-          unit: c.unit,
-          write: c.write !== false,
-          min: c.min,
-          max: c.max,
-          states: c.states && typeof c.states === 'object' && !Array.isArray(c.states) ? c.states : undefined,
-        });
-      }
-      this.emit('objects');
-      this.emit('connection');
-      this.discoveryReady = Promise.all(['channel', 'device', 'enum'].map((type) => new Promise((resolve) => {
-        let finished = false;
-        const receive = (viewErr, view) => {
-          if (finished) return;
-          finished = true;
-          clearTimeout(timer);
-          if (client === this.client && generation === this.generation && !this.denied(viewErr)) {
-            if (viewErr || !view?.rows) {
-              this.error = `ioBroker-Objekte (${type}) konnten nicht geladen werden: ${viewErr || 'Keine Antwort'}`;
-              this.emit('connection');
-            } else {
-              for (const row of view.rows) this.discoveryObjects.set(row.id, { ...row.value, _id: row.id, type });
-              this.emit('objects');
-            }
+  /**
+   * Loads the object list of the installation (datapoint search, discovery, value types) unless it is
+   * fresh. Concurrent calls share one load.
+   * @param {{force?: boolean}} [options] `force`: load even if the list is fresh
+   */
+  refreshObjects({ force = false } = {}) {
+    if (!this.#adapter) return Promise.resolve();
+    if (this.#objectsLoading) return this.#objectsLoading;
+    if (!force && Date.now() - this.#objectsLoadedAt < OBJECTS_MAX_AGE_MS) return Promise.resolve();
+    const load = async () => {
+      try {
+        const view = await this.#adapter.getObjectViewAsync('system', 'state', { startkey: '', endkey: '\u9999' });
+        const objects = new Map();
+        const discovery = new Map();
+        for (const row of view?.rows ?? []) {
+          const common = row.value?.common ?? {};
+          objects.set(row.id, searchEntry(row.id, common));
+          discovery.set(row.id, { ...row.value, _id: row.id, type: 'state', common });
+        }
+        // without the channels, devices or enums the search and the discovery still work on the states alone
+        let failed = null;
+        for (const type of DISCOVERY_TYPES) {
+          try {
+            const other = await this.#adapter.getObjectViewAsync('system', type, { startkey: '', endkey: '\u9999' });
+            for (const row of other?.rows ?? []) discovery.set(row.id, { ...row.value, _id: row.id, type });
+          } catch (err) {
+            failed ??= new LocalizedError('iobroker.objectsNotLoaded', { error: errorText(err) });
           }
-          resolve();
-        };
-        const timer = setTimeout(() => receive('Zeitüberschreitung'), 5000);
-        timer.unref();
-        client.emit('getObjectView', 'system', type, { startkey: '', endkey: '\u9999' }, receive);
-      })));
-    });
+        }
+        this.objects = objects;
+        this.discoveryObjects = discovery;
+        this.#objectsLoadedAt = Date.now();
+        if (failed) this.error = errorText(failed);
+        else if (this.connected) this.error = null;
+        this.emit('objects');
+        if (failed) this.emit('connection');
+      } catch (err) {
+        this.error = errorText(new LocalizedError('iobroker.objectsNotLoaded', { error: errorText(err) }));
+        this.emit('connection');
+      } finally {
+        this.#objectsLoading = null;
+      }
+    };
+    this.#objectsLoading = load();
+    this.discoveryReady = this.#objectsLoading;
+    return this.#objectsLoading;
   }
 
-  /** Reads the current value of any state (used by the discovery for names). */
-  read(id) {
-    return new Promise((resolve) => {
-      if (!this.connected || !this.client) return resolve(undefined);
-      const timer = setTimeout(() => resolve(undefined), 5000);
-      this.client.emit('getState', id, (err, state) => {
-        clearTimeout(timer);
-        resolve(err ? undefined : state?.val);
-      });
-    });
+  /** Current value of any state (the discovery reads names and values with it). */
+  async read(id) {
+    if (!this.#adapter) return undefined;
+    try {
+      return (await this.#adapter.getForeignStateAsync(id))?.val;
+    } catch {
+      return undefined;
+    }
   }
 
-  /** Datapoint search over id and name (all terms must match). */
+  /** Datapoint search over id and name (all terms must match); refreshes an outdated object list in the background. */
   search(q, limit = 30) {
+    void this.refreshObjects();
     return searchObjects(this.objects.values(), q, limit);
   }
 
-  /** Writes a command (`ack: false`) to a state; the value is converted to the object's type first. */
-  set(id, value) {
-    if (!this.connected || !this.client) return Promise.reject(new Error('ioBroker nicht verbunden'));
-    const val = coerce(value, this.objects.get(id)?.type);
-    return new Promise((resolve, reject) => {
-      // without an answer (connection dropped in between) the caller would otherwise wait forever
-      const timer = setTimeout(() => reject(new Error('Zeitüberschreitung')), REQUEST_TIMEOUT_MS);
-      this.client.emit('setState', id, { val, ack: false }, (err) => {
-        clearTimeout(timer);
-        if (err === 'permissionError') reject(new Error(WRITE_DENIED));
-        else if (err) reject(new Error(String(err)));
-        else resolve();
-      });
-    });
-  }
-
-  /** Promise wrapper for a socket request whose answer is `(err, result)`. */
-  request(name, ...args) {
-    return new Promise((resolve) => {
-      if (!this.client) return resolve({ err: 'not connected' });
-      const timer = setTimeout(() => resolve({ err: 'timeout' }), REQUEST_TIMEOUT_MS);
-      this.client.emit(name, ...args, (err, result) => {
-        clearTimeout(timer);
-        resolve({ err, result });
-      });
-    });
+  /**
+   * Writes a command (`ack: false`) with the rights of `user`; the value is converted to the object's type.
+   * @param {string} id
+   * @param {unknown} value
+   * @param {{user?: string}} [options] `user`: ioBroker user id whose rights apply (e.g. `system.user.admin`)
+   */
+  async set(id, value, { user } = {}) {
+    if (!this.#adapter || !this.connected) throw new LocalizedError('iobroker.notAvailable', {}, { status: 503 });
+    let type = this.objects.get(id)?.type;
+    if (type === undefined) type = (await this.#adapter.getForeignObjectAsync(id))?.common?.type;
+    try {
+      await this.#adapter.setForeignStateAsync(id, { val: coerce(value, type), ack: false }, user ? { user } : undefined);
+    } catch (err) {
+      if (isPermissionError(err)) {
+        throw new LocalizedError(
+          'iobroker.writeDenied',
+          {},
+          { status: 403, cause: err },
+        );
+      }
+      throw err;
+    }
   }
 
   /**
-   * Finds out for each id whether the logged-in user may write it (group rights + object ACL).
+   * Finds out for each id whether `userId` may write it: administrators may write everything, everybody else
+   * needs a group with "state write" and the write bit of the object ACL that applies to them.
    * Reads only: the groups of the user and the `acl` of the objects.
-   * @returns {{userId: string, groups: string[], groupsAllowWrite: boolean, items: object[]}}
+   * @param {string[]} ids
+   * @param {string} userId e.g. `system.user.admin`
+   * @returns {Promise<{userId: string, groups: string[], groupsAllowWrite: boolean, items: object[]}>}
    */
-  async checkWriteAccess(ids) {
-    if (!this.connected) throw new Error('ioBroker nicht verbunden');
-    const userId = userIdOf(this.cfg.user);
-    const view = await this.request('getObjectView', 'system', 'group', { startkey: 'system.group.', endkey: 'system.group.\u9999' });
-    const rows = view.result?.rows || [];
-    // the view's `id` is the display name ("Administrator"); the real id is in value._id
-    const mine = rows.filter((r) => (r.value?.common?.members || []).includes(userId));
-    const groups = mine.map((r) => r.value?._id || r.id);
-    const groupsAllowWrite = mine.some((r) => r.value?.common?.acl?.state?.write);
+  async checkWriteAccess(ids, userId) {
+    if (!this.#adapter) throw new LocalizedError('iobroker.notAvailable', {}, { status: 503 });
+    const groupObjects = Object.values((await this.#adapter.getForeignObjectsAsync('system.group.*', 'group')) ?? {});
+    const mine = groupObjects.filter((group) => (group?.common?.members ?? []).includes(userId));
+    const groups = mine.map((group) => group._id);
+    const admin = isAdministrator(userId, groups);
+    const groupsAllowWrite = admin || mine.some((group) => group?.common?.acl?.state?.write);
     const items = [];
-    for (let i = 0; i < ids.length; i += 20) {
+    for (let i = 0; i < ids.length; i += ACL_BATCH) {
       const batch = await Promise.all(
-        ids.slice(i, i + 20).map(async (id) => {
-          const { result } = await this.request('getObject', id);
-          const acl = result?.acl;
-          return { id, found: Boolean(result), owner: acl?.owner, ownerGroup: acl?.ownerGroup, state: acl?.state, ...analyseWrite(acl, userId, groups, groupsAllowWrite) };
+        ids.slice(i, i + ACL_BATCH).map(async (id) => {
+          const object = await this.#adapter.getForeignObjectAsync(id).catch(() => null);
+          const acl = object?.acl;
+          const verdict = admin ? { writable: true, reason: 'admin' } : analyseWrite(acl, userId, groups, groupsAllowWrite);
+          return { id, found: Boolean(object), owner: acl?.owner, ownerGroup: acl?.ownerGroup, state: acl?.state, ...verdict };
         }),
       );
       items.push(...batch);
@@ -421,6 +293,6 @@ export class IoBrokerSource extends EventEmitter {
 
   /** Connection info for the status display of the browser. */
   status() {
-    return { connected: this.connected, error: this.error, objects: this.objects.size, permissionDenied: this.permissionDenied };
+    return { connected: this.connected, error: this.error, objects: this.objects.size };
   }
 }

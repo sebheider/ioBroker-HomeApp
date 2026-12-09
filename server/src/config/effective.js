@@ -5,15 +5,19 @@
 import { demoContent } from '../demo-content.js';
 import { sanitizeModules } from '../modules.js';
 import { ventilationStateIds } from '../ventilation.js';
-import { applyEnv } from './env.js';
 
-/** Effective configuration: stored values + environment defaults; in demo mode the sample installation. */
-export function buildEffective(raw, userSet, extensions) {
-  const cfg = applyEnv(raw, userSet);
+/**
+ * Effective configuration: the stored values; in demo mode the sample installation replaces rooms,
+ * devices, energy, scenes, cameras and the weather station.
+ * @param {object} raw stored configuration
+ * @param {import('../extensions/registry.js').ExtensionRegistry|null} extensions installed external modules
+ */
+export function buildEffective(raw, extensions) {
+  const cfg = structuredClone(raw);
   cfg.modules = sanitizeModules(cfg.modules);
   // only installed, valid external modules (disabled ones included, they are filtered where used)
   cfg.extensions = extensions ? extensions.sanitizeConfig(cfg.extensions) : {};
-  if (cfg.iobroker.mode === 'demo') {
+  if (cfg.demo) {
     const demo = demoContent();
     cfg.rooms = demo.rooms;
     cfg.devices = demo.devices;
@@ -53,15 +57,14 @@ export function collectStateIds(cfg, extensions) {
 
 /**
  * Replaces the secrets of a configuration (in place) by flags: `passwordSet` / `deviceIdSet` /
- * `apiKeySet` / `userSet` / `tokenSet` / `connected` tell the browser whether a value exists without revealing it.
+ * `apiKeySet` / `accessCodeSet` / `userSet` / `tokenSet` / `connected` tell the browser whether a value
+ * exists without revealing it.
  */
 export function maskSecrets(cfg) {
   cfg.surveillance.passwordSet = Boolean(cfg.surveillance.password);
   delete cfg.surveillance.password;
   cfg.surveillance.deviceIdSet = Boolean(cfg.surveillance.deviceId);
   delete cfg.surveillance.deviceId;
-  cfg.iobroker.passwordSet = Boolean(cfg.iobroker.password);
-  delete cfg.iobroker.password;
   cfg.octoprint.apiKeySet = Boolean(cfg.octoprint.apiKey);
   delete cfg.octoprint.apiKey;
   cfg.bambu.accessCodeSet = Boolean(cfg.bambu.accessCode);

@@ -310,10 +310,10 @@ test('FrameCamera: shares one producer, serves a stream, stops when nobody watch
 
 test('FrameCamera: failures are reported and retried; ffmpeg missing is explained', async () => {
   const cam = new FrameCamera((_f, onEnd) => {
-    setImmediate(() => onEnd(new Error('kaputt')));
+    setImmediate(() => onEnd(new Error('broken')));
     return { close() {} };
   }, { waitMs: 500 });
-  await assert.rejects(cam.frame(), /kaputt/);
+  await assert.rejects(cam.frame(), /broken/);
   cam.close();
   const proc = new EventEmitter();
   proc.stdout = new PassThrough();

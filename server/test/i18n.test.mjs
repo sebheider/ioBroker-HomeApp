@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import en, { AREAS, conflicts } from '../src/i18n/en/index.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
+  CATALOGS,
   LocalizedError,
   computedText,
   errorText,
@@ -31,13 +34,14 @@ function withServerLocale(locale, fn) {
   }
 }
 
-test('translate looks up the catalog, fills placeholders and falls back to the source text', () => {
-  const [key, value] = Object.entries(en).find(([k]) => !k.includes('{')) ?? ['Unbekannter Datenpunkt', 'Unknown datapoint'];
-  assert.equal(translate('en', key), value);
-  assert.equal(translate('de', key), key);
-  assert.equal(translate('en', 'Ein Text ohne Übersetzung {n}', { n: 3 }), 'Ein Text ohne Übersetzung 3');
-  // missing values stay visible, unknown locales render the source language
-  assert.equal(translate('xx', 'Hallo {name}'), 'Hallo {name}');
+test('translate looks up the key in the language, then English, then German, else returns the key', () => {
+  assert.equal(translate('en', 'api.unknownDatapoint'), 'Unknown datapoint');
+  assert.equal(translate('de', 'api.unknownDatapoint'), 'Unbekannter Datenpunkt');
+  assert.equal(translate('en', 'api.moduleDisabled', { id: 'spotify' }), 'Module spotify is disabled');
+  // missing values stay visible, unknown languages render German, unknown keys (e.g. third-party messages) pass through
+  assert.equal(translate('en', 'api.moduleDisabled'), 'Module {id} is disabled');
+  assert.equal(translate('xx', 'api.unknownDatapoint'), 'Unbekannter Datenpunkt');
+  assert.equal(translate('en', 'ECONNREFUSED 10.0.0.1:443'), 'ECONNREFUSED 10.0.0.1:443');
 });
 
 test('localized texts render nested values in the language of the receiver', () => {
@@ -83,11 +87,11 @@ test('the server language follows the app setting, then the system language', ()
 });
 
 test('LocalizedError logs in English and keeps the localized text for the receiver', () => {
-  const key = Object.keys(en).find((k) => !k.includes('{'));
-  const err = new LocalizedError(key ?? 'Unbekannter Datenpunkt', {}, { status: 404 });
-  assert.equal(err.message, translate('en', key ?? 'Unbekannter Datenpunkt'));
+  const err = new LocalizedError('api.sceneNotFound', {}, { status: 404 });
+  assert.equal(err.message, 'Scene not found');
   assert.equal(err.status, 404);
   assert.equal(errorText(err), err.text);
+  assert.equal(err.text.format('de'), 'Szene nicht gefunden');
   // plain errors pass their message through
   assert.equal(errorText(new Error('ECONNREFUSED')).format('en'), 'ECONNREFUSED');
   assert.equal(errorText('kaputt').format('de'), 'kaputt');
@@ -131,14 +135,53 @@ test('a WebSocket connection takes its language from the URL, then from its head
   withServerLocale('de', () => assert.equal(connectionLocale({ url: '/ws', headers: {} }), 'de'));
 });
 
-test('catalogs: no conflicting duplicates and every placeholder survives the translation', () => {
-  assert.deepEqual(conflicts(), []);
-  const placeholders = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-  for (const [area, catalog] of Object.entries(AREAS)) {
-    for (const [key, value] of Object.entries(catalog)) {
-      assert.equal(typeof value, 'string', `${area}: ${key}`);
-      assert.ok(value.trim(), `${area}: empty translation for ${key}`);
-      assert.deepEqual(placeholders(value), placeholders(key), `${area}: placeholders of ${key}`);
+test('every catalog file is sorted by key', () => {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'i18n');
+  for (const code of Object.keys(CATALOGS)) {
+    for (const name of fs.readdirSync(path.join(root, code)).filter((n) => /^server(\.[\w-]+)?\.json$/.test(n))) {
+      const keys = Object.keys(JSON.parse(fs.readFileSync(path.join(root, code, name), 'utf8')));
+      assert.deepEqual(keys, [...keys].sort((a, b) => a.localeCompare(b)), `order of i18n/${code}/${name}`);
     }
   }
+});
+
+test('every catalog has the same keys, non-empty texts and the same placeholders', () => {
+  const placeholders = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  const reference = Object.keys(CATALOGS.de).sort();
+  for (const [code, catalog] of Object.entries(CATALOGS)) {
+    assert.deepEqual(Object.keys(catalog).sort(), reference, `keys of ${code}`);
+    for (const [key, text] of Object.entries(catalog)) {
+      assert.ok(typeof text === 'string' && text.trim(), `${code}: empty text for ${key}`);
+      assert.deepEqual(placeholders(text), placeholders(CATALOGS.de[key]), `${code}: placeholders of ${key}`);
+    }
+  }
+});
+
+/** Every JavaScript file below server/src. */
+function sourceFiles(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(dir, entry.name);
+    return entry.isDirectory() ? sourceFiles(file) : file.endsWith('.js') ? [file] : [];
+  });
+}
+
+/** Literals of the code that look like keys but are none. */
+const NOT_KEYS = /\.(json|js|mjs|html|ics|png|svg)$|^iobroker\.mode$/;
+
+test('every key the server code names exists in the catalogs, and every catalog key is used', () => {
+  const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
+  const namespaces = new Set(Object.keys(CATALOGS.de).map((key) => key.split('.')[0]));
+  const used = new Set();
+  const missing = [];
+  for (const file of sourceFiles(src)) {
+    const code = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, text] of code.matchAll(/'([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)'/g)) {
+      // file names and configuration paths look like keys, too
+      if (!namespaces.has(text.split('.')[0]) || NOT_KEYS.test(text)) continue;
+      used.add(text);
+      if (!Object.hasOwn(CATALOGS.de, text)) missing.push(`${path.relative(src, file)}: ${text}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+  assert.deepEqual(Object.keys(CATALOGS.de).filter((key) => !used.has(key)), []);
 });

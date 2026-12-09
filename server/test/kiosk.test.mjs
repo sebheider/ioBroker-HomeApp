@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import { KioskHub, agentId, sanitizeKiosk, sanitizeWindows, freshAlerts, isKioskId, registerKioskReport, demoKioskReport, cleanRadar, demoRadarFrame } from '../src/kiosk.js';
-import { registerApiRoutes } from '../src/api.js';
+import { registerApiRoutes } from '../src/routes/index.js';
 
 test('reports become local datapoints, invalid values are ignored', () => {
   let now = 1000;

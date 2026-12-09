@@ -8,6 +8,7 @@ import { sanitizeOctoPrint } from './config.js';
 import { DEMO_BAMBU_NAME, DEMO_NAME, DemoPrinterSource } from './demo.js';
 import { OctoPrintSource, connectionMessage } from './source.js';
 import { ACTIVE_STATES, finishReason } from './status.js';
+import { LocalizedError } from '../i18n/index.js';
 
 const OFFLINE_RETRY_MS = 15000;
 
@@ -257,7 +258,7 @@ export class PrinterService extends EventEmitter {
    * remembered a little longer), so several open browsers do not multiply the load on the printer.
    */
   snapshot() {
-    if (!this.source) return Promise.reject(new Error('Kein 3D-Drucker eingerichtet'));
+    if (!this.source) return Promise.reject(new LocalizedError('printer.notConfigured', {}, { status: 404 }));
     const s = this.snap;
     const age = Date.now() - (s?.ts ?? 0);
     if (s && (s.pending || age < (s.failed ? SNAPSHOT_ERROR_CACHE_MS : SNAPSHOT_CACHE_MS))) return s.promise;
@@ -281,7 +282,7 @@ export class PrinterService extends EventEmitter {
 
   /** MJPEG stream of the webcam (upstream response, to be piped to the browser). */
   async openStream() {
-    if (!this.source) throw new Error('Kein 3D-Drucker eingerichtet');
+    if (!this.source) throw new LocalizedError('printer.notConfigured', {}, { status: 404 });
     if (this.activeStreams >= MAX_STREAMS) throw new Error('Zu viele gleichzeitige Streams');
     const res = await this.source.openStream();
     this.activeStreams++;
@@ -291,7 +292,7 @@ export class PrinterService extends EventEmitter {
 
   /** Temperature curves of the last ~30 minutes. */
   async temps() {
-    if (!this.source) throw new Error('Kein 3D-Drucker eingerichtet');
+    if (!this.source) throw new LocalizedError('printer.notConfigured', {}, { status: 404 });
     return this.source.temps();
   }
 
@@ -300,7 +301,7 @@ export class PrinterService extends EventEmitter {
    * `speed` ({ level }). The new state is pushed right away.
    */
   async command(action, params = {}) {
-    if (!this.source) throw Object.assign(new Error('Kein 3D-Drucker eingerichtet'), { status: 404 });
+    if (!this.source) throw new LocalizedError('printer.notConfigured', {}, { status: 404 });
     if (!this.controls() || !this.source.command) throw Object.assign(new Error('Steuerung des Druckers ist ausgeschaltet'), { status: 403 });
     await this.source.command(action, params);
     await this.poll();

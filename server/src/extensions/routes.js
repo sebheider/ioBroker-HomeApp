@@ -6,6 +6,7 @@ import { isObj } from '../util/object.js';
 import { ExtensionError } from './fields.js';
 import { MANIFEST_VERSION } from './manifest.js';
 import { MAX_PACKAGE_BYTES } from './package.js';
+import { translate } from '../i18n/index.js';
 
 /**
  * Module pages run with an opaque origin: they can neither read the app's storage nor call its API
@@ -51,7 +52,7 @@ export function registerExtensionRoutes(app, { registry, onChange }) {
 
   app.get('/extensions/:id/*', (req, res) => {
     const asset = registry.asset(req.params.id, req.params[0]);
-    if (!asset) return res.status(404).type('text/plain').send('Nicht gefunden');
+    if (!asset) return res.status(404).type('text/plain').send(translate(req.locale, 'api.notFound'));
     res.set({
       'Content-Type': asset.type,
       'Content-Security-Policy': SANDBOX_CSP,

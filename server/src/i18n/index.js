@@ -3,12 +3,13 @@
  *
  * Design
  * ------
- * - German is the source language. Every user-facing text is written in German in the code and doubles as
- *   the lookup key of the catalogs of the other languages (gettext style, the same convention as the
- *   frontend in client/src/lib/i18n.ts). A key without a translation falls back to the German source text,
- *   so a missing catalog entry degrades gracefully instead of breaking anything.
- * - Placeholders are written as `{name}` and filled from a values object. A value may itself be a localized
- *   text; it is rendered in the same language as the text that contains it.
+ * - The code contains no texts, only keys such as `api.unknownDatapoint`. The texts live in the central
+ *   catalogs of the repository, one folder per language: i18n/de/server.json, i18n/en/server.json (the
+ *   frontend has its own frontend.json next to them). Placeholders are written `{name}` and filled from a
+ *   values object; a value may itself be a localized text and is rendered in the same language.
+ * - Lookup order: the requested language -> English -> German -> the key itself (an unknown key stays
+ *   visible instead of breaking anything; the tests make sure every catalog has every key). A message of a
+ *   third-party error that is no key at all therefore passes through unchanged.
  * - Texts that end up in an HTTP response or a WebSocket push are NOT rendered when they are created:
  *   {@link tr} returns an {@link I18nText}, a small value object that is rendered in the language of the
  *   receiver while it is serialized (see {@link stringifyLocalized}, {@link localizeResponses} and the
@@ -22,18 +23,37 @@
  *
  * Adding a language
  * -----------------
- * 1. Add its code to {@link LOCALES} and its Intl locale to {@link INTL_TAGS}.
- * 2. Create `./<code>/index.js` that exports the merged catalog (German source text -> translation) and
- *    register it in {@link CATALOGS}.
- * 3. Add the same language to the frontend (client/src/lib/locales/).
+ * 1. Copy i18n/en to i18n/<code> and translate the values (keep keys and placeholders).
+ * 2. Add `<code>` to {@link LOCALES} and its Intl locale to {@link INTL_TAGS}.
+ * 3. Register the language in the frontend as well (client/src/lib/locales/index.ts).
  */
-import en from './en/index.js';
+import fs from 'node:fs';
 
-/** Languages the server can render, the source language first. */
+/** Folder of the catalogs of a language (repository root, see the module comment). */
+const catalogDir = (locale) => new URL(`../../../i18n/${locale}/`, import.meta.url);
+
+/**
+ * Catalog of a language: `server.json`, merged with optional area files `server.<area>.json` of the same
+ * folder (a large catalog may be split; a key must appear in only one file).
+ */
+function loadCatalog(locale) {
+  const dir = catalogDir(locale);
+  const files = fs.readdirSync(dir).filter((name) => /^server(\.[\w-]+)?\.json$/.test(name)).sort();
+  const catalog = {};
+  for (const name of files) {
+    for (const [key, text] of Object.entries(JSON.parse(fs.readFileSync(new URL(name, dir), 'utf8')))) {
+      if (Object.hasOwn(catalog, key)) throw new Error(`i18n/${locale}/${name}: key "${key}" is defined twice`);
+      catalog[key] = text;
+    }
+  }
+  return Object.freeze(catalog);
+}
+
+/** Languages the server can render. */
 export const LOCALES = Object.freeze(['de', 'en']);
-/** Language the texts are written in (and the catalog keys). */
+/** Language the app was written in; used when no language hint is known at all. */
 export const SOURCE_LOCALE = 'de';
-/** Language used when the ioBroker system language is set but not supported. */
+/** Language used when the ioBroker system language is set but not supported, and for keys a catalog lacks. */
 export const FALLBACK_LOCALE = 'en';
 /** Values of the app setting `app.language`: a fixed language or `auto` (follow the browser / the system). */
 export const LANGUAGE_SETTINGS = Object.freeze(['auto', ...LOCALES]);
@@ -41,8 +61,8 @@ export const LANGUAGE_SETTINGS = Object.freeze(['auto', ...LOCALES]);
 /** Intl locale per language, used for dates, times and numbers inside server-rendered texts. */
 export const INTL_TAGS = Object.freeze({ de: 'de-DE', en: 'en-GB' });
 
-/** Catalog per language: German source text -> translation. The source language needs none. */
-const CATALOGS = { de: null, en };
+/** Catalog per language: key -> text (exported for the consistency tests). */
+export const CATALOGS = Object.freeze(Object.fromEntries(LOCALES.map((locale) => [locale, loadCatalog(locale)])));
 
 /* ------------------------------------------------------------------ locale helpers */
 
@@ -142,16 +162,17 @@ export function renderValue(value, locale = currentLocale()) {
 }
 
 /**
- * Translates a German source text into `locale` and fills its `{placeholders}`.
- * Placeholders without a value are kept as they are (makes missing values visible instead of hiding them).
+ * The text of `key` in `locale` (lookup order: locale -> English -> German -> the key itself) with its
+ * `{placeholders}` filled. Placeholders without a value are kept as they are (makes missing values visible).
  * @param {string} locale target language
- * @param {string} source German source text (= catalog key)
+ * @param {string} key catalog key, e.g. `api.unknownDatapoint`
  * @param {Record<string, unknown>} [values] placeholder values; localized texts are rendered in `locale`
  */
-export function translate(locale, source, values = {}) {
+export function translate(locale, key, values = {}) {
   const lang = normalizeLocale(locale) ?? SOURCE_LOCALE;
-  const template = CATALOGS[lang]?.[source] ?? source;
-  return template.replace(/\{(\w+)\}/g, (match, key) => (values[key] === undefined ? match : renderValue(values[key], lang)));
+  const catalog = [lang, FALLBACK_LOCALE, SOURCE_LOCALE].map((code) => CATALOGS[code]).find((c) => Object.hasOwn(c, key));
+  const template = catalog ? catalog[key] : key;
+  return template.replace(/\{(\w+)\}/g, (match, name) => (values[name] === undefined ? match : renderValue(values[name], lang)));
 }
 
 /**
@@ -163,7 +184,7 @@ export function translate(locale, source, values = {}) {
  */
 export class I18nText {
   /**
-   * @param {string} key German source text with `{placeholders}`
+   * @param {string} key catalog key of a text with `{placeholders}`
    * @param {Record<string, unknown>} [values] placeholder values (may contain further I18nText objects)
    */
   constructor(key, values = {}) {
@@ -202,8 +223,8 @@ class ComputedText extends I18nText {
 }
 
 /**
- * A localized text: `tr('Kamera {name} ist offline', { name })`.
- * @param {string} key German source text (= catalog key)
+ * A localized text: `tr('cameras.offline', { name })`.
+ * @param {string} key catalog key
  * @param {Record<string, unknown>} [values]
  */
 export const tr = (key, values) => new I18nText(key, values);
@@ -234,7 +255,7 @@ export const isLocalized = (value) => value instanceof I18nText;
  */
 export class LocalizedError extends Error {
   /**
-   * @param {string} key German source text (= catalog key)
+   * @param {string} key catalog key
    * @param {Record<string, unknown>} [values] placeholder values
    * @param {{cause?: unknown, status?: number}} [options]
    */
@@ -249,7 +270,7 @@ export class LocalizedError extends Error {
 
 /**
  * The user-facing text of any thrown value: the localized text of a {@link LocalizedError}, otherwise its
- * message wrapped as a text (a known German message is still translated, anything else passes through).
+ * message wrapped as a text (a message that is a catalog key is translated, anything else passes through).
  * @param {unknown} err
  * @returns {I18nText}
  */

@@ -3,6 +3,7 @@
  */
 import { demoBambu } from '../bambu.js';
 import { round1 } from '../util/number.js';
+import { LocalizedError } from '../i18n/index.js';
 
 /** Name of the simulated OctoPrint printer. */
 export const DEMO_NAME = 'Prusa MK4 (Demo)';
@@ -113,7 +114,7 @@ export class DemoPrinterSource {
 
   /** The demo has no camera stream. */
   async openStream() {
-    throw new Error('Kein Live-Stream im Demo-Modus');
+    throw new LocalizedError('cameras.noLiveStreamInDemo', {}, { status: 404 });
   }
 
   /** Light and speed are simulated; a demo print cannot be paused or stopped. */
@@ -122,7 +123,7 @@ export class DemoPrinterSource {
     if (action === 'light') this.bambu.light = Boolean(params.on);
     else if (action === 'speed' && [1, 2, 3, 4].includes(Number(params.level))) this.bambu.speed = Number(params.level);
     else if (['pause', 'resume', 'stop'].includes(action)) throw new Error('Im Demo-Modus nicht möglich');
-    else throw new Error('Unbekannter Befehl');
+    else throw new LocalizedError('printer.unknownCommand', {}, { status: 400 });
   }
 
   close() {}

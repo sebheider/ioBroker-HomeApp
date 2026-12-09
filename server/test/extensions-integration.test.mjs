@@ -11,7 +11,11 @@ import WebSocket from 'ws';
 import { zip } from './zip-helper.mjs';
 
 const serverRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const examples = path.join(serverRoot, '..', 'examples', 'modules');
+const repoRoot = path.dirname(serverRoot);
+const devServer = path.join(repoRoot, 'scripts', 'dev-server.mjs');
+const examples = path.join(repoRoot, 'examples', 'modules');
+/** The dev server mounts the app where the web adapter does. */
+const BASE_PATH = '/homeapp';
 
 async function freePort() {
   const reserve = createServer();
@@ -33,15 +37,14 @@ async function waitFor(fn, timeout = 10000) {
     }
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  throw new Error('Zeitüberschreitung beim Warten auf HomeApp');
+  throw new Error('Timed out waiting for HomeApp');
 }
 
-/** Starts the real server on a data folder; resolves with its base URL once it answers. */
+/** Starts the development server (demo mode) on a data folder; resolves with its base URL once it answers. */
 async function startApp(t, data) {
   const port = await freePort();
-  const child = spawn(process.execPath, ['src/index.js'], {
-    cwd: serverRoot,
-    env: { ...process.env, HTTPS: 'false', PORT: String(port), DATA_DIR: data, MODULES_DIR: '', APP_USER: '', APP_PASSWORD: '', IOBROKER_HOST: '', DEMO_MODE: '' },
+  const child = spawn(process.execPath, [devServer, '--port', String(port), '--data', data], {
+    cwd: repoRoot,
     stdio: 'ignore',
   });
   const stop = async () => {
@@ -50,7 +53,7 @@ async function startApp(t, data) {
     await once(child, 'exit');
   };
   t.after(stop);
-  const base = `http://127.0.0.1:${port}`;
+  const base = `http://127.0.0.1:${port}${BASE_PATH}`;
   await waitFor(async () => (await fetch(`${base}/api/health`)).ok);
   return { base, port, stop };
 }
@@ -84,7 +87,7 @@ test('external module end-to-end: install, enable and map in the settings, write
   assert.equal((await fetch(`${app.base}/api/state`, json('POST', { id: 'pool.pump', value: true }))).status, 200);
   // …but not from a sandboxed page, and the WebSocket refuses it too
   assert.equal((await fetch(`${app.base}/api/state`, { ...json('POST', { id: 'pool.pump', value: false }), headers: { 'content-type': 'application/json', origin: 'null' } })).status, 403);
-  const ws = new WebSocket(`ws://127.0.0.1:${app.port}/ws`, { headers: { origin: 'null' } });
+  const ws = new WebSocket(`ws://127.0.0.1:${app.port}${BASE_PATH}/ws`, { headers: { origin: 'null' } });
   const [err] = await once(ws, 'error');
   assert.match(err.message, /401/);
 

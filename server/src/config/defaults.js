@@ -24,9 +24,10 @@ const REFRESH_MAX = 300;
 /** Refresh interval in seconds within the allowed range; `fallback` for missing or invalid values. */
 export const refreshSeconds = (v, fallback) => clampNumber(v, REFRESH_MIN, REFRESH_MAX, fallback);
 
-/** Default configuration of a fresh installation (starts in demo mode). */
+/** Default configuration of a fresh installation (live data of the ioBroker that runs the web adapter). */
 export const defaults = () => ({
   version: 1,
+  demo: false, // true: simulated sample installation instead of the ioBroker states (preview, see demo.js)
   app: {
     name: '', // empty = the localized default name ("Zuhause" / "Home") of the frontend
     language: 'auto', // default language: 'auto' (browser / ioBroker system language), 'de' or 'en', see i18n/index.js
@@ -41,7 +42,6 @@ export const defaults = () => ({
     popupSnapshotRefreshSeconds: 1, // camera picture of the motion pop-up (without live video or as fallback)
     popupLiveVideo: true, // motion pop-up shows the MJPEG live stream instead of refreshing pictures
   },
-  iobroker: { mode: 'demo', host: '', port: 8081, secure: false, protocol: 'ws', user: '', password: '', verifySsl: false },
   modules: sanitizeModules(),
   surveillance: {
     enabled: false,

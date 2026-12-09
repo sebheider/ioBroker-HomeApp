@@ -99,7 +99,7 @@
         "js-controller": ">=6.0.11"
       },
       {
-        "web": ">=9.4.0"
+        "web": ">=9.5.0"
       }
     ],
     "globalDependencies": [

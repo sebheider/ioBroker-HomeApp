@@ -269,7 +269,7 @@ test('Service: the last time music played is remembered, a revoked login stops p
   state = null;
   assert.equal(await s.poll(9000), 10000);
   const statuses = [];
-  const dead = service({ read: async () => { throw Object.assign(new Error('abgelaufen'), { fatal: true }); }, close() {} });
+  const dead = service({ read: async () => { throw Object.assign(new Error('expired'), { fatal: true }); }, close() {} });
   dead.on('status', () => statuses.push(dead.status()));
   assert.equal(await dead.poll(), null);
   assert.equal(dead.data.connected, false);

@@ -1,29 +1,17 @@
-// Basic Auth check, camera list and the small shared helpers.
+// Token comparison, camera list and the small shared helpers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { basicAuth, safeEqual } from '../src/auth.js';
+import { safeEqual } from '../src/auth.js';
 import { buildCameraList } from '../src/cameras.js';
 import { searchObjects, round, clamp, isOn, escapeRegExp } from '../src/util.js';
 import { writeFileAtomic } from '../src/util/fs.js';
 import { clampNumber, finiteOrNull, round1 } from '../src/util/number.js';
 import { nextDelay } from '../src/util/timers.js';
 
-const header = (user, pass) => `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}`;
-
-test('basicAuth: open without credentials, strict with credentials', () => {
-  assert.equal(basicAuth('', '')(undefined), true);
-  const check = basicAuth('anna', 'geheim:mit:doppelpunkt');
-  assert.equal(check(header('anna', 'geheim:mit:doppelpunkt')), true, 'colons in the password are allowed');
-  assert.equal(check(header('anna', 'falsch')), false);
-  assert.equal(check(header('bob', 'geheim:mit:doppelpunkt')), false);
-  assert.equal(check(undefined), false);
-  assert.equal(check('Bearer abc'), false);
-  // no "user:password" pair at all: must not pass, even if the text happens to match the password
-  assert.equal(basicAuth('abc', 'abcd')(`Basic ${Buffer.from('abcd').toString('base64')}`), false);
-  assert.equal(basicAuth('', 'x')(`Basic ${Buffer.from('x').toString('base64')}`), false);
+test('safeEqual: only identical tokens match', () => {
   assert.equal(safeEqual('token', 'token'), true);
   assert.equal(safeEqual('token', 'tokenx'), false);
 });

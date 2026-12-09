@@ -22,8 +22,19 @@ const OWNER_WRITE = 0x200;
 const GROUP_WRITE = 0x020;
 const OTHERS_WRITE = 0x002;
 
-/** ioBroker user id for a login name. */
-export const userIdOf = (name) => `system.user.${String(name || '').trim().toLowerCase().replace(/\s+/g, '_')}`;
+/** The built-in administrator account and group of ioBroker: js-controller skips every ACL check for them. */
+const ADMIN_USER = 'system.user.admin';
+const ADMIN_GROUP = 'system.group.administrator';
+
+/** ioBroker user id for a login name (an id that already has the prefix is kept). */
+export const userIdOf = (name) => {
+  const text = String(name || '').trim();
+  if (text.startsWith('system.user.')) return text;
+  return `system.user.${text.toLowerCase().replace(/\s+/g, '_')}`;
+};
+
+/** True for the administrator and every member of the administrator group (js-controller grants them everything). */
+export const isAdministrator = (userId, groups = []) => userId === ADMIN_USER || groups.includes(ADMIN_GROUP);
 
 /**
  * Decides whether a user may write a state.

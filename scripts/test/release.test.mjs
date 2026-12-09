@@ -102,15 +102,17 @@ test('release CLI updates all version files and CHANGELOG.md consistently', () =
     const lock = { name: 'x', version: '1.0.0', lockfileVersion: 3, packages: { '': { name: 'x', version: '1.0.0' } } };
     for (const p of ['', 'client/', 'server/']) {
       writeFileSync(join(dir, `${p}package.json`), `${JSON.stringify({ name: 'x', version: '1.0.0' }, null, 2)}\n`);
-      writeFileSync(join(dir, `${p}package-lock.json`), `${JSON.stringify(lock, null, 2)}\n`);
+      // the server package has no dependencies of its own and therefore no lock file
+      if (p !== 'server/') writeFileSync(join(dir, `${p}package-lock.json`), `${JSON.stringify(lock, null, 2)}\n`);
     }
     writeFileSync(join(dir, 'io-package.json'), JSON.stringify({ common: { name: 'homeapp', version: '1.0.0', news: { '1.0.0': { en: 'First' } } } }));
     writeFileSync(join(dir, 'CHANGELOG.md'), CHANGELOG);
 
     execFileSync(process.execPath, [join(dir, 'scripts/release.mjs'), 'bump', 'patch', '--no-git'], { encoding: 'utf8' });
     execFileSync(process.execPath, [join(dir, 'scripts/release.mjs'), 'check', '--tag', 'v1.0.1'], { encoding: 'utf8' });
-    const lockAfter = JSON.parse(readFileSync(join(dir, 'server/package-lock.json'), 'utf8'));
+    const lockAfter = JSON.parse(readFileSync(join(dir, 'client/package-lock.json'), 'utf8'));
     assert.equal(lockAfter.packages[''].version, '1.0.1');
+    assert.equal(JSON.parse(readFileSync(join(dir, 'server/package.json'), 'utf8')).version, '1.0.1');
     assert.match(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), /^## \[1\.0\.1\] – \d{4}-\d{2}-\d{2}$/m);
     const news = JSON.parse(readFileSync(join(dir, 'io-package.json'), 'utf8')).common.news;
     assert.deepEqual(Object.keys(news), ['1.0.1', '1.0.0']);

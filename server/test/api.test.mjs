@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { registerApiRoutes } from '../src/api.js';
+import { registerApiRoutes } from '../src/routes/index.js';
 
 test('disabled modules reject direct API requests', async (t) => {
   const app = express();
@@ -36,6 +36,7 @@ test('API routes use the active source and only accept configured state ids', as
       stateIds: () => new Set(['light.living']),
     },
     getSource: () => source,
+    userOf: () => 'system.user.anna',
     motion: { recent: [] },
     alerts: { list: () => [] },
     printer: { data: null },
@@ -68,7 +69,34 @@ test('API routes use the active source and only accept configured state ids', as
     body: JSON.stringify({ id: 'light.living', value: false }),
   });
   assert.equal(valid.status, 200);
-  assert.deepEqual(writes, [['light.living', false]]);
+  // written with the rights of the user of the request
+  assert.deepEqual(writes, [['light.living', false, { user: 'system.user.anna' }]]);
+});
+
+test('without a user resolver writes and scenes run without a user (the rights of web apply)', async (t) => {
+  const writes = [];
+  const app = express();
+  app.use(express.json());
+  registerApiRoutes(app, {
+    store: { stateIds: () => new Set(['light.living']), effective: { scenes: [{ id: 'off', actions: [{ state: 'light.living', value: false }] }] } },
+    getSource: () => ({ states: new Map(), set: async (...args) => writes.push(args) }),
+    // what createApp passes when it got no `userOf` (e.g. the dev server)
+    userOf: undefined,
+    motion: { recent: [] },
+    alerts: { list: () => [] },
+    printer: { data: null },
+    spotify: { current: () => null },
+    statusPayload: () => ({}),
+    cameraList: () => [],
+  });
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await new Promise((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (url, body) => fetch(`${base}${url}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  assert.equal((await post('/api/state', { id: 'light.living', value: true })).status, 200);
+  assert.deepEqual(await (await post('/api/scenes/off/run', {})).json(), { ok: true, failed: 0 });
+  assert.deepEqual(writes, [['light.living', true, { user: undefined }], ['light.living', false, { user: undefined }]]);
 });
 
 test('Pushover test message uses the stored keys when the settings page sends none', async (t) => {

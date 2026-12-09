@@ -130,7 +130,7 @@ test('MjpegHub shares one upstream between viewers and closes it after the last 
 test('MjpegHub reports a failing first connection', async (t) => {
   const hub = new MjpegHub();
   const url = await hubServer(t, hub, async () => {
-    throw new Error('Kamera aus');
+    throw new Error('camera off');
   });
   const res = await new Promise((r) => http.get(url, r));
   assert.equal(res.statusCode, 502);
@@ -142,7 +142,7 @@ test('MjpegHub reopens a dropped camera connection while the viewers stay connec
   const cam = await fakeCamera(t);
   const hub = new MjpegHub({ retryMs: 20, lingerMs: 20 });
   let opens = 0;
-  const url = await hubServer(t, hub, () => (++opens === 2 ? Promise.reject(new Error('startet neu')) : cam.connect()));
+  const url = await hubServer(t, hub, () => (++opens === 2 ? Promise.reject(new Error('restarting')) : cam.connect()));
   const v = await viewer(url);
   await until(() => cam.open === 1);
   cam.send(1);

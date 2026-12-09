@@ -1,11 +1,14 @@
 /**
- * The HTTP application: the endpoints without login (health, camera webhook, kiosk agents), the access
- * protection, the external modules, the API of the app (api.js) and the files of the frontend.
+ * The HTTP application: the endpoints without login (health, camera webhook, kiosk agents), the external
+ * modules, the API of the app (routes/) and the files of the frontend.
+ *
+ * Inside ioBroker the web adapter authenticates every request before it reaches this app (its login, or
+ * its default user when authentication is off). Only the token-protected endpoints of {@link createApp}'s
+ * `publicRouter` are handed over in front of that login (see `publicRoutes()` in lib/web.js).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
-import { registerApiRoutes } from '../api.js';
 import { blockForeignWrites, safeEqual } from '../auth.js';
 import { discover } from '../discovery.js';
 import { registerExtensionRoutes } from '../extensions.js';
@@ -14,6 +17,8 @@ import { registerKioskReport } from '../kiosk.js';
 import { normalizeKind } from '../motion.js';
 import { buildFixScript, controlIds } from '../permissions.js';
 import { kindPopupAllowed } from '../popup-rules.js';
+import { registerApiRoutes } from '../routes/index.js';
+import { fail } from '../routes/respond.js';
 import { demoCoverSvg } from '../spotify.js';
 import { demoForecast, validCoords } from '../weather.js';
 
@@ -28,13 +33,13 @@ const NO_CACHE = /(index\.html|sw\.js|manifest\.webmanifest)$/;
  * while everything else keeps going through that login.
  *
  * @param {ReturnType<import('./context.js').createContext>} ctx
- * @param {{authorized: (header: string|undefined) => boolean, broadcast: (msg: object) => void, publicDir: string,
- *   wsToken?: () => string}} opts
- *   `authorized` checks the Basic Auth header, `publicDir` holds the built frontend, `wsToken` issues a
- *   one-time ticket for the WebSocket (see live.js)
+ * @param {{broadcast: (msg: object) => void, publicDir: string, wsToken?: () => string,
+ *   userOf?: (req: import('express').Request) => string|undefined}} opts
+ *   `publicDir` holds the built frontend, `wsToken` issues a one-time ticket for the WebSocket (see live.js),
+ *   `userOf` names the ioBroker user whose rights apply to the writes of a request
  * @returns {import('express').Express & {publicRouter: import('express').Router}}
  */
-export function createApp(ctx, { authorized, broadcast, publicDir, wsToken }) {
+export function createApp(ctx, { broadcast, publicDir, wsToken, userOf }) {
   const { store, extensions, motion, kiosk } = ctx;
   const app = express();
   app.disable('x-powered-by');
@@ -57,10 +62,10 @@ export function createApp(ctx, { authorized, broadcast, publicDir, wsToken }) {
   //   /api/webhook/motion/<camera>?token=..&type=people  same as the line above
   // <camera> is the camera id (e.g. 21) or its name (e.g. Terrasse).
   publicRouter.all('/api/webhook/:kind(motion|people)/:camera', (req, res) => {
-    if (!safeEqual(String(req.query.token || ''), store.raw.webhookToken)) return res.status(403).json({ error: 'token' });
+    if (!safeEqual(String(req.query.token || ''), store.raw.webhookToken)) return fail(res, 403, 'api.invalidToken');
     const wanted = String(req.params.camera).trim().toLowerCase();
     const cam = ctx.cameraList().find((c) => c.id === wanted || c.name.toLowerCase() === wanted);
-    if (!cam && !/^\d+$/.test(wanted)) return res.status(404).json({ error: 'Kamera unbekannt' });
+    if (!cam && !/^\d+$/.test(wanted)) return fail(res, 404, 'cameras.unknownCamera');
     const kind = req.params.kind === 'people' ? 'people' : normalizeKind(req.query.type);
     const fired = motion.trigger({ cameraId: cam ? cam.id : wanted, source: 'Webhook', kind });
     res.json({ ok: true, fired, kind });
@@ -72,11 +77,6 @@ export function createApp(ctx, { authorized, broadcast, publicDir, wsToken }) {
   app.use(publicRouter);
   app.publicRouter = publicRouter;
 
-  // Everything below requires the Basic Auth credentials (if configured).
-  app.use((req, res, next) => {
-    if (authorized(req.headers.authorization)) return next();
-    res.set('WWW-Authenticate', 'Basic realm="HomeApp", charset="UTF-8"').status(401).send('Anmeldung erforderlich');
-  });
   // other web sites and the sandboxed pages of external modules must not change anything
   app.use(blockForeignWrites);
 
@@ -85,6 +85,7 @@ export function createApp(ctx, { authorized, broadcast, publicDir, wsToken }) {
   registerApiRoutes(app, {
     store,
     getSource: () => ctx.source,
+    userOf,
     extensionManifests: () => extensions.manifests(),
     demo: ctx.demo,
     history: ctx.history,
@@ -113,14 +114,12 @@ export function createApp(ctx, { authorized, broadcast, publicDir, wsToken }) {
   });
 
   // unknown API paths answer with JSON instead of the SPA fallback below
-  app.use('/api', (_req, res) => res.status(404).json({ error: 'Nicht gefunden' }));
+  app.use('/api', (_req, res) => fail(res, 404, 'api.notFound'));
 
   // Frontend: static files with an SPA fallback so that reloading any view works.
   if (fs.existsSync(publicDir)) {
     app.use(express.static(publicDir, { maxAge: '1h', setHeaders: (r, f) => NO_CACHE.test(f) && r.setHeader('Cache-Control', 'no-cache') }));
     app.get('*', (_req, res) => res.sendFile(path.join(publicDir, 'index.html')));
-  } else {
-    app.get('/', (_req, res) => res.send('HomeApp-Server läuft. Frontend nicht gebaut (client/dist fehlt).'));
   }
   return app;
 }

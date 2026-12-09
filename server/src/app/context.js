@@ -24,15 +24,20 @@ import { VentilationService } from '../ventilation.js';
 import { WasteService } from '../waste.js';
 import { WeatherService, demoForecast, validCoords } from '../weather.js';
 
-/** Creates the integrations; nothing is connected before the configuration is applied (see apply-config.js). */
-export function createContext() {
-  const store = new ConfigStore(); // persisted configuration (+ environment overrides)
-  // external modules installed through the settings page (MODULES_DIR, default <DATA_DIR>/modules)
-  const moduleDir = globalThis[Symbol.for('homeapp.moduleDir')] || process.env.MODULES_DIR || path.join(DATA_DIR, 'modules');
+/**
+ * Creates the integrations; nothing is connected before the configuration is applied (see apply-config.js).
+ * @param {{adapter?: ioBroker.Adapter|null, systemLanguage?: string, moduleDir?: string}} [options]
+ *   `adapter`: the adapter object web gave the extension (null without ioBroker, e.g. the dev server),
+ *   `systemLanguage`: the ioBroker system language (texts without a browser, see i18n/index.js),
+ *   `moduleDir`: folder of the installed external modules (default `<DATA_DIR>/modules`)
+ */
+export function createContext({ adapter = null, systemLanguage = '', moduleDir = path.join(DATA_DIR, 'modules') } = {}) {
+  const store = new ConfigStore(); // persisted configuration
+  // external modules installed through the settings page
   const extensions = new ExtensionRegistry({ dir: path.resolve(moduleDir) }).load();
   store.setExtensions(extensions);
-  for (const item of extensions.list()) if (item.error) console.error(`Externes Modul "${item.id}" ist fehlerhaft: ${item.error}`);
-  const iobroker = new IoBrokerSource(); // real ioBroker connection
+  for (const item of extensions.list()) if (item.error) console.error(`External module "${item.id}" is broken: ${item.error}`);
+  const iobroker = new IoBrokerSource(adapter); // the ioBroker states, through the adapter object of web
   const demo = new DemoSource(); // simulated installation for demo mode
   const surveillance = new SurveillanceClient();
   const history = new History(); // minute-resolution time series of numeric states
@@ -81,6 +86,7 @@ export function createContext() {
 
   return {
     store,
+    systemLanguage,
     extensions,
     iobroker,
     demo,

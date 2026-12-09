@@ -11,6 +11,7 @@ import { SPEED_LEVELS } from './labels.js';
 import { LIGHT2_MODELS, firmwareOf, modelFromModules } from './models.js';
 import { CANCELLED_ERROR, bambuState, mergeReport, normalizeBambu } from './state.js';
 import { num } from './values.js';
+import { LocalizedError } from '../i18n/index.js';
 
 /** MQTT over TLS port of the printer (LAN mode). */
 export const MQTT_PORT = 8883;
@@ -296,7 +297,7 @@ export class BambuSource {
       if (!busy) throw new Error('Die Geschwindigkeit lässt sich nur während eines Drucks ändern');
       this.send({ print: { command: 'print_speed', param: String(level) } });
       this.report = { ...this.report, spd_lvl: level };
-    } else throw new Error('Unbekannter Befehl');
+    } else throw new LocalizedError('printer.unknownCommand', {}, { status: 400 });
   }
 
   /** User-facing text for an error. */

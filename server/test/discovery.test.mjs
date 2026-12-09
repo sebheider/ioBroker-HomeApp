@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { discover } from '../src/discovery.js';
 import { objects, read } from './fixtures/discovery-objects.mjs';
+import { fakeAdapter, settle } from './fixtures/fake-adapter.mjs';
 import { IoBrokerSource } from '../src/iobroker.js';
 
 const result = await discover(objects, read);
@@ -245,58 +246,65 @@ test('generic sockets and color-only lights do not add invalid or appliance acti
   ]);
 });
 
-test('ioBroker loads full discovery metadata but keeps datapoint search state-only', () => {
-  const source = new IoBrokerSource();
-  source.client = {
-    emit(event, system, type, range, callback) {
-      assert.equal(event, 'getObjectView');
-      const rows = {
-        state: [state('custom.0.lamp.on', 'switch.light', 'boolean', true)],
-        channel: [{ _id: 'custom.0.lamp', type: 'channel', common: { name: 'Lampe' } }],
-        device: [],
-        enum: [{ _id: 'enum.rooms.study', type: 'enum', common: { name: 'Büro', members: ['custom.0.lamp'] } }],
-      }[type];
-      callback(null, { rows: rows.map((o) => ({ id: o._id, value: o })) });
+test('ioBroker loads full discovery metadata but keeps datapoint search state-only', async () => {
+  const adapter = fakeAdapter({
+    views: {
+      state: [state('custom.0.lamp.on', 'switch.light', 'boolean', true)],
+      channel: [{ _id: 'custom.0.lamp', type: 'channel', common: { name: 'Lampe' } }],
+      device: [],
+      enum: [{ _id: 'enum.rooms.study', type: 'enum', common: { name: 'Büro', members: ['custom.0.lamp'] } }],
     },
-  };
-  source.loadObjects();
+  });
+  const source = new IoBrokerSource(adapter);
+  await source.refreshObjects({ force: true });
+  assert.deepEqual(adapter.calls.map(([, design, type, range]) => [design, type, range]), ['state', 'channel', 'device', 'enum'].map((type) => ['system', type, { startkey: '', endkey: '\u9999' }]));
   assert.equal(source.discoveryObjects.size, 3);
   assert.equal(source.discoveryObjects.get('custom.0.lamp.on').common.role, 'switch.light');
+  assert.equal(source.discoveryObjects.get('enum.rooms.study').type, 'enum');
   assert.deepEqual(source.search('').map((o) => o.id), ['custom.0.lamp.on']);
+  assert.equal(adapter.calls.length, 4, 'a fresh object list is not loaded again');
+  const proposal = await discover(source.discoveryObjects, (id) => source.read(id));
+  assert.equal(proposal.devices.find((d) => d.states.power === 'custom.0.lamp.on').room, 'buero', 'the room enum of the channel applies');
 });
 
-test('missing metadata views leave state discovery available and report the read error', () => {
-  const source = new IoBrokerSource();
-  source.client = {
-    emit(event, system, type, range, callback) {
-      if (type === 'state') callback(null, { rows: [{ id: 'hue.0.a.on', value: state('hue.0.a.on', 'switch.light', 'boolean', true) }] });
-      else callback('metadata unavailable');
-    },
-  };
-  source.loadObjects();
+test('missing metadata views leave state discovery available and report the read error', async () => {
+  const views = { state: [state('hue.0.a.on', 'switch.light', 'boolean', true)], channel: new Error('metadata unavailable'), device: new Error('metadata unavailable'), enum: new Error('metadata unavailable') };
+  const source = new IoBrokerSource(fakeAdapter({ views }));
+  await source.refreshObjects({ force: true });
   assert.equal(source.objects.size, 1);
   assert.equal(source.discoveryObjects.size, 1);
-  assert.match(source.error, /metadata unavailable/);
+  assert.match(String(source.error), /metadata unavailable/);
+
+  // without the state view nothing is usable: the previous list stays and the error is reported
+  views.state = new Error('database offline');
+  await source.refreshObjects({ force: true });
+  assert.equal(source.objects.size, 1);
+  assert.match(String(source.error), /database offline/);
 });
 
 test('discovery readiness waits for all metadata views and tolerates empty views', async () => {
-  const source = new IoBrokerSource();
   const pending = new Map();
-  source.client = {
-    emit(event, system, type, range, callback) {
-      if (type === 'state') callback(null, { rows: [{ id: 'a.0.on', value: state('a.0.on', 'switch.light', 'boolean', true) }] });
-      else pending.set(type, callback);
-    },
-  };
-  source.loadObjects();
+  const later = (type) => () => new Promise((resolve) => pending.set(type, resolve));
+  const source = new IoBrokerSource(fakeAdapter({
+    views: { state: [state('a.0.on', 'switch.light', 'boolean', true)], channel: later('channel'), device: later('device'), enum: later('enum') },
+  }));
+  const loading = source.refreshObjects({ force: true });
+  assert.equal(source.discoveryReady, loading);
+  assert.equal(source.refreshObjects({ force: true }), loading, 'concurrent calls share one load');
   let ready = false;
   source.discoveryReady.then(() => { ready = true; });
-  pending.get('channel')(null, { rows: [] });
-  pending.get('device')(null, { rows: [] });
-  await Promise.resolve();
+  const answer = async (type, view) => {
+    while (!pending.has(type)) await settle();
+    pending.get(type)(view);
+    await settle();
+  };
+  await answer('channel', { rows: [] });
+  await answer('device', null);
   assert.equal(ready, false);
-  pending.get('enum')(null, { rows: [{ id: 'enum.rooms.office', value: { common: { name: 'Büro', members: ['a.0.on'] } } }] });
+  await answer('enum', { rows: [{ id: 'enum.rooms.office', value: { common: { name: 'Büro', members: ['a.0.on'] } } }] });
   await source.discoveryReady;
   assert.equal(ready, true);
   assert.equal(source.discoveryObjects.has('enum.rooms.office'), true);
+  assert.equal(source.discoveryObjects.get('enum.rooms.office').type, 'enum');
+  assert.equal(source.error, null);
 });
