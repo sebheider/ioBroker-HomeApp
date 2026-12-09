@@ -1,4 +1,4 @@
-/** Robotic-mower panel of the overview, shown in place of the energy flow while the mower mows. */
+/** Lawn mower panel of the overview, shown in place of the energy flow while the mower mows. */
 import { useMemo, useRef } from 'react';
 import { useStateValues, useStore } from '../../lib/store';
 import { LawnMower } from '../../lib/icons';
@@ -13,14 +13,14 @@ import { Kpi } from './Kpi';
 import { t } from '../../lib/i18n';
 
 /**
- * The robotic mower while it mows – in place of the energy flow: live map of the session, progress, battery
+ * The lawn mower while it mows – in place of the energy flow: live map of the session, progress, battery
  * and the mowed area; a tap opens the mower page. `compact` (kiosk): fills its area, the figures beside the
  * map on wide panels and below it on narrow ones.
  */
 export function MowerPanel({ d, compact = false }: { d: Device; compact?: boolean }) {
   const setView = useStore((s) => s.setView);
   const v = useStateValues(d.states);
-  const status = mowerStatus(v.state);
+  const status = mowerStatus(v.state, d.options.stateMap);
   const track = useMemo(() => parseTrack(v.track), [v.track]);
   const progress = numOrNull(v.progress) ?? track?.percentage ?? null;
   const area = numOrNull(v.area) ?? track?.area ?? null;

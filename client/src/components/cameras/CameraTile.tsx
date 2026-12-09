@@ -7,6 +7,7 @@ import { MOTION_LABEL, type CameraInfo } from '../../lib/types';
 import { useStaticVisuals } from '../ui';
 import { SnapshotImage } from './images';
 import { useRecentMotion, KIND_STYLE, KindIcon } from './motion';
+import { t } from '../../lib/i18n';
 
 /** Camera preview tile (refreshing snapshot); glows and shows a badge while motion was detected recently. */
 export function CameraTile({ cam, onOpen }: { cam: CameraInfo; onOpen: () => void }) {
@@ -37,4 +38,3 @@ export function CameraTile({ cam, onOpen }: { cam: CameraInfo; onOpen: () => voi
     </motion.button>
   );
 }
-import { t } from '../../lib/i18n';

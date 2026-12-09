@@ -1,9 +1,9 @@
-import { t } from '../../lib/i18n';
 /** Handle-only sorting with mouse, touch and a keyboard alternative. */
 import { useId, useState, type ReactNode } from 'react';
 import { Reorder, useDragControls, useReducedMotion } from 'motion/react';
 import { GripVertical } from 'lucide-react';
 import { moveItem } from '../../lib/reorder';
+import { t } from '../../lib/i18n';
 
 /** Props of `SortableList`; `itemKey` must be unique and stable, `itemLabel` is announced to screen readers. */
 interface SortableListProps<T> {

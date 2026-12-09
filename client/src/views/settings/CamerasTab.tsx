@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /** Settings tab "Kameras & Einblendungen": per-camera overrides (name, detector datapoints, pop-ups, hiding) and webhook URLs. */
 import { useState } from 'react';
 import { Camera, Plus } from 'lucide-react';
@@ -7,6 +6,7 @@ import type { CameraConfig } from '../../lib/types';
 import { StatePicker } from '../../components/Pickers';
 import { Card, EmptyHint, Field, Switch, WebhookUrls, type TabProps } from './shared';
 import { CameraPopupSettings } from './CameraPopupSettings';
+import { t } from '../../lib/i18n';
 
 /** Lists all known cameras (server list + manually added ids) with their editable overrides. */
 export function CamerasTab({ draft, setDraft, webhookToken }: TabProps) {

@@ -1,8 +1,9 @@
 /**
- * Robotic mower building blocks shared by the mower page and the device card: state chip, the command
- * buttons (ioBroker buttons such as `remote.start`, written through the server) and the live map – an SVG
- * with the mowed lanes of the session, the position and heading of the mower and the charging station,
- * drawn from the navimow adapter's track, frame and position datapoints.
+ * Lawn mower building blocks shared by the mower page and the device card: state chip, the command
+ * buttons (button datapoints such as navimow `remote.start`, or one command datapoint with a value per
+ * command – see commandTarget in lib/mower.ts – written through the server) and the live map – an SVG with
+ * the mowed lanes of the session, the position and heading of the mower and the charging station, drawn
+ * from the track, frame and position datapoints of the mower's adapter.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { House, LoaderCircle, Pause, Play, StepForward, type LucideIcon } from 'lucide-react';
@@ -11,7 +12,7 @@ import { useStateEntries, useStore } from '../lib/store';
 import { EMPTY_DEVICES, useDevices } from '../lib/selectors';
 import { clamp, toNum } from '../lib/format';
 import {
-  MOWER_COMMANDS, appendTail, gridStep, headingDeg, isDocked, isDriving, mapBounds, mapRotation, mowerActivity, mowerStatus, parseFrame, parsePoint,
+  MOWER_COMMANDS, appendTail, commandTarget, gridStep, headingDeg, isDocked, isDriving, mapBounds, mapRotation, mowerActivity, mowerStatus, parseFrame, parsePoint,
   parseTrack, pathOf, projection, rotateBounds, rotatePoint, suggestedCommands, unwrapDeg, type MapPoint, type MowerActivity, type MowerCommand,
 } from '../lib/mower';
 import type { Device } from '../lib/types';
@@ -46,12 +47,12 @@ export function useActiveMower(): Device | null {
   }, [devices]);
   const ids = useMemo(() => mowers.map((m) => m.states.state), [mowers]);
   const states = useStateEntries(ids);
-  return mowers.find((m) => mowerActivity(states[m.states.state]?.val) === 'mowing') ?? null;
+  return mowers.find((m) => mowerActivity(states[m.states.state]?.val, m.options.stateMap) === 'mowing') ?? null;
 }
 
-/** Chip with the state of the mower in its colour; a dot breathes while it drives. */
-export function MowerStateChip({ value, className = '' }: { value: unknown; className?: string }) {
-  const s = mowerStatus(value);
+/** Chip with the state of the mower in its colour; a dot breathes while it drives. `stateMap`: device option. */
+export function MowerStateChip({ value, stateMap, className = '' }: { value: unknown; stateMap?: unknown; className?: string }) {
+  const s = mowerStatus(value, stateMap);
   return (
     <span className={`chip on !cursor-default ${className}`} style={toneStyle(s.color)}>
       {isDriving(s.activity) && <i className="w-1.5 h-1.5 rounded-full bg-white anim-breathe" />}
@@ -63,18 +64,20 @@ export function MowerStateChip({ value, className = '' }: { value: unknown; clas
 const COMMAND_ICONS: Record<MowerCommand, LucideIcon> = { start: Play, pause: Pause, resume: StepForward, home: House };
 
 /**
- * Writes a button (or value) of the mower and reports the result as toast; `busy` is the key whose
- * command is on its way. The state follows later through the cloud, so nothing is changed optimistically.
+ * Sends a command of the mower and reports the result as toast; `busy` is the key whose command is on its
+ * way. Without `value` the command goes where {@link commandTarget} says (its button or the command
+ * datapoint); with a `value` that value is written to the datapoint `key` itself (e.g. clearing the
+ * charging station). The state follows later through the adapter, so nothing is changed optimistically.
  */
 export function useMowerCommand(d: Device) {
   const toast = useStore((s) => s.toast);
   const [busy, setBusy] = useState<string | null>(null);
-  const send = async (key: string, label: string, value: unknown = true) => {
-    const id = d.states[key];
-    if (!id || busy) return;
+  const send = async (key: string, label: string, value?: unknown) => {
+    const target = value === undefined ? commandTarget(d, key) : d.states[key] ? { id: d.states[key], value } : null;
+    if (!target || busy) return;
     setBusy(key);
     try {
-      await api.setState(id, value);
+      await api.setState(target.id, target.value);
       toast(t('mower.commandSentToName', { command: label, name: d.name }), 'success');
     } catch (err) {
       toast(t('app.commandFailedError', { error: (err as Error).message }), 'error');
@@ -93,7 +96,7 @@ export function useMowerCommand(d: Device) {
 export function MowerCommandButtons({ d, activity, compact = false, only, fill = false }: { d: Device; activity: MowerActivity; compact?: boolean; only?: MowerCommand[]; fill?: boolean }) {
   const { busy, send } = useMowerCommand(d);
   const suggested = suggestedCommands(activity);
-  const list = MOWER_COMMANDS.filter((c) => d.states[c.key] && (!only || only.includes(c.key)));
+  const list = MOWER_COMMANDS.filter((c) => commandTarget(d, c.key) && (!only || only.includes(c.key)));
   if (!list.length) return null;
   const size = compact ? 16 : 22;
   // full size: in a narrow panel (e.g. beside the state on a portrait wall display) the icon sits above the label
@@ -147,7 +150,7 @@ export function MowerMap({ d, values, className = '' }: { d: Device; values: Rec
   const still = useStaticVisuals();
   const rot = mapRotation(d.options.rotate);
   const cut = clamp(toNum(d.options.cutWidth, 20), 5, 80) / 100;
-  const status = mowerStatus(values.state);
+  const status = mowerStatus(values.state, d.options.stateMap);
   const driving = isDriving(status.activity);
   const track = useMemo(() => parseTrack(values.track), [values.track]);
   const frame = useMemo(() => parseFrame(values.frame), [values.frame]);

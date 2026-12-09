@@ -128,7 +128,7 @@ export const DEVICE_TYPES: Record<DeviceType, DeviceTypeInfo> = {
     icon: 'snowflake',
     fields: [
       { key: 'power', label: 'devices.onOff', required: true },
-      { key: 'mode', label: 'common.connectionMode' },
+      { key: 'mode', label: 'devices.operatingMode' },
       { key: 'target', label: 'devices.targetTemperatureShared' },
       { key: 'targetHeat', label: 'devices.heatingTargetTemperature' },
       { key: 'targetCool', label: 'devices.coolingTargetTemperature' },
@@ -198,8 +198,12 @@ export const DEVICE_TYPES: Record<DeviceType, DeviceTypeInfo> = {
       { key: 'home', label: 'devices.returnToChargingStationButton', hint: 'devices.navimowRemoteDock' },
       { key: 'refresh', label: 'devices.refreshStatusButton', hint: 'devices.navimowRemoteRefresh' },
       { key: 'resetMap', label: 'devices.resetMapButton', hint: 'devices.navimowRemoteResetmap' },
+      // adapters with one datapoint for all commands instead of a button per command (see commandTarget)
+      { key: 'command', label: 'devices.commandDatapoint', hint: 'devices.commandDatapointHint' },
     ],
     options: [
+      { key: 'stateMap', label: 'devices.ownStateValues', kind: 'list', hint: 'devices.ownStateValuesHint' },
+      { key: 'commandValues', label: 'devices.commandValues', kind: 'list', hint: 'devices.commandValuesHint' },
       { key: 'cutWidth', label: 'devices.cuttingWidthCm', kind: 'number', hint: 'devices.widthOfTheMowedPath', placeholder: '20' },
       {
         key: 'rotate',

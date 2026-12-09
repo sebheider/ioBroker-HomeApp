@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { clockTime } from '../lib/format';
 import { useElementSize } from '../lib/hooks';
 import type { Series } from '../lib/types';
+import { t } from '../lib/i18n';
 
 /**
  * Loads time series for a set of state ids and refreshes them periodically.
@@ -244,4 +245,3 @@ function niceStep(raw: number) {
   const n = raw / p;
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
 }
-import { t } from '../lib/i18n';

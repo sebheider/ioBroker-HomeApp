@@ -7,6 +7,7 @@ import { useNow } from '../../lib/hooks';
 import { clockTime } from '../../lib/format';
 import { pagePosition } from '../../lib/navigation';
 import type { NavItem } from './pages';
+import { t } from '../../lib/i18n';
 
 /** Background of the app logo. */
 const BRAND_GRADIENT = 'linear-gradient(135deg,#7c5cff,#22d3ee)';
@@ -174,4 +175,3 @@ export function useEscapeToClose(open: boolean) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 }
-import { t } from '../../lib/i18n';

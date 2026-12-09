@@ -6,6 +6,7 @@ import { useStore } from '../lib/store';
 import { num } from '../lib/format';
 import { VENT_REASON, VENT_STATUS } from '../lib/ventilation';
 import { HudPanel, toneStyle } from './Hud';
+import { t } from '../lib/i18n';
 
 /** Ventilation advice per room (CO₂ / humidity vs. outdoor air); a click on a room opens it. */
 export function VentilationPanel() {
@@ -58,4 +59,3 @@ export function VentilationPanel() {
     </HudPanel>
   );
 }
-import { t } from '../lib/i18n';

@@ -14,6 +14,7 @@ This guide is also available in [German](../de/README.md).
 - [Installation](#installation)
 - [Updates](#updates)
 - [Setup](#setup)
+- [Data sources and adapters](#data-sources-and-adapters)
 - [Connection and permissions](#connection-and-permissions)
 - [Languages](#languages)
 - [Usage](#usage)
@@ -93,7 +94,71 @@ js-controller can install updates automatically. It only uses the **first** acti
 4. Use **Settings → Devices → Discover automatically** to find devices, map states and assign rooms.
 5. Optionally choose the language – for this device under **Settings → Display & controls**, as default for all devices under **Settings → General & app** (see [Languages](#languages)).
 
-All other features (cameras, weather, energy, Spotify, 3D printers, mower, waste collection, ventilation, Pushover, modules) are also set up in the app under **Settings**. Saved settings apply to all devices – except **Display & controls**, which takes effect immediately and only on the current device. A short help is available in the app under **Settings → Help**.
+All other features (cameras, weather, PV system, Spotify, 3D printers, lawn mower, waste collection, ventilation, Pushover, modules) are also set up in the app under **Settings**. Saved settings apply to all devices – except **Display & controls**, which takes effect immediately and only on the current device. A short help is available in the app under **Settings → Help**.
+
+## Data sources and adapters
+
+HomeApp does not talk to your devices itself; it takes all device data from ioBroker. A lawn mower, PV system, heat pump, air conditioner or weather station therefore only appears once the **manufacturer's ioBroker adapter** is installed, running and providing its datapoints. HomeApp itself is manufacturer independent: a device is a type (e.g. lawn mower) plus a mapping of its functions (state, battery, start …) to arbitrary ioBroker datapoints.
+
+The app always shows where the data comes from:
+
+- **Settings → Help → Data sources & adapters** lists the adapters the automatic device discovery knows, with area, manufacturer, the state of the instance (running, stopped, not installed) and the number of devices using it – plus what to do when an adapter is missing.
+- The lawn mower and energy pages, the PV system and weather settings and the device editor show "Data from ioBroker, adapter …" with the adapter instance (e.g. `navimow.0`) below their heading.
+- The automatic device discovery names the integrations its proposal comes from.
+
+### Known adapters
+
+| Area | Manufacturer | ioBroker adapter |
+| --- | --- | --- |
+| Lawn mower | Segway Navimow | `navimow` |
+| PV system | E3/DC | `e3dc-rscp` |
+| Heat pump, air conditioner | Daikin | `daikin-cloud` |
+| Weather station | WeatherMan (MQTT) | `mqtt` |
+| Lights | Philips Hue | `hue` |
+| Heating, blinds, switches, sensors | Homematic / HomematicIP | `hm-rpc` |
+
+### Other manufacturers
+
+- **Standard roles:** the discovery finds devices of any adapter that sets the ioBroker standard roles – lights, switches, thermostats, blinds and sensors, air conditioners (role `level.mode.airconditioner`) and local weather stations (measurements such as `value.temperature`, `value.humidity`, `value.speed.wind`; internet forecasts with a weather icon are not taken as a station).
+- **By hand:** assign everything else under **Settings → Devices**, **PV system** or **Weather**. A PV system is only discovered through known adapters, because the roles are ambiguous for it.
+- **Take over from an ioBroker adapter:** in the device editor of a lawn mower, heat pump or air conditioner, "Search ioBroker" finds a matching device and fills in all datapoints and options at once.
+- **Lawn mower:** the app recognises states such as `isRunning` (navimow) or `GOING_HOME` (Husqvarna). If an adapter reports other values, e.g. numbers, map them under **Custom state values** (`7:mowing, 1:docked`; states: mowing, returning, paused, docked, charging, idle, mapping, lifted, error, update, selftest, offline). If the adapter has one shared command datapoint instead of one button per command, enter it as **Command datapoint** and set the values under **Command values** (`start:1, pause:2, home:3`; commands: start, pause, resume, home, refresh, resetMap).
+
+### Own integration profiles
+
+To teach the discovery another adapter you need no code, just an integration profile: a JSON file describing where the adapter keeps its datapoints. Put it into the data folder of the instance, e.g. `iobroker-data/homeapp.0/profiles/mymower.json`. An own profile with the `id` of a built-in one replaces it; invalid profiles are listed under **Data sources & adapters**. Example for a mower whose adapter creates one folder with `status.state` per device:
+
+```json
+{
+  "id": "mymower",
+  "categories": ["mower"],
+  "vendor": "My mower",
+  "adapter": "mymower",
+  "units": { "anchor": ["^mymower\\.\\d+\\.[^.]+\\.status\\.state$"], "base": "strip:.status.state" },
+  "devices": [
+    {
+      "type": "mower",
+      "id": "mymower_{unit}",
+      "name": { "read": "info.name", "fallback": "Lawn mower" },
+      "states": { "state": "status.state", "battery": "status.battery", "command": "control.command" },
+      "options": {
+        "stateMap": [{ "value": "1", "label": "mowing" }, { "value": "2", "label": "docked" }],
+        "commandValues": [{ "value": "start", "label": "1" }, { "value": "home", "label": "3" }]
+      }
+    }
+  ]
+}
+```
+
+- `categories`: `mower`, `pv`, `heatpump`, `climate`, `weatherStation`; `adapter`: the name of the ioBroker adapter (whose state the help shows).
+- `units`: `anchor` are regular expressions for datapoints that identify a device; `base` determines the device path (`parent`, `device` or `strip:<suffix>`). All other paths are relative to it; `{instance}.info.connection` refers to a datapoint of the adapter instance.
+- `devices` creates devices (type, datapoints, options, operating modes), `energy` the PV system, `weatherStates` the weather station. Texts may be written directly into the profile.
+
+The built-in profiles in [`server/src/integrations/profiles`](../../server/src/integrations/profiles) serve as templates; the full format is described in [`server/src/integrations/profiles.js`](../../server/src/integrations/profiles.js) and [`engine.js`](../../server/src/integrations/engine.js). After saving a profile, restart the web instance and run the discovery again.
+
+### Without an ioBroker adapter
+
+HomeApp talks to some services directly: online weather and rain radar (Open-Meteo, RainViewer), Spotify, 3D printers (OctoPrint, Bambu Lab), cameras (Synology Surveillance Station), waste collection calendars (iCal) and Pushover. Their credentials are set in the respective settings.
 
 ## Connection and permissions
 
@@ -205,6 +270,7 @@ Settings, history and installed modules are stored in the instance data folder (
 | “HomeApp could not be started … Frontend not built” in the log | The installation was interrupted. Reinstall the adapter or run `npm run build` in the adapter folder. |
 | Only sample data / no live values | Under **Settings → Connections & access** the data source must be **Live (ioBroker)** (saved) and the chip must show **Connected**. Check that the web instance is running and that the datapoints mapped under **Settings → Devices** exist – **Check write permissions** lists unknown IDs as “Not found”. |
 | “No write permission for this datapoint” when switching | The user logged in at web – or web's **Default user** if web runs without authentication – may not write this datapoint. Run **Check write permissions** in that browser and apply one of the suggested fixes. |
+| Lawn mower, PV system or weather station is not found | The manufacturer's ioBroker adapter must be installed and running – **Settings → Help → Data sources & adapters** shows its state. For other manufacturers see [Data sources and adapters](#data-sources-and-adapters). |
 | Automatic discovery or write check not available | Both need live data; they are switched off in demo mode. |
 | Wrong language | Interface: **Settings → Display & controls → Interface language** on the affected device. Push notifications: **Settings → General & app → Default language** (with **Automatic**: the ioBroker system language). |
 | Kiosk agent does not report | Copy the reporting address again from **Settings → Kiosk sensors** and check that the Pi can reach the web port (protocol `http`/`https` as configured in web). |

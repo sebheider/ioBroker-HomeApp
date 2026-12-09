@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /**
  * Checks whether the ioBroker user logged in at the web adapter may write the datapoints the app controls.
  * ioBroker checks the rights of every object in addition to the group rights, so "State write" in the group
@@ -8,6 +7,7 @@ import { t } from '../../lib/i18n';
 import { useState } from 'react';
 import { api, type PermissionReport } from '../../lib/api';
 import { CodeBlock } from './shared';
+import { t } from '../../lib/i18n';
 
 /** "system.group.administrator" -> "administrator". */
 const groupName = (id?: string) => (id ?? '').replace('system.group.', '');

@@ -12,6 +12,7 @@ import { clamp, num, power, toNum } from '../lib/format';
 import { NO_STATES } from '../lib/selectors';
 import { useStaticVisuals } from './ui';
 import { useHistory, type ChartSeries } from './Charts';
+import { t } from '../lib/i18n';
 
 /** Flows below this power (watts) count as idle (measurement noise). */
 export const IDLE_W = 15;
@@ -208,4 +209,3 @@ export function BatteryBar({ soc, charging }: { soc: number; charging: boolean }
     </div>
   );
 }
-import { t } from '../lib/i18n';

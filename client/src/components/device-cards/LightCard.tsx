@@ -6,6 +6,7 @@ import { glowLevel } from '../../lib/iconFx';
 import { clamp, toNum } from '../../lib/format';
 import { Slider, Toggle } from '../ui';
 import { useVals, useSet, Head } from './shared';
+import { t } from '../../lib/i18n';
 
 const SWATCHES = ['#ffd9a0', '#fff4e0', '#ffffff', '#ff8a3d', '#ff5d73', '#a78bfa', '#38bdf8', '#34d399'];
 
@@ -69,4 +70,3 @@ export function LightCard({ d }: { d: Device }) {
     </div>
   );
 }
-import { t } from '../../lib/i18n';

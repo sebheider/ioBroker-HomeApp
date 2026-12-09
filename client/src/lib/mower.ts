@@ -1,11 +1,18 @@
 /**
- * Robotic mower (e.g. Segway Navimow through the ioBroker adapter "navimow"): state labels and colours,
- * the commands that fit a state, and the parsing and geometry of the live map (track, map frame,
- * charging station, position). Coordinates are metres in the mower's own system (not GPS), y points up.
+ * Lawn mower of any manufacturer whose ioBroker adapter provides its datapoints (e.g. navimow for Segway
+ * Navimow): state labels and colours, the commands that fit a state and where they are written, and the
+ * parsing and geometry of the live map (track, map frame, charging station, position). Coordinates are
+ * metres in the mower's own system (not GPS), y points up.
+ *
+ * Adapters differ in two ways, both covered by device options instead of vendor code:
+ *   - the state: known texts (navimow, Husqvarna, generic words) are recognised; anything else – e.g. the
+ *     numeric state codes of some adapters – is assigned with the option `stateMap` ("7:mowing, 1:docked")
+ *   - the commands: one button datapoint per command (navimow `remote.start` …), or one command datapoint
+ *     `command` that receives a value per command, assigned with the option `commandValues` ("start:1")
  */
-import { t, intlLocale } from './i18n.ts';
 
-/** What the mower is doing, derived from the adapter's state text (see {@link mowerActivity}). */
+/** What the mower is doing, derived from the adapter's state value (see {@link mowerActivity}). */
+import { t, intlLocale } from './i18n.ts';
 export type MowerActivity =
   | 'mowing' | 'returning' | 'paused' | 'docked' | 'charging' | 'idle' | 'mapping'
   | 'lifted' | 'error' | 'update' | 'selftest' | 'offline' | 'unknown';
@@ -28,14 +35,15 @@ export const MOWER_STATE: Record<MowerActivity, { label: string; color: string; 
 };
 
 /**
- * State texts of the navimow adapter (`status.vehicleState`: isRunning, isDocked, ...), of its
- * `status.state` (mowing, docked, ...) and a few common spellings, lower case.
+ * Known state texts, lower case: those of the navimow adapter (`status.vehicleState`: isRunning,
+ * isDocked, ...; `status.state`: mowing, docked, ...), the activities of Husqvarna Automower (GOING_HOME,
+ * PARKED_IN_CS, ...) and common spellings.
  */
 const ACTIVITY_ALIASES: Record<string, MowerActivity> = {
-  isrunning: 'mowing', mowing: 'mowing', running: 'mowing', working: 'mowing',
-  isdocking: 'returning', returning: 'returning', docking: 'returning',
-  ispaused: 'paused', paused: 'paused',
-  isdocked: 'docked', docked: 'docked',
+  isrunning: 'mowing', mowing: 'mowing', running: 'mowing', working: 'mowing', leaving: 'mowing',
+  isdocking: 'returning', returning: 'returning', docking: 'returning', going_home: 'returning',
+  ispaused: 'paused', paused: 'paused', stopped_in_garden: 'paused',
+  isdocked: 'docked', docked: 'docked', parked: 'docked', parked_in_cs: 'docked', home: 'docked',
   ischarging: 'charging', charging: 'charging',
   isidle: 'idle', isidel: 'idle', idle: 'idle',
   ismapping: 'mapping', mapping: 'mapping',
@@ -46,12 +54,50 @@ const ACTIVITY_ALIASES: Record<string, MowerActivity> = {
   offline: 'offline', isoffline: 'offline',
 };
 
-/** Activity of a state value (unknown texts become 'unknown'). */
-export const mowerActivity = (v: unknown): MowerActivity => ACTIVITY_ALIASES[String(v ?? '').trim().toLowerCase()] ?? 'unknown';
+/** Raw state value (lower case) -> activity, from the device option `stateMap`. */
+export type StateMap = ReadonlyMap<string, MowerActivity>;
 
-/** Label and colour of a state value; an unknown text is shown as it is. */
-export function mowerStatus(v: unknown) {
-  const activity = mowerActivity(v);
+const normalized = (v: unknown) => String(v ?? '').trim().toLowerCase();
+
+/** Parsed state maps per option list, so the list is not parsed again on every render. */
+const parsedStateMaps = new WeakMap<object, StateMap>();
+
+/**
+ * The own state assignment of a device: option `stateMap` as list of `{value: raw state, label: activity}`
+ * (edited as "7:mowing, 1:docked"). Entries naming no known activity are ignored.
+ * @param option the stored option value
+ */
+export function stateMapOf(option: unknown): StateMap {
+  if (!Array.isArray(option)) return new Map();
+  let map = parsedStateMaps.get(option);
+  if (!map) {
+    const entries = new Map<string, MowerActivity>();
+    for (const entry of option as { value?: unknown; label?: unknown }[]) {
+      const activity = normalized(entry?.label);
+      if (Object.hasOwn(MOWER_STATE, activity)) entries.set(normalized(entry.value), activity as MowerActivity);
+    }
+    map = entries;
+    parsedStateMaps.set(option, map);
+  }
+  return map;
+}
+
+/**
+ * Activity of a state value: the device's own assignment first, then the known texts; anything else
+ * becomes 'unknown'.
+ * @param v state value of the adapter
+ * @param stateMap the device option `stateMap`
+ */
+export const mowerActivity = (v: unknown, stateMap?: unknown): MowerActivity =>
+  stateMapOf(stateMap).get(normalized(v)) ?? ACTIVITY_ALIASES[normalized(v)] ?? 'unknown';
+
+/**
+ * Label and colour of a state value; an unknown value is shown as it is.
+ * @param v state value of the adapter
+ * @param stateMap the device option `stateMap`
+ */
+export function mowerStatus(v: unknown, stateMap?: unknown) {
+  const activity = mowerActivity(v, stateMap);
   const raw = String(v ?? '').trim();
   const s = MOWER_STATE[activity];
   return { activity, ...s, label: activity === 'unknown' && raw ? raw : t(s.label) };
@@ -81,6 +127,29 @@ export const MAINTENANCE_LABELS: Record<MowerMaintenance, string> = {
   resetMap: 'mower.resetMap',
   station: 'mower.reDetectChargingStation',
 };
+
+/** Datapoint and value a command is written to. */
+export interface CommandTarget {
+  id: string;
+  value: unknown;
+}
+
+/**
+ * Where a command or maintenance button of the mower is written: its own button datapoint (written
+ * `true`), otherwise the shared `command` datapoint with the value assigned to the command in the option
+ * `commandValues` (list of `{value: command, label: value to write}`, edited as "start:1, home:3"; the
+ * server converts the text to the type of the datapoint). Null if the command is not available.
+ * @param d the mower device
+ * @param key command key (start, pause, resume, home, refresh, resetMap)
+ */
+export function commandTarget(d: { states: Record<string, string>; options: Record<string, unknown> }, key: string): CommandTarget | null {
+  if (d.states[key]) return { id: d.states[key], value: true };
+  const id = d.states.command;
+  const values = d.options.commandValues;
+  if (!id || !Array.isArray(values)) return null;
+  const entry = (values as { value?: unknown; label?: unknown }[]).find((o) => normalized(o?.value) === key.toLowerCase());
+  return entry && String(entry.label ?? '').trim() !== '' ? { id, value: String(entry.label).trim() } : null;
+}
 
 /**
  * Commands that fit the activity (highlighted). The others stay available: the cloud reports the
@@ -121,7 +190,7 @@ export interface MapBounds {
   maxY: number;
 }
 
-/** The mowing track of the current session (navimow `mapTrack`). */
+/** The mowing track of the current session (e.g. navimow `mapTrack`). */
 export interface MowerTrack {
   points: MapPoint[];
   percentage: number | null;

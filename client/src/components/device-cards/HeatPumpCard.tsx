@@ -7,6 +7,7 @@ import { heatPumpRunning, heatPumpWatts } from '../../lib/heatpump';
 import { clamp, NO_VALUE, powerText, toNum } from '../../lib/format';
 import { Toggle } from '../ui';
 import { useVals, useSet, temp, Head, ChipGroup } from './shared';
+import { t as translate } from '../../lib/i18n';
 
 /** Small key-figure box of the heat pump card. */
 function Metric({ label, value, unit, icon }: { label: string; value: ReactNode; unit?: string; icon?: ReactNode }) {
@@ -73,4 +74,3 @@ export function HeatPumpCard({ d }: { d: Device }) {
     </div>
   );
 }
-import { t as translate } from '../../lib/i18n';

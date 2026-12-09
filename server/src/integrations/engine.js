@@ -171,7 +171,7 @@ function energyOf(profile, unit, byId) {
  * @param {object[]} profiles compiled profiles (see loadProfiles)
  * @param {import('../discovery.js').DiscoveryContext} ctx
  * @returns {Promise<{energy: object|null, weatherStates: Record<string, string>, found: object[]}>}
- *   `found`: per profile with units: id, vendor, adapter, categories, number of units and devices
+ *   `found`: per profile with units: id, vendor, adapter, areas (its categories), number of units and devices
  */
 export async function applyProfiles(profiles, ctx) {
   let energy = null;
@@ -188,7 +188,7 @@ export async function applyProfiles(profiles, ctx) {
     // the first PV system and weather station of the installation win
     energy ??= energyOf(profile, units[0], ctx.byId);
     if (!Object.keys(weatherStates).length && profile.weatherStates) weatherStates = mapStates(units[0], profile.weatherStates, ctx.byId);
-    found.push({ id: profile.id, vendor: profile.vendor, adapter: profile.adapter, categories: profile.categories, units: units.length, devices });
+    found.push({ id: profile.id, vendor: profile.vendor, adapter: profile.adapter, areas: [...profile.categories], units: units.length, devices });
   }
   return { energy, weatherStates, found };
 }

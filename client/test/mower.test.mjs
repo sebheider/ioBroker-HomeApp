@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { setLocale, t } from '../src/lib/i18n.ts';
 import {
-  MOWER_STATE, appendTail, areaText, gridStep, headingDeg, mapBounds, mapRotation, mowerActivity, mowerStatus, parseFrame, parsePoint, parseTrack,
+  MOWER_STATE, appendTail, areaText, commandTarget, gridStep, headingDeg, mapBounds, mapRotation, mowerActivity, mowerStatus, parseFrame, parsePoint, parseTrack,
   pathOf, projection, rotateBounds, rotatePoint, suggestedCommands, unwrapDeg,
 } from '../src/lib/mower.ts';
 
@@ -21,6 +21,31 @@ test('state texts of the navimow adapter (vehicleState and state) map to activit
   assert.equal(mowerStatus('isTurbo').label, 'isTurbo', 'unknown texts are shown as they are');
   assert.equal(mowerStatus(null).label, t(MOWER_STATE.unknown.label));
   assert.equal(MOWER_STATE.lifted.problem, true);
+});
+
+test('other adapters: own state values come first, Husqvarna activities are known', () => {
+  const stateMap = [{ value: '7', label: 'mowing' }, { value: 'Home', label: 'Docked' }, { value: '9', label: 'flying' }];
+  assert.equal(mowerActivity(7, stateMap), 'mowing', 'numbers match their text');
+  assert.equal(mowerActivity('home ', stateMap), 'docked', 'case and blanks do not matter');
+  assert.equal(mowerActivity(9, stateMap), 'unknown', 'entries naming no activity are ignored');
+  assert.equal(mowerActivity('isRunning', stateMap), 'mowing', 'known texts still apply');
+  assert.equal(mowerStatus(7, stateMap).label, 'Mäht');
+  assert.equal(mowerActivity('GOING_HOME'), 'returning');
+  assert.equal(mowerActivity('PARKED_IN_CS'), 'docked');
+});
+
+test('a command goes to its button, else to the shared command datapoint with its value', () => {
+  const buttons = { states: { start: 'navimow.0.m.remote.start' }, options: {} };
+  assert.deepEqual(commandTarget(buttons, 'start'), { id: 'navimow.0.m.remote.start', value: true });
+  assert.equal(commandTarget(buttons, 'home'), null);
+  const shared = {
+    states: { command: 'worx.0.m.mower.sendCommand', resetMap: 'worx.0.m.reset' },
+    options: { commandValues: [{ value: 'start', label: '1' }, { value: 'Home', label: ' 3 ' }, { value: 'pause', label: '' }] },
+  };
+  assert.deepEqual(commandTarget(shared, 'start'), { id: 'worx.0.m.mower.sendCommand', value: '1' });
+  assert.deepEqual(commandTarget(shared, 'home'), { id: 'worx.0.m.mower.sendCommand', value: '3' });
+  assert.equal(commandTarget(shared, 'pause'), null, 'a command without a value is not offered');
+  assert.deepEqual(commandTarget(shared, 'resetMap'), { id: 'worx.0.m.reset', value: true }, 'an own button wins');
 });
 
 test('suggested commands follow the activity, nothing is suggested in an error', () => {

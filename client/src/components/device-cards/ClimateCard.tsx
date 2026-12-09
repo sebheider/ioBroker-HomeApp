@@ -6,6 +6,7 @@ import { runningIconClass } from '../../lib/iconFx';
 import { toNum } from '../../lib/format';
 import { Dial, Toggle } from '../ui';
 import { useVals, useSet, HEAT_TONE, COOL_TONE, temp, Head, ChipGroup } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Air conditioner card: power, operating mode, setpoint dial (one setpoint per mode if configured) and fan level. */
 export function ClimateCard({ d }: { d: Device }) {
@@ -51,4 +52,3 @@ export function ClimateCard({ d }: { d: Device }) {
     </div>
   );
 }
-import { t } from '../../lib/i18n';

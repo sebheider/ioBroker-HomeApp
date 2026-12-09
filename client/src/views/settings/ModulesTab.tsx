@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /**
  * Einstellungen → Module.
  * - Integrated modules are part of the app: they can only be switched off (their settings are kept).
@@ -15,6 +14,7 @@ import { StatePicker } from '../../components/Pickers';
 import { extensionIcon } from '../../components/Extension';
 import { Toggle } from '../../components/ui';
 import { Card, CodeBlock, DeleteButton, Field, NumInput, Switch, type TabProps } from './shared';
+import { t } from '../../lib/i18n';
 
 const MAX_PACKAGE_MB = 5;
 const DOCS_URL = 'https://github.com/sebheider/ioBroker-HomeApp/blob/main/docs/MODULES.md';

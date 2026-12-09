@@ -19,6 +19,7 @@ import { ClimateCard } from './device-cards/ClimateCard';
 import { HeatPumpCard } from './device-cards/HeatPumpCard';
 import { MowerCard } from './device-cards/MowerCard';
 import { SmallSwitch } from './device-cards/SmallSwitch';
+import { t, useLocale } from '../lib/i18n';
 
 /** Renders the card matching the device type. */
 const DeviceCard = memo(function DeviceCard({ device }: { device: Device }) {
@@ -71,4 +72,3 @@ export function DeviceSection({ icon, title, devices, wide = false, showCount = 
     </section>
   );
 }
-import { t, useLocale } from '../lib/i18n';

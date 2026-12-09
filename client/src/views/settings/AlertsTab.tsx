@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /** Settings tab "Benachrichtigungen": user-defined alarms and hints based on datapoint values. */
 import { BellPlus, Droplets, DoorOpen, Plus, Thermometer } from 'lucide-react';
 import { ALERT_OPS, NUMERIC_OPS, SEVERITY, TARGET_VIEWS } from '../../lib/alerts';
@@ -6,6 +5,7 @@ import { DEVICE_TYPES } from '../../lib/deviceTypes';
 import type { AlertOp, AlertRule, Device, Severity } from '../../lib/types';
 import { StatePicker } from '../../components/Pickers';
 import { Card, DeleteButton, EmptyHint, Field, NumInput, Switch, patchById, uid, type TabProps, useInventory } from './shared';
+import { t } from '../../lib/i18n';
 
 /**
  * Templates for the most common notifications (the user picks the sensor afterwards). `name` and `message` are catalog

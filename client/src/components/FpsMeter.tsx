@@ -1,6 +1,7 @@
 /** Debug overlay that shows the frame rate (enabled with `?fps=1`). */
 import { useEffect, useState } from 'react';
 import { frameStats, type FrameStats } from '../lib/perf';
+import { t } from '../lib/i18n';
 
 /**
  * Small overlay with frame rate, longest frame and number of running animations (`?fps=1`).
@@ -37,4 +38,3 @@ export function FpsMeter() {
     </div>
   );
 }
-import { t } from '../lib/i18n';

@@ -5,6 +5,7 @@ import { fmtDuration, fmtTime } from '../../lib/weather';
 import type { WeatherData } from '../../lib/api';
 import { RadarMap } from '../RadarMap';
 import { useNowSec, hourLabel, CardTitle, BarColumn } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Minimum precipitation per 15 minutes (mm) that counts as rain. */
 const WET_MM = 0.05;
@@ -62,4 +63,3 @@ export function RainContent({ web }: { web: WeatherData }) {
     </div>
   );
 }
-import { t } from '../../lib/i18n';

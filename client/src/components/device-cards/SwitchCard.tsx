@@ -5,6 +5,7 @@ import { runningIconClass } from '../../lib/iconFx';
 import { powerText, toNum } from '../../lib/format';
 import { Toggle } from '../ui';
 import { useVals, useSet, Head } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Plug / switch: the whole tile toggles; shows the consumption while on (if mapped). */
 export function SwitchCard({ d }: { d: Device }) {
@@ -27,4 +28,3 @@ export function SwitchCard({ d }: { d: Device }) {
     </div>
   );
 }
-import { t } from '../../lib/i18n';

@@ -8,6 +8,7 @@ import { NotificationBell } from '../Notifications';
 import { VersionLink } from '../Changelog';
 import type { NavItem } from './pages';
 import { barStyle, Clock, AppLogo, ConnectionStatus, ThemeButton, SettingsButton, NavButton, useEscapeToClose } from './parts';
+import { t } from '../../lib/i18n';
 
 /**
  * Side menu of the `sidebar` shell. Docked (menu pinned): desktop with labels, icon rail on tablets;
@@ -116,4 +117,3 @@ export function MenuOverlay({ nav, view, appName }: { nav: NavItem[]; view: View
     </AnimatePresence>
   );
 }
-import { t } from '../../lib/i18n';

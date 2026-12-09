@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /** Dialog for creating / editing a device: name, type, room, icon, type specific options and datapoints. */
 import { useState } from 'react';
 import { Download, LoaderCircle } from 'lucide-react';
@@ -7,9 +6,12 @@ import { useStore } from '../../lib/store';
 import { DEVICE_TYPES, type OptionField } from '../../lib/deviceTypes';
 import { parseList, stringifyList } from '../../lib/format';
 import type { ChoiceOption, Device, DeviceType, Room } from '../../lib/types';
+import { adapterInstancesOf } from '../../lib/integrations';
 import { IconPicker, StatePicker } from '../../components/Pickers';
+import { DataSourceNote } from '../../components/DataSource';
 import { Modal } from '../../components/ui';
 import { Field, NumInput, Switch } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Input for one device option; the kind of input follows `field.kind`. Empty inputs store undefined. */
 function OptionInput({ field, value, onChange }: { field: OptionField; value: unknown; onChange: (v: unknown) => void }) {
@@ -40,22 +42,32 @@ function OptionInput({ field, value, onChange }: { field: OptionField; value: un
 }
 
 /**
- * Mowers of the navimow adapter: fills all datapoints of a mower found by the automatic discovery (and the
- * name, if still empty). With several mowers the one whose state is already mapped wins, otherwise a choice
- * is offered. Only this device changes – unlike merging the whole discovery.
+ * Device types whose many datapoints an ioBroker adapter provides in a known layout (integration profiles
+ * or standard roles), so they can be taken over in one step.
  */
-function NavimowFill({ d, onFill }: { d: Device; onFill: (m: Device) => void }) {
+const FILL_TYPES = new Set<DeviceType>(['mower', 'heatpump', 'climate']);
+
+/**
+ * "Take over from an ioBroker adapter": runs the automatic discovery and fills all datapoints and options of
+ * a discovered device of the same type (and the name, if still empty) – e.g. a lawn mower of the navimow
+ * adapter or an air conditioner with its modes. The candidate that already shares a datapoint with this
+ * device wins; with several candidates a choice is offered, each naming the adapter it comes from. Only
+ * this device changes – unlike merging the whole discovery.
+ */
+function AdapterFill({ d, onFill }: { d: Device; onFill: (found: Device) => void }) {
   const toast = useStore((s) => s.toast);
   const [busy, setBusy] = useState(false);
   const [choices, setChoices] = useState<Device[]>([]);
   const run = async () => {
     setBusy(true);
+    setChoices([]);
     try {
-      const mowers = (await api.discover()).devices.filter((x) => x.type === 'mower');
-      const match = mowers.find((m) => m.states.state === d.states.state);
-      if (!mowers.length) toast(t('settings.devices.noRoboticMowerFromThe'), 'error');
-      else if (match || mowers.length === 1) onFill(match ?? mowers[0]);
-      else setChoices(mowers);
+      const candidates = (await api.discover()).devices.filter((x) => x.type === d.type);
+      const own = new Set(Object.values(d.states).filter(Boolean));
+      const match = candidates.find((c) => Object.values(c.states).some((id) => own.has(id)));
+      if (!candidates.length) toast(t('settings.devices.noDeviceOfThisTypeFound'), 'error');
+      else if (match || candidates.length === 1) onFill(match ?? candidates[0]);
+      else setChoices(candidates);
     } catch (err) {
       toast(t('settings.devices.discoveryFailedError', { error: (err as Error).message }), 'error');
     } finally {
@@ -63,12 +75,17 @@ function NavimowFill({ d, onFill }: { d: Device; onFill: (m: Device) => void }) 
     }
   };
   return (
-    <Field label={t("settings.devices.iobrokerNavimowAdapter")} hint={t("settings.devices.automaticallyFillsInAllMower")}>
+    <Field label="settings.devices.takeOverFromAdapter" hint="settings.devices.takeOverFromAdapterHint">
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn" onClick={run} disabled={busy}>
-          {busy ? <LoaderCircle size={15} className="anim-spin-fast anim-loader" /> : <Download size={15} />}{' '}{t("settings.devices.importFromNavimow")}</button>
-        {choices.map((m) => (
-          <button key={m.id} type="button" className="chip" onClick={() => { onFill(m); setChoices([]); }}>{m.name}</button>
+          {busy ? <LoaderCircle size={15} className="anim-spin-fast anim-loader" /> : <Download size={15} />}{' '}
+          {t('settings.devices.searchIobroker')}
+        </button>
+        {choices.map((c) => (
+          <button key={c.id} type="button" className="chip" onClick={() => { onFill(c); setChoices([]); }}>
+            {c.name}
+            <span className="text-muted">{adapterInstancesOf(Object.values(c.states)).join(', ')}</span>
+          </button>
         ))}
       </div>
     </Field>
@@ -83,9 +100,9 @@ export function DeviceEditor({ device, rooms, onSave, onClose }: { device: Devic
   const missing = info.fields.filter((f) => f.required && !d.states[f.key]);
   const setState = (key: string, id: string) => setD((x) => ({ ...x, states: { ...x.states, [key]: id } }));
   const setOpt = (key: string, v: unknown) => setD((x) => ({ ...x, options: { ...x.options, [key]: v } }));
-  const fillMower = (m: Device) => {
-    setD((x) => ({ ...x, name: x.name.trim() ? x.name : m.name, states: { ...m.states } }));
-    toast(t('settings.devices.addedCountDatapointsFromName', { count: Object.keys(m.states).length, name: m.name }), 'success');
+  const fill = (found: Device) => {
+    setD((x) => ({ ...x, name: x.name.trim() ? x.name : found.name, states: { ...found.states }, options: { ...x.options, ...found.options } }));
+    toast(t('settings.devices.addedCountDatapointsFromName', { count: Object.keys(found.states).length, name: found.name }), 'success');
   };
 
   return (
@@ -106,10 +123,11 @@ export function DeviceEditor({ device, rooms, onSave, onClose }: { device: Devic
           </Field>
           <Field label={t("settings.devices.iconOptional")}><IconPicker value={d.icon} onChange={(icon) => setD({ ...d, icon })} /></Field>
           {info.options.map((o) => <OptionInput key={`${d.type}:${o.key}`} field={o} value={d.options[o.key]} onChange={(v) => setOpt(o.key, v)} />)}
-          {d.type === 'mower' && <NavimowFill d={d} onFill={fillMower} />}
+          {FILL_TYPES.has(d.type) && <AdapterFill key={d.type} d={d} onFill={fill} />}
         </div>
         <div className="flex flex-col gap-3">
           <h3 className="section-title">{t("settings.devices.datapoints")}</h3>
+          <DataSourceNote ids={Object.values(d.states)} />
           {info.fields.map((f) => (
             <Field key={f.key} label={`${t(f.label)}${f.required ? ' *' : ''}`} hint={f.hint ? t(f.hint) : undefined}>
               <StatePicker value={d.states[f.key] ?? ''} onChange={(id) => setState(f.key, id)} />

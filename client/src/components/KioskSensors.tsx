@@ -8,6 +8,7 @@ import { co2Limits, co2Status, kioskValue } from '../lib/kiosk';
 import { useStore } from '../lib/store';
 import type { KioskAgent } from '../lib/types';
 import { HudPanel } from './Hud';
+import { t } from '../lib/i18n';
 
 /**
  * Kiosk agents known to the server, polled every 15 s (paused while the tab is hidden, refreshed as soon
@@ -116,4 +117,3 @@ export function KioskSensorsPanel({ compact = false, embedded = false, showEmpty
   );
   return embedded ? <section className="relative mt-3 pt-3 border-t border-line" aria-label={t('common.kioskSensors')}>{body}</section> : <HudPanel title={t('common.kioskSensors')} color="#34d399" className={className}>{body}</HudPanel>;
 }
-import { t } from '../lib/i18n';

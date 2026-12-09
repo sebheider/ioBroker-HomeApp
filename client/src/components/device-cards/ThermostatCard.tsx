@@ -4,6 +4,7 @@ import { glowLevel } from '../../lib/iconFx';
 import { toNum } from '../../lib/format';
 import { Dial } from '../ui';
 import { useVals, useSet, HEAT_TONE, temp, Head } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Radiator thermostat: setpoint dial; the tile glows and the flame flickers while the valve is open. */
 export function ThermostatCard({ d }: { d: Device }) {
@@ -30,4 +31,3 @@ export function ThermostatCard({ d }: { d: Device }) {
     </div>
   );
 }
-import { t } from '../../lib/i18n';

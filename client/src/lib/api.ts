@@ -119,6 +119,8 @@ export const api = {
   cameras: () => request<CameraInfo[]>('/api/cameras'),
   /** Scans ioBroker for rooms, devices, scenes, energy and weather datapoints. */
   discover: () => request<Discovery>('/api/discovery', { method: 'POST' }),
+  /** The ioBroker adapters the app takes devices from automatically, with the state of their instances. */
+  integrations: () => request<IntegrationsReport>('/api/integrations'),
   /** Which kinds of detection may pop up right now according to the saved rules (server time). */
   popupPreview: () => request<PopupPreview>('/api/popup-preview'),
   /** Which controlled datapoints the logged-in ioBroker user may not write (object ACL), incl. a fix script. */
@@ -220,6 +222,19 @@ export interface PermissionReport {
   script: string;
 }
 
+/** An integration profile that found datapoints during a discovery run. */
+export interface FoundIntegration {
+  id: string;
+  vendor: string;
+  /** ioBroker adapter that provides the datapoints, e.g. `navimow`. */
+  adapter: string;
+  /** Generic areas: mower, pv, heatpump, climate, weatherStation … */
+  areas: string[];
+  /** Number of matching units (e.g. mowers) and of devices proposed for them. */
+  units: number;
+  devices: number;
+}
+
 /** Result of the automatic discovery (a proposal, not yet saved). */
 export interface Discovery {
   rooms: Room[];
@@ -227,6 +242,32 @@ export interface Discovery {
   energy: EnergyConfig | null;
   scenes: Scene[];
   weather: { states: Record<string, string> } | null;
+  /** The integrations (ioBroker adapters with a known layout) the proposal comes from. */
+  integrations?: FoundIntegration[];
+}
+
+/** A known integration with the state of its ioBroker adapter (Settings → Help). */
+export interface IntegrationStatus {
+  id: string;
+  areas: string[];
+  vendor: string;
+  adapter: string;
+  /** `profile`: declarative integration profile; `code`: built-in discovery (Hue, Homematic). */
+  discovery: 'profile' | 'code';
+  /** An own profile from the data directory of the instance. */
+  own: boolean;
+  /** Installed instances of the adapter; null when unknown (demo mode). */
+  instances: { id: string; enabled: boolean; alive: boolean }[] | null;
+  /** Configured devices whose datapoints come from this adapter. */
+  devices: number;
+}
+
+/** Answer of `/api/integrations`. */
+export interface IntegrationsReport {
+  demo: boolean;
+  integrations: IntegrationStatus[];
+  /** Own profiles that could not be loaded. */
+  profileErrors: { file: string; error: string }[];
 }
 
 /** Resolution / compression level of a camera snapshot. */

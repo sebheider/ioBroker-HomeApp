@@ -1,9 +1,9 @@
-import { t } from '../../lib/i18n';
 /** Settings tab "Szenen": scenes and the datapoint values they write. */
 import { Plus, Trash2 } from 'lucide-react';
 import type { Scene, SceneAction } from '../../lib/types';
 import { IconPicker, StatePicker } from '../../components/Pickers';
 import { Card, DeleteButton, EmptyHint, Field, patchById, uid, type TabProps, useRowKeys } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Interprets the text of a value field: "true" / "false", numbers, otherwise the text itself. */
 const parseActionValue = (t: string): SceneAction['value'] =>

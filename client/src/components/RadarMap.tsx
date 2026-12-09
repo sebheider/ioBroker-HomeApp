@@ -11,6 +11,7 @@ import { api, type RadarIndex } from '../lib/api';
 import { fmtTime } from '../lib/weather';
 import { useStore } from '../lib/store';
 import { useElementSize } from '../lib/hooks';
+import { t } from '../lib/i18n';
 
 const TILE = 256;
 const MIN_ZOOM = 4;
@@ -171,4 +172,3 @@ export function RadarMap({ lat, lon, tz, fill = false }: { lat: number; lon: num
     </div>
   );
 }
-import { t } from '../lib/i18n';

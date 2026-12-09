@@ -4,6 +4,7 @@ import { useStore, type View } from '../../lib/store';
 import { NotificationBell } from '../Notifications';
 import type { NavItem } from './pages';
 import { barStyle, Clock, AppLogo, ConnectionDots, ThemeButton, SettingsButton, NavButton } from './parts';
+import { t } from '../../lib/i18n';
 
 /** `bar` shell: compact header for phones. */
 export function MobileHeader({ appName }: { appName: string }) {
@@ -53,4 +54,3 @@ export function BottomNav({ nav, view }: { nav: NavItem[]; view: View }) {
     </nav>
   );
 }
-import { t } from '../../lib/i18n';

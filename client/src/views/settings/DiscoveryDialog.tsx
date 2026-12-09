@@ -1,13 +1,18 @@
-import { t } from '../../lib/i18n';
-/** Dialog that runs the automatic ioBroker discovery and merges (or replaces) the result into the draft. */
+/**
+ * Dialog that runs the automatic ioBroker discovery and merges (or replaces) the result into the draft. It
+ * names the integrations (manufacturer and ioBroker adapter) the proposal comes from and reminds that a
+ * device only appears once its adapter is installed and running.
+ */
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { api, type Discovery } from '../../lib/api';
 import { useStore } from '../../lib/store';
 import { DEVICE_TYPES } from '../../lib/deviceTypes';
+import { INTEGRATION_AREAS } from '../../lib/integrations';
 import type { AppConfig, DeviceType } from '../../lib/types';
 import { Modal } from '../../components/ui';
 import { Switch } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Merges two lists by id; entries of `add` win over existing ones with the same id. */
 const mergeById = <T extends { id: string }>(old: T[], add: T[]) => {
@@ -62,6 +67,20 @@ export function DiscoveryDialog({ draft, setDraft, onClose }: { draft: AppConfig
           <div className="flex flex-wrap gap-2">
             {types.map(([type, n]) => <span key={type} className="chip">{DEVICE_TYPES[type as DeviceType] ? t(DEVICE_TYPES[type as DeviceType].label) : type}: {n}</span>)}
           </div>
+          {found.integrations && found.integrations.length > 0 && (
+            <div className="text-sm">
+              <p className="text-muted mb-1">{t('integrations.discoveryFrom')}</p>
+              <ul className="space-y-1">
+                {found.integrations.map((i) => (
+                  <li key={i.id} className="flex flex-wrap gap-x-2">
+                    <span className="font-medium">{i.areas.map((area) => t(INTEGRATION_AREAS[area] ?? area)).join(' · ')}</span>
+                    <span className="text-muted">{t('integrations.vendorViaAdapter', { vendor: i.vendor, adapter: i.adapter })}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="text-xs text-muted">{t('integrations.discoveryMissingHint')}</p>
           <Switch label={t("settings.devices.replaceExistingConfigurationOtherwiseEntries")} checked={replace} onChange={setReplace} />
           <p className="text-xs text-muted">{t("settings.devices.suggestionsTakeEffectAfterSaving")}</p>
           <div className="flex justify-end gap-2">

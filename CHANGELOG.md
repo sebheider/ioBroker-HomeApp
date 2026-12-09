@@ -6,11 +6,15 @@
 - **German and English interface.** Choose the language per device under Settings → Display & controls and a default for all devices under Settings → General & app; "Automatic" follows the browser. Push notifications use the default language, or the ioBroker system language.
 - Messages of the server (errors, notifications, waste and ventilation hints, printer and Spotify states, push notifications) arrive in the language of each browser; dates and numbers follow its regional format.
 - All texts live in central language files (`i18n/<language>/`), so further languages can be added without touching the code.
+- **Data sources & adapters.** Settings → Help lists the ioBroker adapters the device discovery knows – lawn mower, PV system, heat pump, air conditioner, weather station, lights, Homematic – with the state of their instance and what to do when one is missing. Pages, settings and the device editor name the adapter instance their data comes from, and the discovery names the integrations its proposal is based on.
+- Lawn mower, PV system, heat pump, air conditioner and weather station are manufacturer independent: the discovery uses declarative integration profiles (Navimow, E3/DC, Daikin, WeatherMan built in; own profiles in `iobroker-data/homeapp.<n>/profiles`) and finds air conditioners and local weather stations of any adapter through the ioBroker standard roles.
+- Lawn mowers of other manufacturers: custom state values (e.g. numeric states) and one shared command datapoint with a value per command. The device editor takes over all datapoints and options of a discovered lawn mower, heat pump or air conditioner with "Search ioBroker".
 
 ### Changed
 - **HomeApp talks to ioBroker directly through the web adapter.** There is no ioBroker address, user or password to enter any more: devices are switched with the rights of the user logged in at the web adapter (or its default user when authentication is off), and "Check write permissions" checks exactly that user.
 - Settings → Connections & access now only chooses the data source – live ioBroker data or the demo installation – next to the Surveillance Station. New installations start with live data; existing settings are taken over automatically.
 - Requires ioBroker.web 9.5.0 or newer. Log messages are in English.
+- The areas are named generically: "Rasenmäher" (lawn mower) instead of "Mähroboter", "PV-Anlage" (PV system) for the energy system settings; texts no longer assume Navimow.
 
 ### Removed
 - The standalone server mode (own port, HTTPS, Basic Auth, environment variables) and the old socket connection to ioBroker.

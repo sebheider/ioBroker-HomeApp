@@ -8,6 +8,7 @@ import { useNow } from '../lib/hooks';
 import { daysUntil, nextPickup, pickupDay } from '../lib/waste';
 import type { WasteItem } from '../lib/types';
 import { HudPanel, toneStyle } from './Hud';
+import { t } from '../lib/i18n';
 
 /** Bin in the colour of its kind of waste. */
 export function WasteBin({ item, size = 14 }: { item: Pick<WasteItem, 'color' | 'label'>; size?: number }) {
@@ -57,4 +58,3 @@ export function WastePanel({ count = 4 }: { count?: number }) {
     </HudPanel>
   );
 }
-import { t } from '../lib/i18n';

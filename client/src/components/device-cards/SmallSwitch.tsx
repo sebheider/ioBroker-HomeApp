@@ -6,6 +6,7 @@ import { Icon } from '../../lib/icons';
 import { glowLevel } from '../../lib/iconFx';
 import { clamp, toNum } from '../../lib/format';
 import { useVals, useSet } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Small tile of a light or switch: icon, name and state; a tap switches it (no slider or colours). */
 export function SmallSwitch({ d }: { d: Device }) {
@@ -37,4 +38,3 @@ export function SmallSwitch({ d }: { d: Device }) {
     </button>
   );
 }
-import { t } from '../../lib/i18n';

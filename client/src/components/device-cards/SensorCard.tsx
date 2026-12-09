@@ -6,6 +6,7 @@ import { SENSOR_KINDS } from '../../lib/deviceTypes';
 import { num, NO_VALUE } from '../../lib/format';
 import { LevelBar, Ticker } from '../ui';
 import { useVals, Head } from './shared';
+import { t } from '../../lib/i18n';
 
 /** State texts `[active, inactive]` (catalog keys) of boolean sensor kinds. */
 const BOOLEAN_SENSOR_LABELS: Record<string, [string, string]> = {
@@ -66,4 +67,3 @@ function BatteryIcon({ level }: { level: number }) {
   const C = level <= 15 ? BatteryWarning : level <= 40 ? BatteryLow : level <= 75 ? BatteryMedium : BatteryFull;
   return <C size={22} />;
 }
-import { t } from '../../lib/i18n';

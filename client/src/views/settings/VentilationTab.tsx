@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /**
  * Settings tab "Lüftung": thresholds of the ventilation advice, outdoor datapoints and the rooms
  * (humidity / CO₂ / temperature / window per room). Without rooms of its own the server uses every
@@ -11,6 +10,7 @@ import type { VentilationConfig, VentilationRoom } from '../../lib/types';
 import { StatePicker } from '../../components/Pickers';
 import { Toggle } from '../../components/ui';
 import { Card, DeleteButton, Field, NumInput, Switch, dimUnless, patchById, uid, type TabProps } from './shared';
+import { t } from '../../lib/i18n';
 
 const DEFAULT_VENTILATION: VentilationConfig = {
   enabled: false, outdoor: { temperature: '', humidity: '' }, rooms: [], humidityMax: 60, minDifference: 1,

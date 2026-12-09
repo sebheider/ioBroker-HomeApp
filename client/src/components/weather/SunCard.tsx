@@ -5,6 +5,7 @@ import { fmtDuration, fmtTime } from '../../lib/weather';
 import type { WeatherData } from '../../lib/api';
 import { useSvgId } from '../../lib/hooks';
 import { CardTitle } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Sun path between sunrise and sunset with the current sun position, day length and time to the next sunrise / sunset. */
 export function SunCard({ web, nowSec }: { web: WeatherData; nowSec: number }) {
@@ -79,4 +80,3 @@ export function SunContent({ web, nowSec }: { web: WeatherData; nowSec: number }
     </div>
   );
 }
-import { t } from '../../lib/i18n';

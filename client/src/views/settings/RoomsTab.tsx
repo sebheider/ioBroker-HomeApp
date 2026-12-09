@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /** Settings tab "Räume": add, rename, reorder and delete rooms, pick their icons and storeys. */
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
@@ -8,6 +7,7 @@ import type { Room } from '../../lib/types';
 import { IconPicker } from '../../components/Pickers';
 import { DeleteButton, EmptyHint, patchById, uid, type TabProps } from './shared';
 import { SortableList } from './SortableList';
+import { t } from '../../lib/i18n';
 
 /** Ordered room list; the order is used everywhere rooms are listed. */
 export function RoomsTab({ draft, setDraft }: TabProps) {

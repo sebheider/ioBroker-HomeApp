@@ -4,6 +4,7 @@ import { Radio, X } from 'lucide-react';
 import { useStore } from '../../lib/store';
 import { Modal } from '../ui';
 import { LiveImage } from './images';
+import { t } from '../../lib/i18n';
 
 /** Fullscreen camera viewer with live stream; arrow keys / buttons switch between cameras. */
 export function CameraViewer() {
@@ -52,4 +53,3 @@ export function CameraViewer() {
     </Modal>
   );
 }
-import { t } from '../../lib/i18n';

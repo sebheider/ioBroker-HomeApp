@@ -5,6 +5,7 @@ import type { Device } from '../../lib/types';
 import { positionScale, toNum } from '../../lib/format';
 import { Slider, useStaticVisuals } from '../ui';
 import { useVals, useSet, Head } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Blind card. Convention: 100 % = open, 0 % = closed (option `invert` flips this for other hardware). */
 export function BlindCard({ d }: { d: Device }) {
@@ -45,4 +46,3 @@ export function BlindCard({ d }: { d: Device }) {
     </div>
   );
 }
-import { t } from '../../lib/i18n';

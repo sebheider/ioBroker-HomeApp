@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /** Settings tab "Wetter": location (search by name / postcode or coordinates), radar, and the local weather station. */
 import { useState } from 'react';
 import { MapPin, ScanSearch, Search } from 'lucide-react';
@@ -6,8 +5,10 @@ import { api, type GeoHit } from '../../lib/api';
 import { useStore } from '../../lib/store';
 import { WEATHER_FIELDS } from '../../lib/weatherFields';
 import { StatePicker } from '../../components/Pickers';
+import { DataSourceNote } from '../../components/DataSource';
 import { Toggle } from '../../components/ui';
 import { Card, Field, NumInput, Switch, dimUnless, sectionSetter, type TabProps, useBusyAction } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Location search, coordinates, radar switch and the datapoint mapping of a local weather station. */
 export function WeatherTab({ draft, setDraft }: TabProps) {
@@ -85,7 +86,8 @@ export function WeatherTab({ draft, setDraft }: TabProps) {
         title={t("common.localWeatherStation")}
         right={<button className="btn !py-1.5 !text-xs" disabled={detecting} onClick={detect}><ScanSearch size={14} /> {detecting ? t('settings.weather.searching') : t('settings.weather.discoverFromIobroker')}</button>}
       >
-        <p className="text-xs text-muted mb-4">{t("settings.weather.measuredValuesTakePrecedenceOver")}</p>
+        <p className="text-xs text-muted mb-2">{t("settings.weather.measuredValuesTakePrecedenceOver")}</p>
+        <DataSourceNote ids={Object.values(w.states)} className="mb-4" />
         <div className="grid sm:grid-cols-2 gap-4">
           {WEATHER_FIELDS.map((f) => (
             <Field key={f.key} label={`${t(f.label)}${f.unit ? ` (${f.unit})` : ''}`}>

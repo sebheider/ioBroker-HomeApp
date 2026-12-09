@@ -21,6 +21,7 @@ import { SunCard, SunContent } from './weather/SunCard';
 import { UvCard, UvContent } from './weather/UvCard';
 import { ForecastCard, ForecastContent } from './weather/ForecastCard';
 import { RainCard, RainContent } from './weather/RainCard';
+import { t } from '../lib/i18n';
 
 /* ------------------------------------------------------------------ block */
 
@@ -154,4 +155,3 @@ export function WeatherPart({ part, label }: { part: string; label: string }) {
     </HudPanel>
   );
 }
-import { t } from '../lib/i18n';

@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /** Settings tab "Geräte": filterable device list with editor and automatic discovery. */
 import { useState } from 'react';
 import { Pencil, Plus, ScanSearch } from 'lucide-react';
@@ -9,6 +8,7 @@ import type { Device } from '../../lib/types';
 import { DeleteButton, EmptyHint, uid, type TabProps } from './shared';
 import { DeviceEditor } from './DeviceEditor';
 import { DiscoveryDialog } from './DiscoveryDialog';
+import { t } from '../../lib/i18n';
 
 /** Device list with filter, "add" button, editor dialog and discovery dialog. */
 export function DevicesTab({ draft, setDraft }: TabProps) {

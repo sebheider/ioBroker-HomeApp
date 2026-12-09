@@ -14,6 +14,7 @@ Diese Anleitung gibt es auch auf [Englisch](../en/README.md).
 - [Installation](#installation)
 - [Updates](#updates)
 - [Einrichtung](#einrichtung)
+- [Datenquellen und Adapter](#datenquellen-und-adapter)
 - [Verbindung und Berechtigungen](#verbindung-und-berechtigungen)
 - [Sprachen](#sprachen)
 - [Bedienung](#bedienung)
@@ -97,7 +98,71 @@ Der js-controller kann Updates automatisch installieren. Dafür verwendet er nur
 4. Unter **Einstellungen → Geräte → Automatisch erkennen** findest du Geräte, ordnest Datenpunkte zu und verteilst die Geräte auf Räume.
 5. Wähle bei Bedarf die Sprache – für dieses Gerät unter **Einstellungen → Anzeige & Bedienung**, als Standard für alle Geräte unter **Einstellungen → Allgemein & App** (siehe [Sprachen](#sprachen)).
 
-Alle weiteren Funktionen (Kameras, Wetter, Energie, Spotify, 3D-Drucker, Mähroboter, Müllabfuhr, Lüftung, Pushover, Module) richtest du ebenfalls in der App unter **Einstellungen** ein. Gespeicherte Einstellungen gelten für alle Geräte – mit Ausnahme von **Anzeige & Bedienung**: Diese Einstellungen wirken sofort und nur auf dem aktuellen Gerät. Eine Kurzhilfe findest du in der App unter **Einstellungen → Hilfe**.
+Alle weiteren Funktionen (Kameras, Wetter, PV-Anlage, Spotify, 3D-Drucker, Rasenmäher, Müllabfuhr, Lüftung, Pushover, Module) richtest du ebenfalls in der App unter **Einstellungen** ein. Gespeicherte Einstellungen gelten für alle Geräte – mit Ausnahme von **Anzeige & Bedienung**: Diese Einstellungen wirken sofort und nur auf dem aktuellen Gerät. Eine Kurzhilfe findest du in der App unter **Einstellungen → Hilfe**.
+
+## Datenquellen und Adapter
+
+HomeApp spricht nicht selbst mit deinen Geräten, sondern nimmt alle Gerätedaten aus ioBroker. Ein Rasenmäher, eine PV-Anlage, eine Wärmepumpe, eine Klimaanlage oder eine Wetterstation erscheint deshalb erst, wenn der **ioBroker-Adapter des Herstellers** installiert ist, läuft und die Datenpunkte liefert. HomeApp selbst ist herstellerunabhängig: Ein Gerät ist ein Typ (z. B. Rasenmäher) plus eine Zuordnung seiner Funktionen (Zustand, Akku, Start …) zu beliebigen ioBroker-Datenpunkten.
+
+In der App siehst du jederzeit, woher die Daten kommen:
+
+- **Einstellungen → Hilfe → Datenquellen & Adapter** listet die Adapter, die die automatische Gerätesuche kennt, mit Bereich, Hersteller, Zustand der Instanz (läuft, gestoppt, nicht installiert) und der Zahl der Geräte, die ihre Daten daraus beziehen – samt Hinweis, was bei einem fehlenden Adapter zu tun ist.
+- Die Seiten Rasenmäher und Energie, die Einstellungen PV-Anlage und Wetter sowie der Geräteeditor zeigen unter der Überschrift „Daten aus ioBroker, Adapter …“ mit der Adapterinstanz (z. B. `navimow.0`).
+- Die automatische Gerätesuche nennt die Integrationen, aus denen ihr Vorschlag stammt.
+
+### Bekannte Adapter
+
+| Bereich | Hersteller | ioBroker-Adapter |
+| --- | --- | --- |
+| Rasenmäher | Segway Navimow | `navimow` |
+| PV-Anlage | E3/DC | `e3dc-rscp` |
+| Wärmepumpe, Klimaanlage | Daikin | `daikin-cloud` |
+| Wetterstation | WeatherMan (MQTT) | `mqtt` |
+| Licht | Philips Hue | `hue` |
+| Heizung, Rollläden, Schalter, Sensoren | Homematic / HomematicIP | `hm-rpc` |
+
+### Andere Hersteller
+
+- **Standardrollen:** Die Gerätesuche erkennt Geräte jedes Adapters, der die ioBroker-Standardrollen setzt – Licht, Schalter, Thermostate, Rollläden und Sensoren, Klimaanlagen (Rolle `level.mode.airconditioner`) und lokale Wetterstationen (Messwerte wie `value.temperature`, `value.humidity`, `value.speed.wind`; Internet-Vorhersagen mit Wettersymbol werden nicht als Station übernommen).
+- **Von Hand:** Alles andere ordnest du unter **Einstellungen → Geräte**, **PV-Anlage** bzw. **Wetter** zu. Eine PV-Anlage wird nur über bekannte Adapter automatisch gefunden, weil die Rollen dafür nicht eindeutig sind.
+- **Aus ioBroker-Adapter übernehmen:** Im Geräteeditor von Rasenmäher, Wärmepumpe und Klimaanlage sucht „ioBroker durchsuchen“ ein passendes Gerät und trägt alle Datenpunkte und Optionen auf einmal ein.
+- **Rasenmäher:** Zustände wie `isRunning` (navimow) oder `GOING_HOME` (Husqvarna) erkennt die App. Meldet ein Adapter andere Werte, z. B. Zahlen, ordnest du sie unter **Eigene Zustandswerte** zu (`7:mowing, 1:docked`; Zustände: mowing, returning, paused, docked, charging, idle, mapping, lifted, error, update, selftest, offline). Hat der Adapter statt je einem Knopf pro Befehl einen gemeinsamen Befehlsdatenpunkt, trägst du ihn als **Befehlsdatenpunkt** ein und legst die Werte unter **Befehlswerte** fest (`start:1, pause:2, home:3`; Befehle: start, pause, resume, home, refresh, resetMap).
+
+### Eigene Integrationsprofile
+
+Damit die Gerätesuche einen weiteren Adapter kennt, braucht es keinen Programmcode, sondern ein Integrationsprofil: eine JSON-Datei, die beschreibt, wo der Adapter seine Datenpunkte ablegt. Lege sie im Datenordner der Instanz ab, z. B. `iobroker-data/homeapp.0/profiles/mymower.json`. Ein eigenes Profil mit der `id` eines eingebauten ersetzt dieses; fehlerhafte Profile erscheinen unter **Datenquellen & Adapter**. Beispiel für einen Mäher, dessen Adapter je Gerät einen Ordner mit `status.state` anlegt:
+
+```json
+{
+  "id": "mymower",
+  "categories": ["mower"],
+  "vendor": "Mein Mähroboter",
+  "adapter": "mymower",
+  "units": { "anchor": ["^mymower\\.\\d+\\.[^.]+\\.status\\.state$"], "base": "strip:.status.state" },
+  "devices": [
+    {
+      "type": "mower",
+      "id": "mymower_{unit}",
+      "name": { "read": "info.name", "fallback": "Rasenmäher" },
+      "states": { "state": "status.state", "battery": "status.battery", "command": "control.command" },
+      "options": {
+        "stateMap": [{ "value": "1", "label": "mowing" }, { "value": "2", "label": "docked" }],
+        "commandValues": [{ "value": "start", "label": "1" }, { "value": "home", "label": "3" }]
+      }
+    }
+  ]
+}
+```
+
+- `categories`: `mower`, `pv`, `heatpump`, `climate`, `weatherStation`; `adapter`: der Name des ioBroker-Adapters (dessen Zustand die Hilfe anzeigt).
+- `units`: `anchor` sind reguläre Ausdrücke für Datenpunkte, an denen ein Gerät erkannt wird; `base` bestimmt den Gerätepfad (`parent`, `device` oder `strip:<Endung>`). Alle weiteren Pfade sind relativ dazu; `{instance}.info.connection` meint einen Datenpunkt der Adapterinstanz.
+- `devices` erzeugt Geräte (Typ, Datenpunkte, Optionen, Betriebsarten), `energy` die PV-Anlage, `weatherStates` die Wetterstation. Texte dürfen direkt im Profil stehen.
+
+Die eingebauten Profile in [`server/src/integrations/profiles`](../../server/src/integrations/profiles) dienen als Vorlage, das vollständige Format beschreibt [`server/src/integrations/profiles.js`](../../server/src/integrations/profiles.js) bzw. [`engine.js`](../../server/src/integrations/engine.js). Nach dem Speichern eines Profils die web-Instanz neu starten und die Gerätesuche erneut ausführen.
+
+### Ohne ioBroker-Adapter
+
+Einige Funktionen spricht HomeApp direkt an: Internet-Wetter und Regenradar (Open-Meteo, RainViewer), Spotify, 3D-Drucker (OctoPrint, Bambu Lab), Kameras (Synology Surveillance Station), Abfallkalender (iCal) und Pushover. Die Zugangsdaten stehen in den jeweiligen Einstellungen.
 
 ## Verbindung und Berechtigungen
 
@@ -211,6 +276,7 @@ Einstellungen, Verlauf und installierte Module liegen im Datenordner der Instanz
 | „HomeApp could not be started … Frontend not built“ im Log | Die Installation wurde abgebrochen. Installiere den Adapter erneut oder führe im Adapterordner `npm run build` aus. |
 | Nur Beispieldaten / keine Live-Werte | Unter **Einstellungen → Verbindungen & Zugriff** muss die Datenquelle **Live (ioBroker)** sein (gespeichert) und der Chip **Verbunden** zeigen. Prüfe, ob die web-Instanz läuft und ob es die unter **Einstellungen → Geräte** zugeordneten Datenpunkte gibt – **Schreibrechte prüfen** listet unbekannte IDs als „Nicht gefunden“. |
 | „Keine Schreibberechtigung für diesen Datenpunkt“ beim Schalten | Der an web angemeldete Benutzer – bzw. der **Standardbenutzer** von web, wenn web ohne Anmeldung läuft – darf diesen Datenpunkt nicht schreiben. Führe in diesem Browser **Schreibrechte prüfen** aus und wende eine der vorgeschlagenen Lösungen an. |
+| Rasenmäher, PV-Anlage oder Wetterstation wird nicht gefunden | Der ioBroker-Adapter des Herstellers muss installiert sein und laufen – **Einstellungen → Hilfe → Datenquellen & Adapter** zeigt seinen Zustand. Für andere Hersteller siehe [Datenquellen und Adapter](#datenquellen-und-adapter). |
 | Automatische Erkennung oder Rechteprüfung nicht verfügbar | Beide brauchen Live-Daten; im Demo-Modus sind sie abgeschaltet. |
 | Falsche Sprache | Oberfläche: **Einstellungen → Anzeige & Bedienung → Sprache dieser Oberfläche** auf dem betroffenen Gerät. Push-Nachrichten: **Einstellungen → Allgemein & App → Standardsprache** (bei **Automatisch**: die ioBroker-Systemsprache). |
 | Kiosk-Agent meldet nichts | Kopiere die Melde-Adresse erneut aus **Einstellungen → Kiosk-Sensoren** und prüfe, ob der Pi den web-Port erreicht (Protokoll `http`/`https` wie in web eingestellt). |

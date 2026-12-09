@@ -158,6 +158,19 @@
           "lg": 12,
           "xl": 12
         },
+        "_h9a": {
+          "type": "staticText",
+          "text": {
+            "en": "6. HomeApp takes all device data from ioBroker: a lawn mower, PV system, heat pump, air conditioner or weather station only appears once the manufacturer's ioBroker adapter (e.g. navimow, e3dc-rscp, daikin-cloud) is installed and running. In the app, “Settings → Help → Data sources & adapters” shows which adapters the discovery knows and whether they run.",
+            "de": "6. HomeApp nimmt alle Gerätedaten aus ioBroker: Rasenmäher, PV-Anlage, Wärmepumpe, Klimaanlage oder Wetterstation erscheinen erst, wenn der ioBroker-Adapter des Herstellers (z. B. navimow, e3dc-rscp, daikin-cloud) installiert ist und läuft. In der App zeigt „Einstellungen → Hilfe → Datenquellen & Adapter“, welche Adapter die Gerätesuche kennt und ob sie laufen."
+          },
+          "newLine": true,
+          "xs": 12,
+          "sm": 12,
+          "md": 12,
+          "lg": 12,
+          "xl": 12
+        },
         "_h10": {
           "type": "header",
           "text": {

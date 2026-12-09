@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /**
  * Weekly time windows (weekdays + from / to) used by the pop-up rules and the kiosk schedules.
  * Windows may run over midnight; `from` equal to `to` means the whole day.
@@ -7,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import type { TimeWindow } from '../../lib/types';
 import { DeleteButton, toggleItem, useRowKeys } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Weekdays in German order (Monday first) with their JavaScript day numbers; `label` is a catalog key. */
 export const WEEKDAYS: { day: number; label: string }[] = [

@@ -9,6 +9,7 @@ import type { WeatherData } from '../../lib/api';
 import { AreaChart, Legend, useHistory, type ChartSeries } from '../Charts';
 import { MiniWeatherIcon, WeatherIcon } from '../WeatherIcon';
 import { pick, dewPointVal, SrcDot, type Src, type Val } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Small value box of the hero card (with source dot). */
 function Metric({ icon, label, value, unit, sub, src }: { icon: ReactNode; label: string; value: ReactNode; unit?: string; sub?: ReactNode; src: Src }) {
@@ -159,4 +160,3 @@ export function Hero({ web, local, nowSec, name }: { web: WeatherData | null; lo
     </div>
   );
 }
-import { t } from '../../lib/i18n';

@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /**
  * Schedule rules for the pop-ups. With at least one enabled rule a pop-up is only shown when a
  * rule matches (kind of detection, weekday, time window, camera); without rules the switches above decide.
@@ -11,6 +10,7 @@ import type { AppConfig, PopupRule } from '../../lib/types';
 import { Toggle } from '../../components/ui';
 import { Card, DeleteButton, patchById, toggleItem, uid } from './shared';
 import { ALL_DAYS, Chip, DayChips, TimeRange } from './TimeWindows';
+import { t } from '../../lib/i18n';
 
 /** Card with the rule list, a live preview of the saved rules and buttons to add rules. */
 export function PopupRulesCard({ draft, setDraft }: { draft: AppConfig; setDraft: (c: AppConfig) => void }) {

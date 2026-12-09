@@ -48,7 +48,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   { id: 'waste', label: 'common.wasteCollection', group: 'settings.features', description: 'settings.subscribeToACollectionCalendar', icon: Trash2, Component: WasteTab },
   { id: 'ventilation', label: 'common.ventilation', group: 'settings.features', description: 'settings.ventilationAdviceBasedOnHumidity', icon: Fan, Component: VentilationTab },
   { id: 'kiosk', label: 'common.kioskSensors', group: 'settings.features', description: 'settings.ld2410PresenceRadarLightSensor', icon: Radar, Component: KioskTab },
-  { id: 'energy', label: 'common.energy', group: 'settings.features', description: 'settings.mapSolarBatteryGridAnd', icon: Zap, Component: EnergyTab },
+  { id: 'energy', label: 'common.pvSystem', group: 'settings.features', description: 'settings.mapSolarBatteryGridAnd', icon: Zap, Component: EnergyTab },
   { id: 'general', label: 'settings.generalApp', group: 'settings.system', description: 'settings.appNameVersionReleaseNotes', icon: Info, Component: GeneralTab },
   { id: 'modules', label: 'common.modules', group: 'settings.system', description: 'settings.disableBuiltInModulesInstall', icon: Puzzle, Component: ModulesTab },
   { id: 'connection', label: 'common.connectionsAccess', group: 'settings.system', description: 'settings.configureTheDataSourceAnd', icon: Network, Component: ConnectionTab },

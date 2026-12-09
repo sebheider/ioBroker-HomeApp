@@ -17,6 +17,7 @@ import {
   type ExtensionCard, type ExtensionConfig, type ExtensionManifest,
 } from '../lib/extensions';
 import { Empty, PageHeader, Slider, Toggle } from './ui';
+import { t } from '../lib/i18n';
 
 /** Icon of a module (names of the app's icon registry, otherwise a puzzle piece). */
 export const extensionIcon = (name: string) => ICONS[name] ?? Puzzle;
@@ -264,4 +265,3 @@ export function ExtensionWidgetBody({ id, note }: { id: string; note: (text: str
     </>
   );
 }
-import { t } from '../lib/i18n';

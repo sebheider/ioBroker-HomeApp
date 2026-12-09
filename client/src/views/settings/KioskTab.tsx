@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /**
  * Settings tab "Kiosk-Sensoren": sensors at the Raspberry Pi of a wall display (LD2410 presence radar,
  * BH1750 light sensor, SCD41 CO₂ sensor). A small agent on the Pi (folder kiosk-agent/) reports the
@@ -13,6 +12,7 @@ import { num, timeAgo } from '../../lib/format';
 import type { KioskAgent, KioskConfig, Severity } from '../../lib/types';
 import { Card, CopyUrl, Field, NumInput, Switch, dimUnless, type TabProps } from './shared';
 import { ALL_DAYS, TimeWindowList } from './TimeWindows';
+import { t } from '../../lib/i18n';
 
 const DEFAULT_KIOSK: KioskConfig = {
   screenOff: true, screenOffSeconds: 180,

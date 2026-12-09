@@ -17,6 +17,7 @@ import { useNow } from '../lib/hooks';
 import { clockTime, timeAgo } from '../lib/format';
 import type { ActiveAlert, Severity } from '../lib/types';
 import { Modal } from './ui';
+import { t } from '../lib/i18n';
 
 /** Icon per severity. */
 function SeverityIcon({ severity, size = 18, className = '' }: { severity: Severity; size?: number; className?: string }) {
@@ -208,4 +209,3 @@ export function AlertBanner() {
     </AnimatePresence>
   );
 }
-import { t } from '../lib/i18n';

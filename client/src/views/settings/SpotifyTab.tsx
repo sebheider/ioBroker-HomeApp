@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /** Settings tab "Spotify": app registration, login, the device (amplifier) and the mini player of the overview. */
 import { useEffect, useState } from 'react';
 import { ExternalLink, Link2, LogOut, RotateCw } from 'lucide-react';
@@ -7,6 +6,7 @@ import { useStore } from '../../lib/store';
 import type { SpotifyDevice } from '../../lib/types';
 import { Toggle } from '../../components/ui';
 import { Card, CopyUrl, Field, NumInput, Switch, dimUnless, sectionSetter, type TabProps } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Tab "Spotify": connect the account, choose the amplifier and set up the mini-player of the overview. */
 export function SpotifyTab({ draft, setDraft }: TabProps) {

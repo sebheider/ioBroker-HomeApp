@@ -68,7 +68,7 @@ test('a lawn mower profile maps the datapoints of each unit, reads the name and 
       room: translate('en', 'names.garden'),
     },
   ]);
-  assert.deepEqual(result.found, [{ id: 'navimow', vendor: 'Segway Navimow', adapter: 'navimow', categories: ['mower'], units: 1, devices: 1 }]);
+  assert.deepEqual(result.found, [{ id: 'navimow', vendor: 'Segway Navimow', adapter: 'navimow', areas: ['mower'], units: 1, devices: 1 }]);
 });
 
 test('a PV profile provides the energy section of the first unit, with its sign conventions', async () => {

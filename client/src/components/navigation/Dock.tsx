@@ -8,6 +8,7 @@ import { NotificationBell } from '../Notifications';
 import { VersionLink } from '../Changelog';
 import { pageTone, type NavItem } from './pages';
 import { barStyle, Clock, AppLogo, ConnectionStatus, ThemeButton, SettingsButton, NavButton, PagePosition, useEscapeToClose } from './parts';
+import { t } from '../../lib/i18n';
 
 /**
  * `dock` shell: top row with the menu button (opens the launcher), the page position and the quick actions –
@@ -138,4 +139,3 @@ export function Launcher({ nav, view, appName }: { nav: NavItem[]; view: View; a
     </AnimatePresence>
   );
 }
-import { t } from '../../lib/i18n';

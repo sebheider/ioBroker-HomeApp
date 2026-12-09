@@ -1,10 +1,10 @@
-import { t } from '../../lib/i18n';
 /** Global camera refresh and detection pop-ups, alongside the per-camera settings. */
 import { Eye } from 'lucide-react';
 import { useStore } from '../../lib/store';
 import type { PopupPosition, PopupSize } from '../../lib/types';
 import { Card, Field, NumInput, POPUP_SIZES, Switch, sectionSetter, type TabProps } from './shared';
 import { PopupRulesCard } from './PopupRulesCard';
+import { t } from '../../lib/i18n';
 
 const POSITIONS: { value: PopupPosition; label: string }[] = [
   { value: 'center', label: 'common.centeredOverTheApp' },

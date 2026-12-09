@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useNow } from '../../lib/hooks';
 import { clamp } from '../../lib/format';
 import { fmtTime, type LocalWeather } from '../../lib/weather';
+import { t } from '../../lib/i18n';
 
 /** Source of a value: local weather station, internet forecast, or none. */
 export type Src = 'local' | 'web' | null;
@@ -67,4 +68,3 @@ export function BarColumn({ value, fraction, color, label, title, opacity = 1 }:
     </div>
   );
 }
-import { t } from '../../lib/i18n';

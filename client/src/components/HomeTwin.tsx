@@ -15,6 +15,7 @@ import { floorOf, type RoomSummary } from '../lib/overview';
 import { W, D, RH, S, K, P, pts, rect, layout, random, spread, type V3, type Pt, type Callout } from './home-twin/geometry';
 import { NX, tempColor } from './home-twin/colors';
 import { Box, RoomTile, Slab, Roof } from './home-twin/parts';
+import { t as translate } from '../lib/i18n';
 
 export { NX, tempColor } from './home-twin/colors';
 
@@ -385,4 +386,3 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
     </div>
   );
 }
-import { t as translate } from '../lib/i18n';

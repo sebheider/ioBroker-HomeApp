@@ -11,6 +11,7 @@ import { HMS_SEVERITY, HMS_WIKI_URL, amsHumidity, isLightColor } from '../lib/pr
 import type { BambuDetails, BambuTray, PrinterCommand, PrinterData } from '../lib/types';
 import { LevelBar, Panel } from './ui';
 import { toneStyle } from './Hud';
+import { t as translate } from '../lib/i18n';
 
 const SPEEDS = [
   { level: 1, label: 'common.low' },
@@ -232,4 +233,3 @@ export function AmsCard({ b }: { b: BambuDetails }) {
     </Panel>
   );
 }
-import { t as translate } from '../lib/i18n';

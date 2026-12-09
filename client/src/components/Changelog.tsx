@@ -8,6 +8,7 @@ import { Sparkles } from 'lucide-react';
 import { useStore } from '../lib/store';
 import { VERSION, releases } from '../lib/version';
 import { Modal } from './ui';
+import { t as translate } from '../lib/i18n';
 
 const SEEN_KEY = 'seenVersion';
 /** Number of releases shown before "Ältere Versionen anzeigen". */
@@ -105,4 +106,3 @@ export function VersionLink({ className = '' }: { className?: string }) {
     </button>
   );
 }
-import { t as translate } from '../lib/i18n';

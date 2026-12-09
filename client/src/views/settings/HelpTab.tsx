@@ -1,14 +1,19 @@
-import { t } from '../../lib/i18n';
-/** Settings tab "Hilfe": short user guide with first steps, tips and troubleshooting. */
+/**
+ * Settings tab "Hilfe": short user guide with first steps, the data sources (which ioBroker adapters the app
+ * takes its data from, see IntegrationsCard), tips and troubleshooting.
+ */
 import { BookOpen, Bug, ExternalLink } from 'lucide-react';
 import { VERSION } from '../../lib/version';
+import { t, useLocale } from '../../lib/i18n';
 import { Card } from './shared';
+import { IntegrationsCard } from './IntegrationsCard';
 
 const REPO = 'https://github.com/sebheider/ioBroker-HomeApp';
 
 /** Questions and answers of the troubleshooting list (catalog keys). */
 const FAQ: { q: string; a: string }[] = [
   { q: 'settings.help.theAppOnlyShowsSample', a: 'settings.help.underSettingsConnectionsAccessChoose' },
+  { q: 'settings.help.whichAdaptersDoINeed', a: 'settings.help.homeappTakesAllDataFromIobroker' },
   { q: 'settings.help.valuesDoNotUpdateOr', a: 'settings.help.devicesAreSwitchedWithThe' },
   { q: 'settings.help.aDeviceIsMissing', a: 'settings.help.underSettingsDevicesStartThe' },
   { q: 'settings.help.whereCanIFindError', a: 'settings.help.homeappRunsInTheProcess' },
@@ -17,8 +22,10 @@ const FAQ: { q: string; a: string }[] = [
   { q: 'settings.help.areMySettingsBackedUp', a: 'settings.help.settingsHistoryAndModulesAre' },
 ];
 
-/** Built-in help: first steps, where to find which setting and answers to common problems. */
+/** Built-in help: first steps, data sources, where to find which setting and answers to common problems. */
 export function HelpTab() {
+  // the guide exists in German and English
+  const guide = useLocale() === 'de' ? 'docs/de/README.md' : 'docs/en/README.md';
   return (
     <>
       <Card title={t("settings.help.gettingStarted")}>
@@ -31,6 +38,8 @@ export function HelpTab() {
         </ol>
         <p className="text-xs text-muted mt-3">{t("settings.help.changesApplyToAllDevices")}</p>
       </Card>
+
+      <IntegrationsCard />
 
       <Card title={t("settings.help.tips")}>
         <ul className="list-disc pl-5 space-y-2 text-sm">
@@ -54,7 +63,7 @@ export function HelpTab() {
 
       <Card title={t("settings.help.moreHelp")}>
         <div className="flex flex-wrap gap-2">
-          <a className="btn" href={`${REPO}/blob/main/docs/de/README.md`} target="_blank" rel="noreferrer"><BookOpen size={15} />{' '}{t("settings.help.guide")}</a>
+          <a className="btn" href={`${REPO}/blob/main/${guide}`} target="_blank" rel="noreferrer"><BookOpen size={15} />{' '}{t("settings.help.guide")}</a>
           <a className="btn" href={`${REPO}/blob/main/docs/MODULES.md`} target="_blank" rel="noreferrer"><ExternalLink size={15} />{' '}{t("settings.help.customModules")}</a>
           <a className="btn" href={`${REPO}/issues`} target="_blank" rel="noreferrer"><Bug size={15} />{' '}{t("settings.help.reportAProblem")}</a>
         </div>

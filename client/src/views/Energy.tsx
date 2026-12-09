@@ -1,10 +1,16 @@
-/** Energy page (loaded on demand, it pulls in the chart code). */
+/**
+ * Energy page (loaded on demand, it pulls in the chart code): flow, key figures and history of the PV system,
+ * battery and grid. The values come from the datapoints of the PV system's ioBroker adapter (e.g. e3dc-rscp),
+ * which the page names below its header.
+ */
 import { useState, type ReactNode } from 'react';
 import { Battery, Gauge, Leaf, PlugZap, Sun, Zap } from 'lucide-react';
 import { num, power } from '../lib/format';
 import { AreaChart, Legend, type ChartSeries } from '../components/Charts';
 import { BatteryBar, EnergyFlow, IDLE_W, useEnergy, useEnergySeries } from '../components/Energy';
 import { Empty, OpenSettingsButton, PageHeader, Panel, Rise, StatTile, Stagger } from '../components/ui';
+import { DataSourceNote } from '../components/DataSource';
+import { useStore } from '../lib/store';
 import { t } from '../lib/i18n';
 
 /** Selectable history ranges in hours. */
@@ -36,6 +42,7 @@ export function EnergyView() {
   const e = useEnergy();
   const [hours, setHours] = useState(24);
   const { power: powerSeries, flow: flowSeries, soc: socSeries } = useEnergySeries(hours);
+  const ids = useStore((s) => s.config?.energy?.states);
 
   if (!e.enabled) {
     return (
@@ -60,6 +67,7 @@ export function EnergyView() {
           <button key={h} className={`chip ${hours === h ? 'on' : ''}`} onClick={() => setHours(h)}>{h} h</button>
         ))}
       </PageHeader>
+      <DataSourceNote ids={Object.values(ids ?? {})} className="-mt-2 mb-4" />
 
       <Stagger className="flex flex-col gap-4">
         <div className="grid xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] gap-4">

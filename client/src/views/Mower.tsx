@@ -1,8 +1,9 @@
 /**
- * Mower page ("Mähroboter"): live map of the current session, state, progress and battery, the commands
+ * Lawn mower page ("Rasenmäher"): live map of the current session, state, progress and battery, the commands
  * (start, pause, resume, back to the station) plus maintenance (status refresh, reset the map, determine the
- * charging station again) and details. The values come from the device's ioBroker datapoints, typically those
- * of the navimow adapter (Segway Navimow); several mowers are switched with chips in the header.
+ * charging station again) and details. The values come from the device's ioBroker datapoints – the mower's
+ * ioBroker adapter (e.g. navimow) has to provide them, which the page names below its header; several
+ * mowers are switched with chips in the header.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CloudOff, Eraser, Expand, MapPinOff, RefreshCw, TriangleAlert, X } from 'lucide-react';
@@ -11,15 +12,21 @@ import { useDevices } from '../lib/selectors';
 import { useNow } from '../lib/hooks';
 import { LawnMower } from '../lib/icons';
 import { clockTime, num, timeAgo } from '../lib/format';
-import { MAINTENANCE_LABELS, areaText, isDocked, mowerStatus, parsePoint, parseTrack } from '../lib/mower';
+import { MAINTENANCE_LABELS, areaText, commandTarget, isDocked, mowerStatus, parsePoint, parseTrack } from '../lib/mower';
+import { adapterInstancesOf } from '../lib/integrations';
 import { t } from '../lib/i18n';
 import type { Device } from '../lib/types';
 import { ArcGauge, LiquidGauge, toneStyle } from '../components/Hud';
 import { Empty, Modal, OpenSettingsButton, PageHeader, Panel, Rise, Stagger } from '../components/ui';
 import { MAP_COLORS, MowerCommandButtons, MowerMap, MowerStateChip, hasMapData, msOrNull, numOrNull, useMowerCommand } from '../components/Mower';
+import { DataSourceNote } from '../components/DataSource';
 
 /** A position counts as live while it is younger than this (the mower reports about every two seconds). */
 const LIVE_MS = 30_000;
+
+/** Keys of the drive commands and of the maintenance buttons that are sent like a command. */
+const DRIVE_COMMANDS = ['start', 'pause', 'resume', 'home'];
+const MAINTENANCE_COMMANDS = ['refresh', 'resetMap'];
 
 /** Button that asks once more before it acts (the second tap within four seconds confirms). */
 function ConfirmButton({ icon, label, question, busy, onConfirm }: { icon: ReactNode; label: string; question: string; busy: boolean; onConfirm: () => void }) {
@@ -72,7 +79,7 @@ function MapCard({ d, v, onExpand }: { d: Device; v: Record<string, unknown>; on
   const now = useNow(5000);
   const located = msOrNull(v.positionTime);
   const live = located !== null && now - located < LIVE_MS;
-  const status = mowerStatus(v.state);
+  const status = mowerStatus(v.state, d.options.stateMap);
   const mapped = ['track', 'frame', 'x', 'y'].some((k) => d.states[k]);
   const data = hasMapData(v);
   return (
@@ -111,7 +118,7 @@ function MapCard({ d, v, onExpand }: { d: Device; v: Record<string, unknown>; on
 
 /** State, progress, battery and mowed areas. */
 function StatusCard({ d, v }: { d: Device; v: Record<string, unknown> }) {
-  const status = mowerStatus(v.state);
+  const status = mowerStatus(v.state, d.options.stateMap);
   const track = useMemo(() => parseTrack(v.track), [v.track]);
   const progress = numOrNull(v.progress) ?? track?.percentage ?? null;
   const area = numOrNull(v.area) ?? track?.area ?? null;
@@ -138,8 +145,8 @@ function StatusCard({ d, v }: { d: Device; v: Record<string, unknown> }) {
 
 /** Start / pause / resume / back to the station (beside the state on narrow pages, so the map moves up). */
 function ControlsCard({ d, v }: { d: Device; v: Record<string, unknown> }) {
-  const status = mowerStatus(v.state);
-  const hasCommands = ['start', 'pause', 'resume', 'home'].some((k) => d.states[k]);
+  const status = mowerStatus(v.state, d.options.stateMap);
+  const hasCommands = DRIVE_COMMANDS.some((k) => commandTarget(d, k));
   return (
     <Panel title={t('mower.controls')} className="h-full flex flex-col">
       {hasCommands ? (
@@ -151,22 +158,22 @@ function ControlsCard({ d, v }: { d: Device; v: Record<string, unknown> }) {
   );
 }
 
-/** Status refresh, map reset and determining the charging station again, with a note on the delay of the cloud. */
+/** Status refresh, map reset and determining the charging station again, with a note on the delay of the adapter. */
 function MaintenanceCard({ d }: { d: Device }) {
   const { busy, send } = useMowerCommand(d);
-  const hasMaintenance = ['refresh', 'resetMap', 'station'].some((k) => d.states[k]);
-  const hasCommands = ['start', 'pause', 'resume', 'home'].some((k) => d.states[k]);
+  const hasMaintenance = MAINTENANCE_COMMANDS.some((k) => commandTarget(d, k)) || Boolean(d.states.station);
+  const hasCommands = DRIVE_COMMANDS.some((k) => commandTarget(d, k));
   if (!hasMaintenance && !hasCommands) return null;
   return (
     <Panel title={t('mower.maintenance')}>
       {hasMaintenance && (
         <div className="flex flex-wrap gap-2 mb-4">
-          {d.states.refresh && (
+          {commandTarget(d, 'refresh') && (
             <button type="button" className="btn" aria-busy={busy === 'refresh'} onClick={() => send('refresh', t(MAINTENANCE_LABELS.refresh))}>
               <RefreshCw size={15} className={busy === 'refresh' ? 'anim-spin-fast anim-loader' : ''} /> {t(MAINTENANCE_LABELS.refresh)}
             </button>
           )}
-          {d.states.resetMap && (
+          {commandTarget(d, 'resetMap') && (
             <ConfirmButton icon={<Eraser size={15} />} label={t(MAINTENANCE_LABELS.resetMap)} question={t('mower.areYouSureYouWant')} busy={busy === 'resetMap'} onConfirm={() => send('resetMap', t(MAINTENANCE_LABELS.resetMap))} />
           )}
           {d.states.station && (
@@ -181,14 +188,14 @@ function MaintenanceCard({ d }: { d: Device }) {
         </div>
       )}
       <p className="text-xs text-muted leading-relaxed">
-        {t('mower.commandsAreSentToThe')}
+        {t('mower.commandsGoThroughTheAdapter')}
         {d.states.station && ' ' + t('mower.theAdapterDetectsAForgotten')}
       </p>
     </Panel>
   );
 }
 
-/** Raw state, model, firmware, times, position and the cloud connection. */
+/** Raw state, model, firmware, times, position, the cloud connection and the adapter the data comes from. */
 function DetailsCard({ d, v }: { d: Device; v: Record<string, unknown> }) {
   useNow(15000);
   const updated = msOrNull(v.updated);
@@ -205,7 +212,7 @@ function DetailsCard({ d, v }: { d: Device; v: Record<string, unknown> }) {
   if (located) rows.push([t('mower.lastPosition'), at(located)]);
   if (x !== null && y !== null) rows.push([t('common.position'), `x ${num(x, 2)} m · y ${num(y, 2)} m`]);
   if (d.states.station) rows.push([t('mower.chargingStation'), station ? `x ${num(station.x, 2)} m · y ${num(station.y, 2)} m` : t('mower.unknownDetectedWhenDocking')]);
-  if (d.states.online) rows.push([t('mower.navimowCloud'), isOn(v.online) ? t('mower.connected') : t('mower.disconnected')]);
+  if (d.states.online) rows.push([t('mower.cloudConnection'), isOn(v.online) ? t('mower.connected') : t('mower.disconnected')]);
   if (!rows.length) return null;
   return (
     <Panel title={t('common.details')}>
@@ -223,14 +230,16 @@ function DetailsCard({ d, v }: { d: Device; v: Record<string, unknown> }) {
 
 /** Hint above the cards: no cloud connection, or a state that needs attention (lifted, error). */
 function Problem({ d, v }: { d: Device; v: Record<string, unknown> }) {
-  const status = mowerStatus(v.state);
+  const status = mowerStatus(v.state, d.options.stateMap);
   const offline = Boolean(d.states.online) && !isOn(v.online);
   if (!offline && !status.problem) return null;
+  // the adapter instance that reports the connection, e.g. navimow.0
+  const adapter = adapterInstancesOf([d.states.online, d.states.state])[0] ?? 'ioBroker';
   const [title, text] = offline
-    ? [t('mower.noConnectionToTheNavimow'), t('mower.theIobrokerNavimowAdapterIs')]
+    ? [t('mower.noCloudConnection'), t('mower.adapterHasNoCloudConnection', { adapter })]
     : status.activity === 'lifted'
       ? [t('mower.mowerLifted'), t('mower.theMowerReportsThatIt')]
-      : [t('mower.mowerReportsStatus', { status: t(status.label) }), t('mower.checkTheMowerInThe')];
+      : [t('mower.mowerReportsStatus', { status: t(status.label) }), t('mower.checkTheMower')];
   return (
     <div className="glass tile tone-alert active p-4 mb-4 flex items-start gap-3" role="status">
       <div className="icon-bubble on">{offline ? <CloudOff size={20} /> : <TriangleAlert size={20} />}</div>
@@ -258,8 +267,9 @@ function MowerPanels({ d, chooser }: { d: Device; chooser: ReactNode }) {
     <div className="@container">
       <PageHeader title={d.name} subtitle={subtitle}>
         {chooser}
-        <MowerStateChip value={v.state} />
+        <MowerStateChip value={v.state} stateMap={d.options.stateMap} />
       </PageHeader>
+      <DataSourceNote ids={Object.values(d.states)} className="-mt-2 mb-4" />
       <Problem d={d} v={v} />
       <Stagger className="grid gap-4 @lg:grid-cols-2 @5xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] @5xl:items-start">
         <Rise className={col}>
@@ -276,7 +286,7 @@ function MowerPanels({ d, chooser }: { d: Device; chooser: ReactNode }) {
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-semibold flex-1 truncate">{d.name}</h2>
-            <MowerStateChip value={v.state} />
+            <MowerStateChip value={v.state} stateMap={d.options.stateMap} />
             <button type="button" className="btn btn-icon" onClick={() => setBig(false)} aria-label={t('common.close')}><X size={18} /></button>
           </div>
           <div className="mower-ground"><MowerMap d={d} values={v} className="mower-map-large" /></div>
@@ -286,7 +296,7 @@ function MowerPanels({ d, chooser }: { d: Device; chooser: ReactNode }) {
   );
 }
 
-/** Page of the robotic mowers. */
+/** Page of the lawn mowers. */
 export function MowerView() {
   const devices = useDevices();
   const mowers = useMemo(() => devices.filter((d) => d.type === 'mower'), [devices]);
@@ -298,8 +308,8 @@ export function MowerView() {
         <PageHeader title={t('common.lawnMower')} />
         <Empty
           icon={<LawnMower size={28} />}
-          title={t('mower.noRoboticMowerConfigured')}
-          text={t('mower.addARoboticMowerUnder')}
+          title={t('mower.noMowerConfigured')}
+          text={t('mower.addAMowerUnder')}
         >
           <OpenSettingsButton />
         </Empty>

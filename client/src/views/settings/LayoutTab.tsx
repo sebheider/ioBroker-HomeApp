@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /** Settings tab "Seiten & Reihenfolge": grouping, order and visibility of the devices on the pages "Licht" and "Klima". */
 import { useState } from 'react';
 import { Eye, EyeOff, RotateCcw } from 'lucide-react';
@@ -8,6 +7,7 @@ import { DEFAULT_LAYOUT, GROUP_MODE_LABELS, pageGroups } from '../../lib/layout'
 import type { GroupMode, LayoutPage, PageLayout } from '../../lib/types';
 import { Card, EmptyHint, Field, toggleItem, type TabProps, useInventory } from './shared';
 import { SortableList } from './SortableList';
+import { t } from '../../lib/i18n';
 
 const PAGES: { id: LayoutPage; label: string }[] = [
   { id: 'lights', label: 'common.lights' },

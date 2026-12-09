@@ -4,6 +4,7 @@ import { Search, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { ICON_CHOICES, Icon } from '../lib/icons';
 import type { ObjectHit } from '../lib/types';
+import { t } from '../lib/i18n';
 
 /**
  * Text field for an ioBroker state id with live search.
@@ -107,4 +108,3 @@ export function IconPicker({ value, onChange }: { value?: string; onChange: (v: 
     </div>
   );
 }
-import { t } from '../lib/i18n';

@@ -1,4 +1,4 @@
-/** Device card of the robotic mower. */
+/** Device card of the lawn mower. */
 import { ChevronRight } from 'lucide-react';
 import { useStore } from '../../lib/store';
 import type { Device } from '../../lib/types';
@@ -7,15 +7,16 @@ import { LevelBar } from '../ui';
 import { toneStyle } from '../Hud';
 import { MowerCommandButtons, numOrNull } from '../Mower';
 import { useVals, Head } from './shared';
+import { t } from '../../lib/i18n';
 
 /**
- * Robotic mower: state and battery, the mowing progress while a session runs and the one or two commands
+ * Lawn mower: state and battery, the mowing progress while a session runs and the one or two commands
  * that fit the state; a tap on the head opens the mower page with map and all controls.
  */
 export function MowerCard({ d }: { d: Device }) {
   const v = useVals(d);
   const setView = useStore((s) => s.setView);
-  const status = mowerStatus(v.state);
+  const status = mowerStatus(v.state, d.options.stateMap);
   const driving = isDriving(status.activity);
   const battery = d.states.battery ? numOrNull(v.battery) : null;
   const progress = d.states.progress ? numOrNull(v.progress) : null;
@@ -39,4 +40,3 @@ export function MowerCard({ d }: { d: Device }) {
     </div>
   );
 }
-import { t } from '../../lib/i18n';

@@ -5,6 +5,7 @@ import { describeCode, fmtTime, uvLevel } from '../../lib/weather';
 import type { WeatherData } from '../../lib/api';
 import { MiniWeatherIcon } from '../WeatherIcon';
 import { CardTitle } from './shared';
+import { t } from '../../lib/i18n';
 
 /** Forecast for the next three days with a temperature range bar on a shared scale. */
 export function ForecastCard({ web }: { web: WeatherData }) {
@@ -64,4 +65,3 @@ export function ForecastContent({ web }: { web: WeatherData }) {
     </div>
   );
 }
-import { t } from '../../lib/i18n';

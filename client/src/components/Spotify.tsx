@@ -13,6 +13,7 @@ import { NEXT_REPEAT, REPEAT_LABEL, livePosition, mmss, showOnDashboard } from '
 import type { SpotifyState } from '../lib/types';
 import { HudPanel } from './Hud';
 import { Slider } from './ui';
+import { t } from '../lib/i18n';
 
 /** Accent colour of the Spotify components. */
 export const SPOTIFY_GREEN = '#1ed760';
@@ -219,4 +220,3 @@ export function SpotifyStrip({ half = false }: { half?: boolean }) {
     </HudPanel>
   );
 }
-import { t } from '../lib/i18n';

@@ -1,4 +1,3 @@
-import { t } from '../../lib/i18n';
 /**
  * Settings tab "3D-Drucker": kind of printer (OctoPrint or Bambu Lab via the local developer API), its
  * connection, webcam, overview display and the webcam pop-ups.
@@ -9,6 +8,7 @@ import type { BambuCamera, BambuConfig, PopupPosition, PopupSize, PrinterType } 
 import { Toggle } from '../../components/ui';
 import { PrinterWebcam } from '../../components/Printer';
 import { Card, Field, LONG_MASK, NumInput, POPUP_SIZES, SecretInput, Switch, dimUnless, sectionSetter, type TabProps } from './shared';
+import { t } from '../../lib/i18n';
 
 const POSITIONS: { value: PopupPosition; label: string }[] = [
   { value: 'corner', label: 'common.smallInTheCorner' },

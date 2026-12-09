@@ -4,7 +4,7 @@
 
 ioBroker HomeApp is an integrated smart-home app delivered as an **ioBroker.web extension**. Its interface, API and integrations run inside the web adapter: the browser uses the normal ioBroker web login, and HomeApp reads, subscribes and writes the ioBroker states directly through the web adapter. There is no separate server, HTTP port, Docker container or ioBroker login to configure.
 
-The project is based on [HomeApp Generic](https://github.com/sebheider/homeapp-generic) and keeps its integrated backend for device control, discovery, history, alerts, cameras, weather, Spotify, printers, mower, kiosk sensors and external modules. All integrations besides ioBroker itself are optional.
+The project is based on [HomeApp Generic](https://github.com/sebheider/homeapp-generic) and keeps its integrated backend for device control, discovery, history, alerts, cameras, weather, Spotify, printers, lawn mower, kiosk sensors and external modules. All integrations besides ioBroker itself are optional.
 
 ## Features
 
@@ -13,7 +13,8 @@ The project is based on [HomeApp Generic](https://github.com/sebheider/homeapp-g
 - German and English interface, chosen per device
 - Optional Surveillance Station cameras and motion pop-ups
 - Optional weather forecast and radar, waste collection calendar, ventilation advice and Pushover
-- Optional OctoPrint/Bambu Lab, Spotify Connect and Navimow pages
+- Optional OctoPrint/Bambu Lab and Spotify Connect pages
+- Manufacturer-independent lawn mower, PV system, heat pump, air conditioner and weather station – fed by any ioBroker adapter, discovered automatically for known adapters
 - Kiosk display controls and the Raspberry Pi sensor agent
 - Installable external modules, themes, animations and kiosk layout
 - Demo mode with a simulated sample installation as an optional preview
@@ -45,6 +46,21 @@ The user guide with setup, permissions, languages, kiosk, security and troublesh
 Installed as `homeapp-gui` before? See [Switching from `homeapp-gui`](docs/en/README.md#switching-from-homeapp-gui).
 
 The instance data folder (`iobroker-data/homeapp.<n>`) stores the app settings, history and installed modules. Use the web adapter's HTTPS and access-control settings for browser access; the app API and webhook tokens are served under the adapter path.
+
+## Data sources and required adapters
+
+HomeApp takes all device data from ioBroker – it does not talk to the devices itself. A lawn mower, PV system, heat pump, air conditioner or weather station therefore only appears once the manufacturer's ioBroker adapter is installed and running. The automatic discovery knows these adapters (declarative integration profiles in `server/src/integrations/profiles`, plus built-in discovery for Hue and Homematic):
+
+| Area | Manufacturer | ioBroker adapter |
+| --- | --- | --- |
+| Lawn mower | Segway Navimow | `navimow` |
+| PV system | E3/DC | `e3dc-rscp` |
+| Heat pump, air conditioner | Daikin | `daikin-cloud` |
+| Weather station | WeatherMan (MQTT) | `mqtt` |
+| Lights | Philips Hue | `hue` |
+| Heating, blinds, switches, sensors | Homematic / HomematicIP | `hm-rpc` |
+
+Devices of other adapters are found through the ioBroker standard roles (including air conditioners and local weather stations) or assigned by hand; own integration profiles can be placed in `iobroker-data/homeapp.<n>/profiles`. The app shows the state of these adapters under **Settings → Help → Data sources & adapters** and names the adapter instance a page or device takes its data from. Online weather, Spotify, 3D printers, Surveillance Station cameras, waste calendars and Pushover are connected directly, without an ioBroker adapter. Details: [Data sources and adapters](docs/en/README.md#data-sources-and-adapters) ([Deutsch](docs/de/README.md#datenquellen-und-adapter)).
 
 ## Languages
 
@@ -100,7 +116,7 @@ git push origin main v1.0.1 # the command prints the exact line
 ## Project layout
 
 - `client/` — React/TypeScript interface
-- `server/` — server part of the web extension: API, ioBroker access through web's adapter object and integrations (ES modules, no dependencies of its own)
+- `server/` — server part of the web extension: API, ioBroker access through web's adapter object and integrations (ES modules, no dependencies of its own); `server/src/integrations/` holds the integration profiles of the discovery
 - `lib/web.js` — ioBroker.web extension entry point
 - `io-package.json` — adapter metadata and web-extension configuration
 - `i18n/` — language catalogs, one folder per language (`frontend.json`, `server.json`)
