@@ -56,8 +56,8 @@
       "Sebastian Heider"
     ],
     "icon": "homeapp.png",
-    "extIcon": "https://raw.githubusercontent.com/sebheider/ioBroker-HomeApp/main/admin/homeapp.png",
-    "readme": "https://github.com/sebheider/ioBroker-HomeApp/blob/main/README.md",
+    "extIcon": "https://raw.githubusercontent.com/sebheider/ioBroker.homeapp/main/admin/homeapp.png",
+    "readme": "https://github.com/sebheider/ioBroker.homeapp/blob/main/README.md",
     "docs": {
       "en": [
         "docs/en/README.md"

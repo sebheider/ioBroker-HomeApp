@@ -29,12 +29,12 @@ Requirements: js-controller 6.0.11+, Admin 7+, web 9.5.0+. HomeApp only runs as 
 2. Add the HomeApp repository so that Admin lists the adapter and shows its updates. In Admin open **System settings → Repositories**, add a repository named `homeapp` with the URL below, mark it **active** and save. Then install **ioBroker HomeApp** from **Adapters**. Or on the ioBroker host:
 
    ```bash
-   iobroker repo addset homeapp https://github.com/sebheider/ioBroker-HomeApp/releases/latest/download/homeapp-repository.json
+   iobroker repo addset homeapp https://github.com/sebheider/ioBroker.homeapp/releases/latest/download/homeapp-repository.json
    iobroker update
    iobroker add homeapp
    ```
 
-   Without the repository, install the npm package, which contains the built interface: `iobroker url iobroker.homeapp` and `iobroker add homeapp` on the ioBroker host, or in Admin (expert mode → **Adapters** → GitHub icon → **Custom**) the address `https://registry.npmjs.org/iobroker.homeapp/-/iobroker.homeapp-<version>.tgz`. Every GitHub release also carries this package as `iobroker.homeapp-<version>.tgz` for hosts without internet access. The release's "Source code" archives and the GitHub project URL cannot be installed (no built interface; js-controller only recognises the adapter name in `iobroker.homeapp` names – "Cannot install …: 0"). Such an installation is not offered updates; adding the repository later fixes that.
+   Without the repository, install from GitHub in Admin (expert mode → **Adapters** → GitHub icon → **Custom** → `https://github.com/sebheider/ioBroker.homeapp`, exactly in this spelling; the interface is built on the host), or install the npm package with the built interface: `iobroker url iobroker.homeapp` and `iobroker add homeapp` on the ioBroker host, or the address `https://registry.npmjs.org/iobroker.homeapp/-/iobroker.homeapp-<version>.tgz` in the same Admin dialog. Every GitHub release also carries this package as `iobroker.homeapp-<version>.tgz` for hosts without internet access. The release's "Source code" archives cannot be installed (no built interface). Such an installation is not offered updates; adding the repository later fixes that.
 
 3. In the instance settings, set **Web adapter instance** to the web instance serving the page (default `web.0`) and save; web loads the extension without a restart. The extension is mounted at `/homeapp/`.
 4. Open the URL above (sign in at web if it requires authentication). There is nothing to enter on first start: HomeApp shows the live data of this ioBroker right away. Use **Settings → Devices** to discover devices and assign rooms. To look around with sample data first, switch **Settings → Connections & access → Data source** to **Demo (sample data)**.

@@ -71,7 +71,7 @@ For example, create a ZIP with `cd wallbox && zip -r ../wallbox.zip .`, or on Wi
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/sebheider/ioBroker-HomeApp/main/docs/module.schema.json",
+  "$schema": "https://raw.githubusercontent.com/sebheider/ioBroker.homeapp/main/docs/module.schema.json",
   "manifestVersion": 1,
   "id": "pool",
   "name": "Pool",

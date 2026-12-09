@@ -24,7 +24,7 @@ import { Card, CodeBlock, DeleteButton, Field, NumInput, Switch, type TabProps }
 import { t } from '../../lib/i18n';
 
 const MAX_PACKAGE_MB = 5;
-const DOCS_URL = 'https://github.com/sebheider/ioBroker-HomeApp/blob/main/docs/MODULES.md';
+const DOCS_URL = 'https://github.com/sebheider/ioBroker.homeapp/blob/main/docs/MODULES.md';
 
 /** Built-in modules: id, name and description (catalog keys). */
 const BUILT_IN = [

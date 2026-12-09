@@ -8,7 +8,7 @@ import { t, useLocale } from '../../lib/i18n';
 import { Card } from './shared';
 import { IntegrationsCard } from './IntegrationsCard';
 
-const REPO = 'https://github.com/sebheider/ioBroker-HomeApp';
+const REPO = 'https://github.com/sebheider/ioBroker.homeapp';
 
 /** Questions and answers of the troubleshooting list (catalog keys). */
 const FAQ: { q: string; a: string }[] = [

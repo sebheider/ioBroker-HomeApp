@@ -69,7 +69,7 @@
             "en": "Documentation on GitHub",
             "de": "Dokumentation auf GitHub"
           },
-          "href": "https://github.com/sebheider/ioBroker-HomeApp#readme",
+          "href": "https://github.com/sebheider/ioBroker.homeapp#readme",
           "button": true,
           "variant": "outlined",
           "icon": "info",
@@ -334,7 +334,7 @@
             "en": "Report a problem",
             "de": "Problem melden"
           },
-          "href": "https://github.com/sebheider/ioBroker-HomeApp/issues",
+          "href": "https://github.com/sebheider/ioBroker.homeapp/issues",
           "button": true,
           "variant": "outlined",
           "icon": "info",
@@ -346,7 +346,7 @@
             "en": "Develop your own modules",
             "de": "Eigene Module entwickeln"
           },
-          "href": "https://github.com/sebheider/ioBroker-HomeApp/blob/main/docs/MODULES.md",
+          "href": "https://github.com/sebheider/ioBroker.homeapp/blob/main/docs/MODULES.md",
           "button": true,
           "variant": "outlined",
           "icon": "info"

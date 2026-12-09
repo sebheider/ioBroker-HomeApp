@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+- The project moved to `https://github.com/sebheider/ioBroker.homeapp` (ioBroker naming), so Admin can install HomeApp from its GitHub address again; js-controller derives the adapter name from the repository name. Old addresses, including the repository URL for updates, are redirected.
+
 ## [0.10.1] – 2026-12-09
 
 ### Fixed
