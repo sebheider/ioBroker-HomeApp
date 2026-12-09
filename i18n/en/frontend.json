@@ -1341,6 +1341,7 @@
   "settings.nameRoomsAssignFloorsAnd": "Name rooms, assign floors and change their order.",
   "settings.noMatchingSectionFound": "No matching section found.",
   "settings.normalMotion": "Normal motion",
+  "settings.onlyAdministratorsMayChange": "Logged in as “{user}”: only ioBroker administrators may change the settings for all devices – log in at the web adapter as an administrator to do so. “Display & controls” only applies to this device and can still be changed.",
   "settings.pagesOrder": "Pages & order",
   "settings.printer.aboutOneImagePerSecond": "About one image per second via port 6000 (A1, A1 mini, P1P, P1S).",
   "settings.printer.allowControlInTheApp": "Allow control in the app (pause, resume, cancel, light, speed)",

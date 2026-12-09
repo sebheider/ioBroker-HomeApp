@@ -131,6 +131,14 @@ In der App siehst du jederzeit, woher die Daten kommen:
 | Licht | Philips Hue | `hue` |
 | Heizung, Rollläden, Schalter, Sensoren | Homematic / HomematicIP | `hm-rpc` |
 
+### So sucht die Gerätesuche
+
+1. **Integrationsprofile** reservieren die Datenpunkte zusammengesetzter Geräte – Rasenmäher, PV-Anlage, Wärmepumpe, Klimaanlage mit Sollwerten je Betriebsart, Wetterstation –, die die Standardrollen nicht als Ganzes beschreiben.
+2. **Standardrollen und Funktionen** (ioBroker type-detector) entscheiden über alles andere, für jeden Adapter gleich: Licht, Schalter, Thermostate, Rollläden, Sensoren, Klimaanlagen und eine Wetterstation. Übernommen wird nur, was sich bedienen lässt (ein schreibgeschützter Status-Kanal wird kein zweites Gerät). Den Raum liefern Raum-Aufzählungen (`enum.rooms`), Namen nach dem Schema „Etage - Raum - Gerät“ (z. B. „EG - Küche - Rollade“) oder ein Raumwort im Namen; sonst landet das Gerät unter „Sonstiges“.
+3. **Hue und Homematic** ergänzen danach nur, was die Rollen nicht beschreiben: die Szenen der Hue-Räume und Geräte ohne passende Rollen.
+
+Jeder Datenpunkt gehört zu genau einem Gerät. Die Szene „Alle Lichter aus“ enthält nur Lichter; ein Schaltaktor oder eine Steckdose zählt als Licht, wenn sie in ioBroker der Funktion „Licht“ (`enum.functions`) zugeordnet ist. Beim erneuten Übernehmen einer Gerätesuche bleiben eingerichtete Geräte unverändert: Ein gefundenes Gerät, dessen Datenpunkte schon ein Gerät nutzt, wird übersprungen.
+
 ### Andere Hersteller
 
 - **Standardrollen:** Die Gerätesuche erkennt Geräte jedes Adapters, der die ioBroker-Standardrollen setzt – Licht, Schalter, Thermostate, Rollläden und Sensoren, Klimaanlagen (Rolle `level.mode.airconditioner`) und lokale Wetterstationen (Messwerte wie `value.temperature`, `value.humidity`, `value.speed.wind`; Internet-Vorhersagen mit Wettersymbol werden nicht als Station übernommen).
@@ -205,6 +213,10 @@ Für gesperrte Datenpunkte bietet die Prüfung zwei Lösungen an:
 - **Lösung B (einfacher, aber weitreichend):** Nimm den Benutzer zusätzlich in die Besitzergruppe dieser Datenpunkte auf. Er hat dann alle Rechte dieser Gruppe, einschließlich Löschen und Anlegen von Objekten.
 
 Scheitert das Schalten eines Geräts mit „Keine Schreibberechtigung für diesen Datenpunkt“, führe diese Prüfung in dem Browser aus, in dem der Fehler aufgetreten ist.
+
+### Einstellungen ändern
+
+Bedienen darf jeder am web-Adapter angemeldete Benutzer. Die Einstellungen für alle Geräte, die eigene Startseite, Module, die Gerätesuche, die Datenpunktsuche und verknüpfte Konten (Spotify) darf nur ein **ioBroker-Administrator** ändern – der Benutzer `admin` oder ein Mitglied der Gruppe „administrator“. Andere Benutzer sehen die Einstellungen schreibgeschützt; **Anzeige & Bedienung** gilt nur für ihr Gerät und bleibt änderbar. Läuft web ohne Anmeldung, gilt der Standardbenutzer von web – ist er kein Administrator, lassen sich die Einstellungen erst nach dem Einschalten der Anmeldung ändern.
 
 ### Surveillance Station
 

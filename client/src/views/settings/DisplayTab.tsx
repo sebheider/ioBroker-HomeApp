@@ -164,6 +164,8 @@ function DesignPreview({ id }: { id: DashboardDesign }) {
 function EditDashboardButton() {
   const setView = useStore((s) => s.setView);
   const edit = useStore((s) => s.editDashboard);
+  const admin = useStore((s) => s.access.admin);
+  if (!admin) return null;
   return (
     <button
       className="btn"

@@ -40,6 +40,8 @@ const SWITCHABLE_MODULES = ['weather', 'printer', 'spotify'];
  * @property {import('../config/store.js').ConfigStore} store
  * @property {() => import('../iobroker.js').IoBrokerSource | import('../demo.js').DemoSource} getSource the active state source
  * @property {(req: import('express').Request) => string|undefined} userOf ioBroker user id whose rights apply to a write
+ * @property {(req: import('express').Request) => Promise<boolean>} isAdmin whether the user of a request may change
+ *   the app (see app/access.js; the routes of ADMIN_ROUTES are checked before they are reached)
  * @property {import('../demo.js').DemoSource} demo
  * @property {import('../history.js').History} history
  * @property {import('../weather.js').WeatherService} weather
@@ -88,6 +90,7 @@ export function registerApiRoutes(app, deps) {
     ...deps,
     // also when passed as undefined (createApp without a user resolver, e.g. the dev server)
     userOf: deps.userOf ?? (() => undefined),
+    isAdmin: deps.isAdmin ?? (async () => true),
   };
 
   // a switched-off built-in module answers none of its requests

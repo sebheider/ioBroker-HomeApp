@@ -62,6 +62,8 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
   const saved = useMemo(() => normalizeDashboard(stored), [stored]);
   const draft = useStore((s) => s.dashboardDraft);
   const edit = useStore((s) => s.editDashboard);
+  // the start page is shared by all devices: only administrators may change it (see Settings)
+  const admin = useStore((s) => s.access.admin);
   const save = useStore((s) => s.saveDashboard);
   const reduceEffects = useStore((s) => s.display.kioskReduceEffects);
   // large kiosk screens enlarge the content (rem), so the grid metrics grow along
@@ -174,7 +176,7 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
         title={t('customDashboard.yourCustomHomePage')}
         text={t('customDashboard.buildYourOverviewFromWidgets')}
       >
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className={`flex flex-wrap justify-center gap-2 ${admin ? '' : 'hidden'}`}>
           <button className="btn primary" onClick={() => edit([])}>
             <Plus size={15} /> {t('customDashboard.startBlank')}
           </button>
@@ -222,7 +224,8 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
           </button>
         </div>
       ) : (
-        !fill && (
+        !fill &&
+        admin && (
           <div className="flex justify-end mb-3">
             <button className="btn !py-1.5 !text-xs" onClick={() => edit(saved)}>
               <Pencil size={13} /> {t('common.edit')}

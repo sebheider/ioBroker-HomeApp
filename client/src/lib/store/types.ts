@@ -2,6 +2,7 @@
  * Shape of the global store (lib/store.ts): the data pushed by the server, UI state of this browser and the
  * actions. Kept in its own module so lib/store/connection.ts and the hooks can share the type without cycles.
  */
+import type { Access } from '../api';
 import type { DisplaySettings } from '../display';
 import type { ExtensionManifest } from '../extensions';
 import type { CustomDashboard, Widget } from '../widgets';
@@ -72,6 +73,8 @@ export interface Store {
   ventilation: VentilationData | null;
   /** Manifests of the installed external modules (enabled or not, see `config.extensions`). */
   extensions: ExtensionManifest[];
+  /** The logged-in ioBroker user and whether it may change the settings (administrators only). */
+  access: Access;
   /** Latest live frame of each wall display's presence radar (only while a radar page is open, see `watchRadar`). */
   radar: Record<string, RadarSample>;
   /** Notifications the user hid: alert id -> `since` of the hidden occurrence (persisted). */

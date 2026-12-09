@@ -1,4 +1,5 @@
 {
+  "api.adminOnly": "Only ioBroker administrators may change the settings of HomeApp.",
   "api.alertNotFound": "No open notification with this ID",
   "api.discoveryNotInDemo": "Automatic discovery is not available in demo mode.",
   "api.foreignRequest": "Request from a foreign or sandboxed page rejected",

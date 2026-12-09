@@ -90,6 +90,15 @@ export interface Bootstrap {
   ventilation?: VentilationData | null;
   /** Manifests of the installed external modules; missing with older servers. */
   extensions?: ExtensionManifest[];
+  /** The ioBroker user of the session and whether it may change the settings; missing with older servers. */
+  access?: Access;
+}
+
+/** Who is logged in at the web adapter; only administrators may change the app's settings (see server app/access.js). */
+export interface Access {
+  /** ioBroker user name, e.g. `admin`; null without ioBroker (development server). */
+  user: string | null;
+  admin: boolean;
 }
 
 /** Result of checking a waste calendar address. */
@@ -123,7 +132,8 @@ export const api = {
     request<Record<string, Series>>(`/api/history?ids=${encodeURIComponent(ids.join(','))}&hours=${hours}`),
   /** Searches ioBroker objects by id and name (max. 25 hits). */
   search: (q: string) => request<ObjectHit[]>(`/api/iobroker/search?q=${encodeURIComponent(q)}&limit=25`),
-  getConfig: () => request<{ config: AppConfig; webhookToken: string; kioskToken?: string }>('/api/config'),
+  /** The settings; the tokens of the webhook and the kiosk agents only for administrators. */
+  getConfig: () => request<{ config: AppConfig; webhookToken?: string; kioskToken?: string }>('/api/config'),
   /** Wall display agents that reported to the server. */
   kioskAgents: () => request<{ agents: KioskAgent[] }>('/api/kiosk'),
   waste: () => request<WasteData>('/api/waste'),

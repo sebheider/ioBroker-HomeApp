@@ -127,6 +127,14 @@ The app always shows where the data comes from:
 | Lights | Philips Hue | `hue` |
 | Heating, blinds, switches, sensors | Homematic / HomematicIP | `hm-rpc` |
 
+### How the discovery searches
+
+1. **Integration profiles** reserve the datapoints of composite devices – lawn mower, PV system, heat pump, air conditioner with setpoints per operating mode, weather station – which the standard roles do not describe as a whole.
+2. **Standard roles and functions** (ioBroker type-detector) decide everything else, the same way for every adapter: lights, switches, thermostats, blinds, sensors, air conditioners and a weather station. Only what can be operated is taken (a read-only status channel does not become a second device). The room comes from room enums (`enum.rooms`), names following the scheme "floor - room - device" (e.g. "EG - Küche - Rollade") or a room word in the name; otherwise the device goes to "Other".
+3. **Hue and Homematic** then only add what the roles do not describe: the scenes of Hue rooms and devices without suitable roles.
+
+Every datapoint belongs to exactly one device. The scene "All lights off" contains lights only; a switch actuator or socket counts as a light when it is assigned to the function "Light" (`enum.functions`) in ioBroker. When a discovery is taken over again, devices that are set up stay unchanged: a discovered device whose datapoints a device already uses is skipped.
+
 ### Other manufacturers
 
 - **Standard roles:** the discovery finds devices of any adapter that sets the ioBroker standard roles – lights, switches, thermostats, blinds and sensors, air conditioners (role `level.mode.airconditioner`) and local weather stations (measurements such as `value.temperature`, `value.humidity`, `value.speed.wind`; internet forecasts with a weather icon are not taken as a station).
@@ -201,6 +209,10 @@ For blocked datapoints it offers two fixes:
 - **Option B (simpler, but broader):** add the user to the owner group of these datapoints. The user then has all permissions of that group, including deleting and creating objects.
 
 If switching a device fails with “No write permission for this datapoint”, run this check in the browser where the error occurred.
+
+### Changing the settings
+
+Every user logged in at the web adapter may operate the home. The settings for all devices, the custom start page, modules, the device discovery, the datapoint search and linked accounts (Spotify) may only be changed by an **ioBroker administrator** – the user `admin` or a member of the group "administrator". Other users see the settings read-only; **Display & controls** only applies to their device and can still be changed. If web runs without authentication, web's default user applies – if it is no administrator, the settings can only be changed after authentication is switched on.
 
 ### Surveillance Station
 

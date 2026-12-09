@@ -28,6 +28,8 @@ const OBJECTS_MAX_AGE_MS = 10 * 60 * 1000;
 const DISCOVERY_TYPES = ['channel', 'device', 'enum'];
 /** Objects whose ACL is checked at the same time by {@link IoBrokerSource#checkWriteAccess}. */
 const ACL_BATCH = 20;
+/** How long the group memberships of the administrator check are reused (it runs for every settings request). */
+const GROUPS_MAX_AGE_MS = 30 * 1000;
 /** js-controller's error text for a missing permission (ERROR_PERMISSION). */
 const PERMISSION_ERROR = 'permissionError';
 /** Key range of an object view that covers every id. */
@@ -83,6 +85,8 @@ export class IoBrokerSource extends EventEmitter {
   /** When the object list was loaded last (0 = never), and the load in progress. */
   #objectsLoadedAt = 0;
   #objectsLoading = null;
+  /** The group objects of the last administrator check and when they were read. */
+  #groups = { at: 0, list: null };
 
   /** @param {ioBroker.Adapter|null} adapter the adapter object web gave the extension (null: no ioBroker, e.g. the dev server) */
   constructor(adapter = null) {
@@ -326,6 +330,22 @@ export class IoBrokerSource extends EventEmitter {
     const items = [];
     for (let i = 0; i < ids.length; i += ACL_BATCH) items.push(...(await Promise.all(ids.slice(i, i + ACL_BATCH).map(verdict))));
     return { userId, groups, groupsAllowWrite, items };
+  }
+
+  /**
+   * Whether `userId` is an ioBroker administrator: the user `admin` or a member of the group
+   * `administrator` (see app/access.js). Without ioBroker or without a user (development server) true.
+   * @param {string|undefined} userId e.g. `system.user.anna`
+   * @returns {Promise<boolean>}
+   */
+  async isAdministrator(userId) {
+    if (!this.#adapter || !userId) return true;
+    if (!this.#groups.list || Date.now() - this.#groups.at > GROUPS_MAX_AGE_MS) {
+      const list = Object.values((await this.#adapter.getForeignObjectsAsync('system.group.*', 'group')) ?? {});
+      this.#groups = { at: Date.now(), list };
+    }
+    const groups = this.#groups.list.filter((group) => (group?.common?.members ?? []).includes(userId)).map((group) => group._id);
+    return isAdministrator(userId, groups);
   }
 
   /**

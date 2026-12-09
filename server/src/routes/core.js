@@ -2,9 +2,11 @@
  * Core routes of the app (all behind the login of the web adapter, see routes/index.js):
  *
  *   GET  /api/ws-token              one-time ticket for the WebSocket handshake (see app/live.js)
- *   GET  /api/bootstrap             everything the app shows at start-up
+ *   GET  /api/bootstrap             everything the app shows at start-up, plus who is logged in and whether
+ *                                   that user may change the settings (`access`)
  *   GET  /api/status                connection status of the integrations
- *   GET  /api/config                configuration for the settings editor (secrets masked) and the tokens
+ *   GET  /api/config                configuration for the settings editor (secrets masked); the tokens of
+ *                                   the webhook and the kiosk agents only for administrators
  *   PUT  /api/config                saves the settings (the integrations restart)
  *   PUT  /api/dashboard             saves the custom start page
  *   POST /api/state                 writes a datapoint `{id, value}` with the rights of the user
@@ -50,13 +52,29 @@ const stateSnapshot = ({ getSource, kiosk }) => ({
 
 /** Start-up data, status, WebSocket ticket and the list of the wall displays. */
 function registerStartupRoutes(app, deps) {
-  const { store, statusPayload, cameraList, motion, allAlerts, printer, spotify, waste, ventilation, kiosk, wsToken, extensionManifests } =
-    deps;
+  const {
+    store,
+    statusPayload,
+    cameraList,
+    motion,
+    allAlerts,
+    printer,
+    spotify,
+    waste,
+    ventilation,
+    kiosk,
+    wsToken,
+    extensionManifests,
+    userOf,
+    isAdmin,
+  } = deps;
 
   if (wsToken) app.get('/api/ws-token', (_req, res) => res.json({ token: wsToken() }));
 
-  app.get('/api/bootstrap', (_req, res) => {
+  app.get('/api/bootstrap', async (req, res) => {
+    const user = userOf(req);
     res.json({
+      access: { user: user ? user.replace(/^system\.user\./, '') : null, admin: await isAdmin(req).catch(() => false) },
       config: store.publicConfig(),
       states: stateSnapshot(deps),
       status: statusPayload(),
@@ -77,9 +95,14 @@ function registerStartupRoutes(app, deps) {
 }
 
 /** Settings editor and custom start page. */
-function registerConfigRoutes(app, { store }) {
-  app.get('/api/config', (_req, res) => {
-    res.json({ config: store.editableConfig(), webhookToken: store.raw.webhookToken, kioskToken: store.raw.kioskToken });
+function registerConfigRoutes(app, { store, isAdmin }) {
+  app.get('/api/config', async (req, res) => {
+    // the tokens open the webhook and the kiosk endpoints without login – only for whoever may change them
+    const admin = await isAdmin(req).catch(() => false);
+    res.json({
+      config: store.editableConfig(),
+      ...(admin ? { webhookToken: store.raw.webhookToken, kioskToken: store.raw.kioskToken } : {}),
+    });
   });
 
   app.put(

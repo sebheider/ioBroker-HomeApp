@@ -3,7 +3,17 @@
 ## [Unreleased]
 
 ### Changed
+- **The device discovery goes by the ioBroker standard roles first**, the same way for every adapter. Integration profiles only reserve their composite devices (lawn mower, PV system, heat pump, air conditioner, weather station); the Hue and Homematic code only adds the Hue room scenes and devices without suitable roles. Names come from the channel without adapter suffixes, rooms from room enums, "floor - room - device" names or room words.
+- "All lights off" contains lights only; Homematic switch actuators are switches. A switch counts as a light when it is assigned to the function "Light" in ioBroker.
+- Settings, the custom start page, modules, the device discovery, the datapoint search and linked accounts can only be changed by ioBroker administrators; other users see the settings read-only and keep operating the home. The webhook and kiosk tokens are only shown to administrators.
+- Taking over a discovery again leaves devices that are set up unchanged: discovered devices whose datapoints a device already uses are skipped.
 - The project moved to `https://github.com/sebheider/ioBroker.homeapp` (ioBroker naming), so Admin can install HomeApp from its GitHub address again; js-controller derives the adapter name from the repository name. Old addresses, including the repository URL for updates, are redirected.
+
+### Fixed
+- The discovery no longer proposes a second blind for the read-only status channel of a blind actuator, and no device for Hue room groups.
+
+### Removed
+- Guesses that only fit one home: rooms from things in a name (floor lamp, cupboard, coffee …) and the coffee-machine exception of "All lights off".
 
 ## [0.10.1] – 2026-12-09
 

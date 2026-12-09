@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { localizeResponses } from '../src/i18n/index.js';
 import { registerApiRoutes } from '../src/routes/index.js';
+import { requireAdmin } from '../src/app/access.js';
+import { IoBrokerSource } from '../src/iobroker.js';
 
 test('disabled modules reject direct API requests', async (t) => {
   const app = express();
@@ -154,4 +156,83 @@ test('Pushover test message uses the stored keys when the settings page sends no
     ['HomeApp', 'STORED_USER', 'STORED_TOKEN', 'phone'],
     ['HomeApp', 'NEW', 'STORED_TOKEN', ''],
   ]);
+});
+
+test('changing the app needs an administrator, operating it does not; non-administrators get no tokens', async (t) => {
+  const writes = [];
+  const app = express();
+  app.use(express.json());
+  app.use(localizeResponses());
+  // the user comes from a header here, the way web's login provides req.user
+  const userOf = (req) => `system.user.${req.get('x-user')}`;
+  const isAdmin = async (req) => req.get('x-user') === 'admin';
+  app.use(requireAdmin(isAdmin));
+  registerApiRoutes(app, {
+    store: {
+      publicConfig: () => ({}),
+      editableConfig: () => ({ appName: 'Test' }),
+      raw: { webhookToken: 'w', kioskToken: 'k' },
+      update: () => {},
+      stateIds: () => new Set(['light.living']),
+    },
+    getSource: () => ({ states: new Map(), set: async (...args) => writes.push(args), search: () => [] }),
+    userOf,
+    isAdmin,
+    motion: { recent: [] },
+    alerts: { list: () => [] },
+    printer: { data: null },
+    spotify: { current: () => null },
+    statusPayload: () => ({}),
+    cameraList: () => [],
+  });
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await new Promise((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const call = (user, method, url, body) =>
+    fetch(`${base}${url}`, {
+      method,
+      headers: { 'content-type': 'application/json', 'x-user': user, 'accept-language': 'en' },
+      body: body && JSON.stringify(body),
+    });
+
+  const refused = await call('anna', 'PUT', '/api/config', { appName: 'x' });
+  assert.deepEqual(
+    [refused.status, await refused.json()],
+    [403, { error: 'Only ioBroker administrators may change the settings of HomeApp.' }],
+  );
+  assert.equal((await call('anna', 'GET', '/api/iobroker/search?q=x')).status, 403);
+  assert.equal((await call('admin', 'PUT', '/api/config', { appName: 'x' })).status, 200);
+  assert.equal((await call('admin', 'GET', '/api/iobroker/search?q=x')).status, 200);
+
+  // operating stays open; the user's own rights apply to the write
+  assert.equal((await call('anna', 'POST', '/api/state', { id: 'light.living', value: true })).status, 200);
+  assert.deepEqual(writes, [['light.living', true, { user: 'system.user.anna' }]]);
+
+  assert.deepEqual(await (await call('anna', 'GET', '/api/config')).json(), { config: { appName: 'Test' } });
+  assert.deepEqual(await (await call('admin', 'GET', '/api/config')).json(), {
+    config: { appName: 'Test' },
+    webhookToken: 'w',
+    kioskToken: 'k',
+  });
+  assert.deepEqual((await (await call('anna', 'GET', '/api/bootstrap')).json()).access, { user: 'anna', admin: false });
+});
+
+test('administrators are the user admin and the members of the group administrator', async () => {
+  let reads = 0;
+  const adapter = {
+    getForeignObjectsAsync: async () => {
+      reads++;
+      return {
+        'system.group.administrator': { _id: 'system.group.administrator', common: { members: ['system.user.admin', 'system.user.bob'] } },
+        'system.group.user': { _id: 'system.group.user', common: { members: ['system.user.anna'] } },
+      };
+    },
+  };
+  const source = new IoBrokerSource(adapter);
+  assert.equal(await source.isAdministrator('system.user.bob'), true);
+  assert.equal(await source.isAdministrator('system.user.anna'), false);
+  assert.equal(await source.isAdministrator('system.user.admin'), true);
+  assert.equal(reads, 1, 'the groups are read once and reused for a while');
+  assert.equal(await new IoBrokerSource(null).isAdministrator('system.user.anna'), true, 'without ioBroker everybody is');
 });

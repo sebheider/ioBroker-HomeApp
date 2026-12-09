@@ -1341,6 +1341,7 @@
   "settings.nameRoomsAssignFloorsAnd": "Räume benennen, Etagen zuordnen und die Reihenfolge ändern.",
   "settings.noMatchingSectionFound": "Kein passender Bereich gefunden.",
   "settings.normalMotion": "Normale Bewegung",
+  "settings.onlyAdministratorsMayChange": "Angemeldet als „{user}“: Die Einstellungen für alle Geräte dürfen nur ioBroker-Administratoren ändern – melde dich dafür am web-Adapter als Administrator an. „Anzeige & Bedienung“ gilt nur für dieses Gerät und bleibt änderbar.",
   "settings.pagesOrder": "Seiten & Reihenfolge",
   "settings.printer.aboutOneImagePerSecond": "Etwa ein Bild pro Sekunde über Port 6000 (A1, A1 mini, P1P, P1S).",
   "settings.printer.allowControlInTheApp": "Steuerung in der App erlauben (Pause, Fortsetzen, Abbrechen, Licht, Geschwindigkeit)",

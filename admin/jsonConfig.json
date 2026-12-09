@@ -196,8 +196,8 @@
         "_h12": {
           "type": "staticText",
           "text": {
-            "en": "Devices are switched with the rights of the user logged in at the web adapter; if web runs without authentication, web's “Default user” applies. Give this user only the rights the dashboard needs. “Settings → Connections & access → Check write permissions” lists controlled datapoints this user may not write and offers a fix script for the javascript adapter.",
-            "de": "Geschaltet wird mit den Rechten des am web-Adapter angemeldeten Benutzers; läuft web ohne Anmeldung, gilt der „Standardbenutzer“ der web-Instanz. Dieser Benutzer sollte nur die Rechte haben, die das Dashboard benötigt. „Einstellungen → Verbindungen & Zugriff → Schreibrechte prüfen“ listet gesteuerte Datenpunkte, die er nicht schreiben darf, und bietet ein Korrektur-Skript für den javascript-Adapter an."
+            "en": "Devices are switched with the rights of the user logged in at the web adapter; if web runs without authentication, web's “Default user” applies. Give this user only the rights the dashboard needs. “Settings → Connections & access → Check write permissions” lists controlled datapoints this user may not write and offers a fix script for the javascript adapter. The settings of HomeApp may only be changed by ioBroker administrators.",
+            "de": "Geschaltet wird mit den Rechten des am web-Adapter angemeldeten Benutzers; läuft web ohne Anmeldung, gilt der „Standardbenutzer“ der web-Instanz. Dieser Benutzer sollte nur die Rechte haben, die das Dashboard benötigt. „Einstellungen → Verbindungen & Zugriff → Schreibrechte prüfen“ listet gesteuerte Datenpunkte, die er nicht schreiben darf, und bietet ein Korrektur-Skript für den javascript-Adapter an. Die Einstellungen von HomeApp dürfen nur ioBroker-Administratoren ändern."
           },
           "newLine": true,
           "xs": 12,

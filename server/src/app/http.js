@@ -19,6 +19,7 @@ import { normalizeKind } from '../motion.js';
 import { buildFixScript, controlIds } from '../permissions.js';
 import { kindPopupAllowed } from '../popup-rules.js';
 import { registerApiRoutes } from '../routes/index.js';
+import { requireAdmin } from './access.js';
 import { fail } from '../routes/respond.js';
 import { demoCoverSvg } from '../spotify.js';
 import { demoForecast, validCoords } from '../weather.js';
@@ -35,7 +36,8 @@ const NO_CACHE = /(index\.html|sw\.js|manifest\.webmanifest)$/;
  * @property {string} publicDir folder of the built frontend (client/dist)
  * @property {() => string} [wsToken] issues a one-time ticket for the WebSocket (see live.js)
  * @property {(req: import('express').Request) => string|undefined} [userOf] the ioBroker user whose rights
- *   apply to the writes of a request (without it, writes use the rights of web)
+ *   apply to the writes of a request (without it, writes use the rights of web and everybody may change the
+ *   settings)
  */
 
 /**
@@ -62,12 +64,16 @@ export function createApp(ctx, { broadcast, publicDir, wsToken, userOf }) {
 
   // other web sites and the sandboxed pages of external modules must not change anything
   app.use(blockForeignWrites);
+  // changing the app (settings, start page, modules, discovery …) needs an ioBroker administrator
+  const isAdmin = async (req) => (userOf ? ctx.iobroker.isAdministrator(userOf(req)) : true);
+  app.use(requireAdmin(isAdmin));
 
   registerExtensionRoutes(app, { registry: extensions, onChange: () => store.extensionsChanged() });
   registerApiRoutes(app, {
     store,
     getSource: () => ctx.source,
     userOf,
+    isAdmin,
     extensionManifests: () => extensions.manifests(),
     demo: ctx.demo,
     history: ctx.history,

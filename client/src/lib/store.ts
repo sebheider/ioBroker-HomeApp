@@ -88,6 +88,7 @@ export const useStore = create<Store>((set, get) => ({
   waste: null,
   ventilation: null,
   extensions: [],
+  access: { user: null, admin: true },
   radar: {},
   dismissedAlerts: loadDismissed(),
   toasts: [],
@@ -121,6 +122,7 @@ export const useStore = create<Store>((set, get) => ({
         waste: b.waste ?? null,
         ventilation: b.ventilation ?? null,
         extensions: b.extensions ?? [],
+        access: b.access ?? { user: null, admin: true },
       });
       // the app's default language may differ from the one this page started with (see lib/i18n.ts)
       setAppLocale(b.config.app?.language);

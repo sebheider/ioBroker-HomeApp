@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   LayoutList,
   LifeBuoy,
+  Lock,
   MonitorSmartphone,
   Music,
   Network,
@@ -364,6 +365,8 @@ export function SettingsView() {
   const [webhookToken, setToken] = useState('');
   const [kioskToken, setKioskToken] = useState('');
   const toast = useStore((s) => s.toast);
+  // only ioBroker administrators may change the settings shared by all devices (the server checks it, too)
+  const access = useStore((s) => s.access);
   const [tab, setTab] = useState<Tab>(tabFromAddress);
   useLoginResult();
   const [query, setQuery] = useState('');
@@ -377,7 +380,7 @@ export function SettingsView() {
     api.getConfig().then(({ config, webhookToken, kioskToken }) => {
       setDraft(config);
       setSaved(JSON.stringify(config));
-      setToken(webhookToken);
+      setToken(webhookToken ?? '');
       setKioskToken(kioskToken ?? '');
     });
   const initialLoad = () => {
@@ -427,6 +430,8 @@ export function SettingsView() {
 
   const props: TabProps = { draft, setDraft, webhookToken, kioskToken };
   const active = TABS.find((t) => t.id === tab)!;
+  // "Display & controls" only affects this browser and stays open to everybody
+  const readOnly = !access.admin && tab !== 'display';
   const Active = active.Component;
   const matches = searchTabs(query);
   // a new area starts at the top of the page, where the picker shows which one is open
@@ -437,10 +442,16 @@ export function SettingsView() {
   return (
     <div>
       <PageHeader title={t('common.settings')} subtitle={t('settings.yourHomeAndYourInterface')}>
-        <button className="btn primary" disabled={!dirty || saving} onClick={save}>
+        <button className="btn primary" disabled={!dirty || saving || !access.admin} onClick={save}>
           <Save size={16} /> {saving ? t('settings.saving') : t('common.save')}
         </button>
       </PageHeader>
+      {!access.admin && (
+        <p className="glass p-3 mb-4 text-sm flex items-start gap-2" role="status">
+          <Lock size={16} className="mt-0.5 shrink-0" />
+          {t('settings.onlyAdministratorsMayChange', { user: access.user ?? '?' })}
+        </p>
+      )}
       <div className="settings-grid grid lg:grid-cols-[15rem_minmax(0,1fr)] gap-5 items-start">
         <TabPicker active={active} onPick={pickTab} />
         <nav aria-label={t('settings.searchSettingsSections')} className="settings-nav glass p-3 hidden lg:block">
@@ -486,12 +497,12 @@ export function SettingsView() {
               {tab === 'display' ? t('settings.thisDeviceOnlyChangesTake') : t('settings.allDevicesClickSaveTo')}
             </p>
           </div>
-          <fieldset disabled={saving} className="min-w-0">
+          <fieldset disabled={saving || readOnly} className="min-w-0">
             <Active {...props} />
           </fieldset>
         </section>
       </div>
-      {dirty && (
+      {dirty && access.admin && (
         <div
           className="sticky bottom-3 z-20 glass !bg-[var(--bg2)] p-3 mt-4 flex flex-wrap items-center justify-between gap-3"
           role="status"

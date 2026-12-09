@@ -1,4 +1,5 @@
 {
+  "api.adminOnly": "Nur ioBroker-Administratoren dürfen die Einstellungen von HomeApp ändern.",
   "api.alertNotFound": "Keine offene Benachrichtigung mit dieser ID",
   "api.discoveryNotInDemo": "Die automatische Erkennung ist im Demo-Modus nicht verfügbar.",
   "api.foreignRequest": "Anfrage von einer fremden oder abgeschotteten Seite abgelehnt",
