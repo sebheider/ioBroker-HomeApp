@@ -32,11 +32,11 @@ function roomSub(s: RoomSummary) {
   const parts: string[] = [];
   if (s.humidity != null) parts.push(`${num(s.humidity, 0)} %`);
   else if (s.co2 != null) parts.push(`CO₂ ${num(s.co2, 0)}`);
-  if (s.open.length) parts.push(translate('{name} offen', { name: s.open[0].name }));
-  else if (s.heating) parts.push(translate('heizt'));
-  if (s.presence) parts.push(translate('Person'));
+  if (s.open.length) parts.push(translate('common.nameOpen', { name: s.open[0].name }));
+  else if (s.heating) parts.push(translate('common.heating'));
+  if (s.presence) parts.push(translate('common.person'));
   const on = s.lights.filter(Boolean).length;
-  if (on && parts.length < 2) parts.push(on > 1 ? translate('{count} Lichter an', { count: on }) : translate('{count} Licht an', { count: on }));
+  if (on && parts.length < 2) parts.push(on > 1 ? translate('common.countLightsOn', { count: on }) : translate('common.countLightOn', { count: on }));
   const text = parts.join(' · ');
   return text.length > 28 ? `${text.slice(0, 27)}…` : text;
 }
@@ -141,7 +141,7 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
     const color = alert ?? (s.open.length ? NX.amber : tempColor(s.temp));
     const on = s.lights.filter(Boolean).length;
     const value = s.temp != null ? `${num(s.temp, 1)}°` : s.lights.length ? `${on}/${s.lights.length}` : `${s.deviceCount}`;
-    const fallback = s.temp != null ? '' : s.lights.length ? translate('Lichter an') : s.deviceCount === 1 ? translate('Gerät') : translate('Geräte');
+    const fallback = s.temp != null ? '' : s.lights.length ? translate('common.lightsOn') : s.deviceCount === 1 ? translate('common.device') : translate('common.devices');
     const prio = (alert || s.open.length ? 100 : 0) + (s.heating ? 45 : 0) + (s.presence ? 40 : 0) + (on ? 30 : 0) + (s.temp != null ? 20 : 0) + t.z * 0.1;
     callouts.push({ key: t.id, anchor: P([(t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, t.z + RH]), name: s.room.name, value, sub: roomSub(s) || fallback, color, prio, onClick: () => onRoom(t.id) });
   }
@@ -214,7 +214,7 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
 
   return (
     <div ref={ref} className="absolute inset-0">
-      <svg className="w-full h-full overflow-visible" viewBox={`${vb.x.toFixed(0)} ${vb.y.toFixed(0)} ${vb.w.toFixed(0)} ${vb.h.toFixed(0)}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={translate('Digitaler Zwilling des Hauses')}>
+      <svg className="w-full h-full overflow-visible" viewBox={`${vb.x.toFixed(0)} ${vb.y.toFixed(0)} ${vb.w.toFixed(0)} ${vb.h.toFixed(0)}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={translate('homeTwin.digitalTwinOfTheHouse')}>
         <defs>
           <filter id="nxGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
           <filter id="nxGlow2" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
@@ -379,7 +379,7 @@ export function HomeTwin({ rooms, alertColors, solar, heatpump, battery, onRoom,
       </svg>
       {rooms.length === 0 && (
         <div className="absolute inset-0 grid place-items-center text-center pointer-events-none">
-          <p className="nx-empty">{translate('Noch keine Räume mit Geräten – unter Einstellungen → Räume / Geräte einrichten.')}</p>
+          <p className="nx-empty">{translate('homeTwin.noRoomsWithDevicesYet')}</p>
         </div>
       )}
     </div>

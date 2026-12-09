@@ -11,8 +11,8 @@ export function WeatherView() {
   if (cfg && !cfg.enabled) {
     return (
       <div>
-        <PageHeader title="Wetter" />
-        <Empty icon={<CloudSun size={28} />} title="Wetter ist ausgeschaltet" text="Aktiviere die Wetteranzeige in den Einstellungen.">
+        <PageHeader title="common.weather" />
+        <Empty icon={<CloudSun size={28} />} title="weather.weatherIsDisabled" text="weather.enableWeatherInSettings">
           <OpenSettingsButton />
         </Empty>
       </div>
@@ -21,7 +21,7 @@ export function WeatherView() {
 
   return (
     <div>
-      <PageHeader title="Wetter" subtitle={cfg?.name || undefined} />
+      <PageHeader title="common.weather" subtitle={cfg?.name || undefined} />
       <WeatherSection />
     </div>
   );

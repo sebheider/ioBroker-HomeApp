@@ -40,8 +40,8 @@ export function EnergyView() {
   if (!e.enabled) {
     return (
       <div>
-        <PageHeader title="Energie" />
-        <Empty icon={<Zap size={28} />} title="Energiesystem nicht eingerichtet" text="Hinterlege in den Einstellungen die Datenpunkte deiner PV-Anlage, des Speichers und des Netzanschlusses.">
+        <PageHeader title="common.energy" />
+        <Empty icon={<Zap size={28} />} title="energy.energySystemNotConfigured" text="energy.configureTheDatapointsForYour">
           <OpenSettingsButton />
         </Empty>
       </div>
@@ -55,7 +55,7 @@ export function EnergyView() {
 
   return (
     <div>
-      <PageHeader title="Energie" subtitle={e.autarky !== null ? t('{value} % Autarkie', { value: num(e.autarky, 0) }) : 'Live-Übersicht'}>
+      <PageHeader title="common.energy" subtitle={e.autarky !== null ? t('energy.valueEnergyIndependence', { value: num(e.autarky, 0) }) : 'energy.liveOverview'}>
         {RANGES.map((h) => (
           <button key={h} className={`chip ${hours === h ? 'on' : ''}`} onClick={() => setHours(h)}>{h} h</button>
         ))}
@@ -76,18 +76,18 @@ export function EnergyView() {
             </div>
           </Rise>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 content-start">
-            <Rise><Kpi tone="energy" icon={<Sun size={22} />} label="Erzeugung" value={pvP.value} unit={pvP.unit} sub={e.dailyYield !== null ? t('heute {yield} kWh', { yield: num(e.dailyYield, 1) }) : undefined} /></Rise>
-            <Rise><Kpi tone="violet" icon={<Zap size={22} />} label="Verbrauch" value={homeP.value} unit={homeP.unit} /></Rise>
-            {e.hasGrid && <Rise><Kpi tone={e.grid < 0 ? 'cool' : 'heat'} icon={<PlugZap size={22} />} label={e.grid < 0 ? 'Einspeisung' : 'Netzbezug'} value={gridP.value} unit={gridP.unit} /></Rise>}
-            {e.hasBattery && <Rise><Kpi tone="green" icon={<Battery size={22} />} label={e.battery < -IDLE_W ? 'Batterie lädt' : e.battery > IDLE_W ? 'Batterie entlädt' : 'Batterie'} value={batP.value} unit={batP.unit} sub={e.soc !== null ? t('{value} % geladen', { value: Math.round(e.soc) }) : undefined} /></Rise>}
-            {e.autarky !== null && <Rise><Kpi tone="green" icon={<Leaf size={22} />} label="Autarkie" value={num(e.autarky, 0)} unit="%" /></Rise>}
-            {e.selfConsumption !== null && <Rise><Kpi tone="cool" icon={<Gauge size={22} />} label="Eigenverbrauch" value={num(e.selfConsumption, 0)} unit="%" /></Rise>}
+            <Rise><Kpi tone="energy" icon={<Sun size={22} />} label="common.generation" value={pvP.value} unit={pvP.unit} sub={e.dailyYield !== null ? t('common.yieldKwhToday', { yield: num(e.dailyYield, 1) }) : undefined} /></Rise>
+            <Rise><Kpi tone="violet" icon={<Zap size={22} />} label="common.consumption" value={homeP.value} unit={homeP.unit} /></Rise>
+            {e.hasGrid && <Rise><Kpi tone={e.grid < 0 ? 'cool' : 'heat'} icon={<PlugZap size={22} />} label={e.grid < 0 ? 'common.gridExport' : 'common.gridImport'} value={gridP.value} unit={gridP.unit} /></Rise>}
+            {e.hasBattery && <Rise><Kpi tone="green" icon={<Battery size={22} />} label={e.battery < -IDLE_W ? 'energy.batteryCharging' : e.battery > IDLE_W ? 'energy.batteryDischarging' : 'common.battery'} value={batP.value} unit={batP.unit} sub={e.soc !== null ? t('energy.valueCharged', { value: Math.round(e.soc) }) : undefined} /></Rise>}
+            {e.autarky !== null && <Rise><Kpi tone="green" icon={<Leaf size={22} />} label="common.energyIndependence" value={num(e.autarky, 0)} unit="%" /></Rise>}
+            {e.selfConsumption !== null && <Rise><Kpi tone="cool" icon={<Gauge size={22} />} label="common.selfConsumption" value={num(e.selfConsumption, 0)} unit="%" /></Rise>}
           </div>
         </div>
 
-        <ChartCard title="Erzeugung & Verbrauch" series={powerSeries} unit="kW" format={kw} />
-        <ChartCard title="Netz & Batterie" series={flowSeries} unit="kW" format={kw} />
-        <ChartCard title="Batterie-Ladestand" series={socSeries} unit="%" height={160} format={percent} />
+        <ChartCard title="energy.generationConsumption" series={powerSeries} unit="kW" format={kw} />
+        <ChartCard title="energy.gridBattery" series={flowSeries} unit="kW" format={kw} />
+        <ChartCard title="energy.batteryCharge" series={socSeries} unit="%" height={160} format={percent} />
       </Stagger>
     </div>
   );

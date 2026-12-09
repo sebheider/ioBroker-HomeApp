@@ -1,5 +1,11 @@
 /**
- * Spotify login: authorization code flow with PKCE (only the client id of the own Spotify app is needed).
+ * Spotify login: authorization code flow with PKCE, so only the client id of the user's own Spotify app is
+ * needed (no client secret).
+ *
+ * Flow: GET /api/spotify/login (routes/spotify.js) -> SpotifyService#startLogin builds the address of
+ * Spotify's consent page ({@link authorizeUrl}) with a fresh verifier ({@link pkcePair}) -> Spotify
+ * redirects back to `<app>/api/spotify/callback` ({@link redirectUriFor}) -> SpotifyService#finishLogin
+ * exchanges the code for the refresh token.
  */
 import crypto from 'node:crypto';
 import { ACCOUNTS } from './api.js';
@@ -14,21 +20,28 @@ export const SPOTIFY_SCOPES = [
   'user-read-recently-played',
 ].join(' ');
 
-/** Random code verifier and its S256 challenge. */
+/** Random bytes of the code verifier (48 bytes = 64 characters base64url, within the allowed 43 … 128). */
+const VERIFIER_BYTES = 48;
+
+/**
+ * Random code verifier and its S256 challenge.
+ * @returns {{verifier: string, challenge: string}}
+ */
 export function pkcePair() {
-  const verifier = crypto.randomBytes(48).toString('base64url');
+  const verifier = crypto.randomBytes(VERIFIER_BYTES).toString('base64url');
   const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
   return { verifier, challenge };
 }
 
 /**
- * Redirect URI of HomeApp for the address the browser uses (`https://192.168.1.5:8095`); null if invalid.
+ * Redirect URI of HomeApp for the address the browser uses (`https://192.168.1.5:8082`).
  *
  * @param {string} origin origin reported by the browser (only scheme, host and port are used)
- * @param {string} [basePath] mount prefix of the app (`/homeapp` inside ioBroker, empty standalone). It must
- *   match the URI the settings page shows for registration in the Spotify dashboard (client `spotifyRedirectUri`),
- *   otherwise Spotify rejects the login with "INVALID_CLIENT: Invalid redirect URI".
- * @returns {string|null}
+ * @param {string} [basePath] mount prefix of the app (`/homeapp` inside ioBroker.web, empty at the root, e.g.
+ *   the development server). It must match the URI the settings page shows for registration in the Spotify
+ *   dashboard (client `spotifyRedirectUri`), otherwise Spotify rejects the login with "INVALID_CLIENT:
+ *   Invalid redirect URI".
+ * @returns {string|null} null if the origin is invalid
  */
 export function redirectUriFor(origin, basePath = '') {
   // only a plain path prefix is accepted; anything else would let the redirect point somewhere unexpected
@@ -41,7 +54,12 @@ export function redirectUriFor(origin, basePath = '') {
   }
 }
 
-/** Address of Spotify's consent page. */
+/**
+ * Address of Spotify's consent page.
+ * @param {{clientId: string, redirectUri: string, state: string, challenge: string}} params `state`
+ *   identifies the login when Spotify redirects back
+ * @returns {string}
+ */
 export function authorizeUrl({ clientId, redirectUri, state, challenge }) {
   const params = new URLSearchParams({
     client_id: clientId,

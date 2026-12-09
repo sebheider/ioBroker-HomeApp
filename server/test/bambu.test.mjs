@@ -7,13 +7,16 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import {
   BambuSource, FrameCamera, JpegFrameParser, cameraKind, fanPercent, hmsList, jpegAuthPacket, jpegProducer, mergeReport, modelFromModules, normalizeBambu,
-  nozzleTypeName, readAms, readFans, rtspProducer, sanitizeBambu, urlProducer,
+  nozzleTypeName, readAms, readFans, rtspProducer, sanitizeBambu, urlProducer, bambuMessage, gcodeStateText, speedLevelText, stageText,
 } from '../src/bambu.js';
+import { stringifyLocalized } from '../src/i18n/index.js';
 import { MqttClient, packet, parsePublish, readPackets } from '../src/mqtt.js';
 import { PrinterService } from '../src/octoprint.js';
 
 const JPEG = Buffer.from([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9]);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** `value` as a browser in `locale` receives it (localized texts rendered). */
+const render = (value, locale = 'de') => JSON.parse(stringifyLocalized(value, locale).json);
 async function until(fn, ms = 3000) {
   const end = Date.now() + ms;
   while (!fn()) {
@@ -103,15 +106,15 @@ test('mergeReport: deltas, AMS slots merged by id, an id-only slot is empty, oth
 test('normalizeBambu: job, progress, temperatures and the Bambu details of a P1S report', () => {
   const st = normalizeBambu(PUSHALL, { model: 'P1S', firmware: '01.08.02.00', printTime: 3600, camera: 'jpeg', serial: 'X' });
   assert.equal(st.state, 'printing');
-  assert.equal(st.stateText, 'Druckt');
+  assert.equal(render(st.stateText), 'Druckt');
   assert.equal(st.job.file, 'Halter_PETG');
   assert.deepEqual(st.progress, { completion: 42, printTime: 3600, printTimeLeft: 4500, printTimeLeftOrigin: null });
   // P1S has no chamber sensor: the chamber value is left out
-  assert.deepEqual(st.temps, [
+  assert.deepEqual(render(st.temps), [
     { key: 'tool0', label: 'Düse', actual: 249.8, target: 250 },
     { key: 'bed', label: 'Bett', actual: 79.9, target: 80 },
   ]);
-  const b = st.bambu;
+  const b = render(st.bambu);
   assert.equal(b.stage, 'Druckt');
   assert.deepEqual(b.layer, { current: 63, total: 150 });
   assert.deepEqual(b.speed, { level: 2, label: 'Standard', percent: 100 });
@@ -137,14 +140,14 @@ test('normalizeBambu: finished, cancelled and failed prints, packed temperatures
   assert.equal(normalizeBambu({ ...PUSHALL, gcode_state: 'FAILED' }, { cancelled: true }).state, 'idle');
   const failed = normalizeBambu({ ...PUSHALL, gcode_state: 'FAILED', print_error: 0x0500400a });
   assert.equal(failed.state, 'error');
-  assert.equal(failed.printerError, 'Druckerfehler 0500_400A');
+  assert.equal(render(failed.printerError), 'Druckerfehler 0500_400A');
   assert.equal(failed.bambu.stage, null);
   assert.equal(normalizeBambu({ ...PUSHALL, gcode_state: 'IDLE' }).job, null);
-  assert.equal(normalizeBambu({ ...PUSHALL, gcode_state: 'PAUSE', stg_cur: 16 }).bambu.stage, 'Vom Benutzer pausiert');
+  assert.equal(render(normalizeBambu({ ...PUSHALL, gcode_state: 'PAUSE', stg_cur: 16 }).bambu.stage), 'Vom Benutzer pausiert');
   // H2D: two nozzles and a heated chamber, actual in the low, target in the high 16 bits
   const pack = (actual, target) => (target << 16) + actual;
   const h2d = normalizeBambu({ device: { extruder: { info: [{ id: 0, temp: pack(220, 220) }, { id: 1, temp: pack(30, 0) }] }, bed: { info: { temp: pack(65, 65) } }, ctc: { info: { temp: pack(38, 45) } } } }, { model: 'H2D' });
-  assert.deepEqual(h2d.temps.map((t) => [t.label, t.actual, t.target]), [
+  assert.deepEqual(render(h2d.temps).map((t) => [t.label, t.actual, t.target]), [
     ['Düse rechts', 220, 220],
     ['Düse links', 30, 0],
     ['Bett', 65, 65],
@@ -162,7 +165,7 @@ test('HMS codes, fan steps, AMS slot numbers, model and camera detection', () =>
   const ams = { tray_now: '5', ams: [{ id: '0', tray: [{ id: '1', tray_type: 'PLA' }] }, { id: '1', tray: [{ id: '0', tray_type: 'PLA' }, { id: '1', tray_type: 'ABS' }] }] };
   const r = readAms({ ams, vt_tray: { id: '254', tray_type: 'TPU', tray_color: '00FF00FF' } });
   assert.deepEqual(r.units.map((u) => [u.name, u.trays.map((t) => t.active)]), [['AMS A', [false]], ['AMS B', [false, true]]]);
-  assert.deepEqual(r.external.map((t) => [t.label, t.type, t.active, t.nozzle]), [['Extern', 'TPU', false, null]]);
+  assert.deepEqual(render(r.external).map((t) => [t.label, t.type, t.active, t.nozzle]), [['Extern', 'TPU', false, null]]);
   assert.equal(readAms({ ams: { ...ams, tray_now: '254' }, vt_tray: { id: '254', tray_type: 'TPU' } }).external[0].active, true);
   assert.equal(modelFromModules(P1S_MODULES), 'P1S');
   assert.equal(modelFromModules([{ name: 'mc', hw_ver: 'AP05', project_name: 'N1' }]), 'A1MINI');
@@ -208,13 +211,13 @@ const X2D = {
 test('X2D: model, both nozzles, AMS slot and external spool per nozzle, fans and camera', () => {
   assert.equal(modelFromModules(X2D_MODULES), 'X2D');
   const st = normalizeBambu(X2D, { model: 'X2D' });
-  assert.deepEqual(st.temps.map((t) => [t.label, t.actual, t.target]), [
+  assert.deepEqual(render(st.temps).map((t) => [t.label, t.actual, t.target]), [
     ['Düse rechts', 50, 0],
     ['Düse links', 250, 250],
     ['Bett', 59, 60],
     ['Kammer', 38, null],
   ]);
-  const b = st.bambu;
+  const b = render(st.bambu);
   assert.equal(b.model, 'X2D');
   assert.equal(b.light, true);
   assert.deepEqual(b.fans.map((f) => [f.label, f.percent]), [
@@ -231,15 +234,39 @@ test('X2D: model, both nozzles, AMS slot and external spool per nozzle, fans and
   assert.deepEqual(b.ams.units[0].trays.map((t) => [t.active, t.nozzle]), [[false, null], [true, 'left'], [false, null], [false, null]]);
   assert.deepEqual(b.ams.external.map((t) => [t.label, t.type, t.remain, t.active, t.nozzle]), [['Extern rechts', 'TPU', 0, false, 'right']]);
   // switched to the right nozzle: its external spool is the active one now
-  const right = readAms(mergeReport(X2D, { device: { extruder: { state: 0x8102 } } }));
+  const right = render(readAms(mergeReport(X2D, { device: { extruder: { state: 0x8102 } } })));
   assert.deepEqual([right.units[0].trays[1].active, right.external[0].active], [false, true]);
   assert.equal(cameraKind('auto', X2D, 'X2D'), 'disabled', 'LAN live view switched off');
   assert.equal(cameraKind('auto', {}, 'X2D'), 'rtsp');
   // the second aux fan only exists on the X2D and P2S
   const aux = { big_fan1_speed: '0', device: { airduct: { parts: [{ id: 160, state: 30 }] } } };
-  assert.deepEqual(readFans(aux, 'P2S').map((f) => [f.label, f.percent]), [['Hilfslüfter', 0], ['Hilfslüfter 2', 30]]);
+  assert.deepEqual(render(readFans(aux, 'P2S')).map((f) => [f.label, f.percent]), [['Hilfslüfter', 0], ['Hilfslüfter 2', 30]]);
   assert.equal(readFans(aux, 'P1S').length, 1);
-  assert.deepEqual(['HU01', 'HS05', 'brass', 'XY99', ''].map(nozzleTypeName), ['TPU High Flow', 'Wolframkarbid', 'Messing', 'XY99', null]);
+  assert.deepEqual(render(['HU01', 'HS05', 'brass', 'XY99', ''].map(nozzleTypeName)), ['TPU High Flow', 'Wolframkarbid', 'Messing', 'XY99', null]);
+});
+
+test('Bambu texts are rendered in the language of the receiver; identifiers stay plain', () => {
+  const st = normalizeBambu(PUSHALL, { model: 'P1S' });
+  const [de, en] = [render(st, 'de'), render(st, 'en')];
+  assert.equal(en.stateText, 'Printing');
+  // stage 0 shows the same text as the state in every language (the browser leaves out a repeated stage)
+  assert.equal(en.bambu.stage, en.stateText);
+  assert.equal(de.bambu.stage, de.stateText);
+  assert.deepEqual(en.bambu.fans.map((f) => [f.key, f.label]), [['part', 'Part cooling fan'], ['aux', 'Auxiliary fan'], ['chamber', 'Chamber fan'], ['heatbreak', 'Hotend fan']]);
+  assert.deepEqual(en.bambu.nozzles, [{ label: 'Nozzle', diameter: 0.4, type: 'Hardened steel', active: null }]);
+  assert.equal(render(stageText(7), 'en'), 'Heating the nozzle');
+  assert.equal(render(stageText(99), 'de'), 'Schritt 99');
+  assert.equal(render(speedLevelText(9), 'en'), 'Level 9');
+  assert.equal(render(nozzleTypeName('HH00'), 'en'), 'Stainless steel (High Flow)');
+  // unknown report values are shown as reported, also names of the object prototype
+  assert.equal(gcodeStateText('WEIRD'), 'WEIRD');
+  assert.equal(gcodeStateText('constructor'), 'constructor');
+  assert.equal(nozzleTypeName('constructor'), 'constructor');
+  assert.equal(bambuMessage({ code: 'ENOTFOUND' }).format('en'), 'Host not found – check the address');
+  const x2d = render(normalizeBambu(X2D, { model: 'X2D' }), 'en');
+  assert.deepEqual(x2d.bambu.ams.external.map((t) => [t.label, t.nozzle]), [['External right', 'right']]);
+  assert.deepEqual(x2d.temps.map((t) => t.label), ['Right nozzle', 'Left nozzle', 'Bed', 'Chamber']);
+  assert.deepEqual(x2d.bambu.fans.map((f) => f.label), ['Part cooling fan', 'Left auxiliary fan', 'Right auxiliary fan', 'Exhaust fan', 'Hotend fan']);
 });
 
 /** One picture as the JPEG camera sends it: 16 byte header with the size, then the JPEG. */
@@ -262,7 +289,7 @@ test('JPEG camera: login packet and pictures split across chunks', () => {
   for (let i = 0; i < bytes.length; i += 5) p.push(bytes.subarray(i, i + 5));
   assert.equal(frames.length, 2);
   assert.deepEqual(frames[0].body, JPEG);
-  assert.throws(() => new JpegFrameParser(() => {}).push(Buffer.alloc(16, 0xff)), /Unerwartete Daten/);
+  assert.throws(() => new JpegFrameParser(() => {}).push(Buffer.alloc(16, 0xff)), /Unexpected data from the camera/);
 });
 
 test('JPEG camera: producer logs in and delivers the pictures of a fake printer', async (t) => {
@@ -323,7 +350,7 @@ test('FrameCamera: failures are reported and retried; ffmpeg missing is explaine
   const p = rtsp.frame();
   proc.emit('error', Object.assign(new Error('spawn ffmpeg ENOENT'), { code: 'ENOENT' }));
   proc.emit('close', -2);
-  await assert.rejects(p, /ffmpeg ist nicht installiert/);
+  await assert.rejects(p, /ffmpeg is not installed/);
   rtsp.close();
 });
 
@@ -340,9 +367,9 @@ test('FrameCamera: close() rejects waiting requests and ends open streams', asyn
   stream.resume();
   const waiting = cam.frame(); // no fresh frame: waits for the next one
   cam.close();
-  await assert.rejects(waiting, /beendet/);
+  await assert.rejects(waiting, /Camera was shut down/);
   await ended;
-  await assert.rejects(cam.frame(), /beendet/);
+  await assert.rejects(cam.frame(), /Camera was shut down/);
 });
 
 test('urlProducer: an oversized picture ends the producer with an error', async (t) => {
@@ -355,7 +382,7 @@ test('urlProducer: an oversized picture ends the producer with an error', async 
   t.after(() => server.close());
   let frames = 0;
   const end = await new Promise((resolve) => urlProducer({ url: `http://127.0.0.1:${server.address().port}/snap.jpg` })(() => frames++, resolve));
-  assert.match(end?.message ?? '', /zu groß/);
+  assert.match(end?.message ?? '', /too large/);
   assert.equal(frames, 0);
 });
 
@@ -487,7 +514,7 @@ test('BambuSource: state of the fake printer, deltas, commands and temperature r
   assert.deepEqual([sent[1].print.command, sent[1].print.param], ['print_speed', '3']);
   assert.equal(sent[2].print.command, 'pause');
   assert.equal((await src.read(now + 60000)).bambu.light, false, 'shown before the printer confirms');
-  await assert.rejects(src.command('speed', { level: 9 }), /Ungültige/);
+  await assert.rejects(src.command('speed', { level: 9 }), /Invalid speed level/);
 
   // a cancelled print ends as "idle" (not error) even after print_error is reset
   await src.command('stop');
@@ -496,7 +523,7 @@ test('BambuSource: state of the fake printer, deltas, commands and temperature r
   fake.push({ print_error: 0 });
   await until(() => src.report.print_error === 0);
   assert.equal((await src.read(now + 80000)).state, 'idle');
-  await assert.rejects(src.command('pause'), /kein Druck/);
+  await assert.rejects(src.command('pause'), (err) => err.text.format('de') === 'Es läuft kein Druck');
 
   const temps = await src.temps();
   assert.deepEqual(Object.keys(temps), ['tool0', 'bed']);
@@ -525,13 +552,14 @@ test('BambuSource: wrong access code and missing reports are explained', async (
   const bad = new BambuSource(sanitizeBambu({ host: '127.0.0.1', serial: 'S', accessCode: 'falsch' }), { createSocket: () => net.connect(port, '127.0.0.1') });
   t.after(() => bad.close());
   const err = await bad.read().catch((e) => e);
-  assert.match(bad.describe(err), /Zugangscode abgelehnt/);
+  assert.match(bad.describe(err).format('de'), /Zugangscode abgelehnt/);
+  assert.match(bad.describe(err).format('en'), /Access code rejected/);
 
   const silent = new BambuSource(sanitizeBambu({ host: '127.0.0.1', serial: 'WRONG', accessCode: '12345678' }), { createSocket: () => net.connect(port, '127.0.0.1') });
   t.after(() => silent.close());
   await until(() => silent.connected);
   const e2 = await silent.waitForReport(50).catch((e) => e);
-  assert.match(silent.describe(e2), /Seriennummer prüfen/);
+  assert.match(silent.describe(e2).format('de'), /Seriennummer prüfen/);
 });
 
 test('PrinterService: Bambu type, demo extras, commands and the controls switch', async () => {
@@ -546,8 +574,8 @@ test('PrinterService: Bambu type, demo extras, commands and the controls switch'
   await s.command('light', { on: false });
   assert.equal(s.data.bambu.light, false);
   await s.command('speed', { level: 4 });
-  assert.equal(s.data.bambu.speed.label, 'Ludicrous');
-  await assert.rejects(s.command('stop'), /Demo/);
+  assert.equal(render(s.data.bambu.speed.label), 'Ludicrous');
+  await assert.rejects(s.command('stop'), /Not possible in demo mode/);
 
   // switching the controls off needs no new connection
   assert.equal(s.configure({ enabled: true, type: 'bambu' }, { demo: true, bambu: { controls: false } }), false);

@@ -1,71 +1,85 @@
 /**
- * Pickups grouped by day and the hints in the shape of the user-defined alerts.
+ * Pickups grouped by day and the reminder hints derived from them.
+ *
+ * A hint has the shape of the user-defined alerts (see alerts.js), so the browsers, the wall displays and
+ * the push notifications treat it like any other notification. Its name and message are localized texts:
+ * every browser renders them in its own language, a push notification in the server language. The kinds
+ * of waste inside the message are the names of the user's calendar and stay as they are.
  */
-import { toMinutes } from './config.js';
+import { listText, tr } from '../i18n/index.js';
+import { DEFAULT_REMIND_FROM, DEFAULT_REMIND_UNTIL, toMinutes } from './config.js';
 import { addDays, dayKey, dayStart } from './dates.js';
 import { wasteKind } from './kinds.js';
 
-/** Groups pickups by day: `[{date, items: [{summary, key, label, color}]}]`. */
+const MINUTE_MS = 60 * 1000;
+
+/**
+ * Groups pickups by day; every kind appears once per day.
+ * @param {{date: string, summary: string}[]} events pickups, sorted by date
+ * @param {string[]} [hidden] kind keys that are left out
+ * @returns {{date: string, items: {summary: string, key: string, label: string, color: string}[]}[]}
+ */
 export function groupByDay(events, hidden = []) {
   const days = new Map();
-  for (const e of events) {
-    const kind = wasteKind(e.summary);
+  for (const event of events) {
+    const kind = wasteKind(event.summary);
     if (hidden.includes(kind.key)) continue;
-    const list = days.get(e.date) ?? [];
-    if (!list.some((i) => i.key === kind.key)) list.push({ summary: e.summary, ...kind });
-    days.set(e.date, list);
+    const items = days.get(event.date) ?? [];
+    if (!items.some((item) => item.key === kind.key)) items.push({ summary: event.summary, ...kind });
+    days.set(event.date, items);
   }
   return [...days].map(([date, items]) => ({ date, items }));
 }
 
 /**
- * Hints for `now`: the evening before a pickup from `remindFrom`, on the pickup day until `remindUntil`.
- * `since` is the start of the window, so a dismissed hint stays dismissed until the next pickup.
+ * The hint of one pickup day.
+ * @param {{date: string, items: object[]}} day
+ * @param {'tomorrow'|'today'} when
+ * @param {number} since start of the reminder window (ms)
+ * @param {string} severity
+ */
+function wasteHint(day, when, since, severity) {
+  const items = listText(day.items.map((item) => item.label));
+  return {
+    id: `waste:${day.date}`,
+    name: tr('waste.alertName'),
+    severity,
+    message: when === 'tomorrow' ? tr('waste.pickupTomorrow', { items }) : tr('waste.pickupToday', { items }),
+    value: null,
+    since,
+    view: null,
+    room: null,
+    requireAck: false,
+    acked: false,
+    ackedAt: null,
+    cleared: false,
+    clearedAt: null,
+    source: 'waste',
+    waste: { date: day.date, when, items: day.items },
+  };
+}
+
+/**
+ * Hints for `now`: on the evening before a pickup from `remindFrom` on, on the pickup day until
+ * `remindUntil`. Both hints of a pickup share id and `since` (the opening of the reminder window on the
+ * evening before), so a hint dismissed in the evening stays dismissed the next morning.
+ * @param {{date: string, items: object[]}[]} days pickup days (see {@link groupByDay})
+ * @param {{remindFrom: string, remindUntil: string, severity: string}} cfg cleaned `waste` section
+ * @param {Date} [now]
+ * @returns {object[]} hints in the shape of the alerts
  */
 export function wasteHints(days, cfg, now = new Date()) {
   const today = dayKey(now);
   const minutes = now.getHours() * 60 + now.getMinutes();
-  const from = toMinutes(cfg.remindFrom) ?? 17 * 60;
-  const until = toMinutes(cfg.remindUntil) ?? 10 * 60;
-  const out = [];
-  const add = (day, when, since) => {
-    const labels = day.items.map((i) => i.label);
-    const list = labels.length > 1 ? `${labels.slice(0, -1).join(', ')} und ${labels.at(-1)}` : labels[0];
-    out.push({
-      id: `waste:${day.date}`,
-      name: 'Müllabfuhr',
-      severity: cfg.severity,
-      message: when === 'tomorrow' ? `Morgen wird abgeholt: ${list} – bitte rausstellen` : `Heute wird abgeholt: ${list}`,
-      value: null,
-      since,
-      view: null,
-      room: null,
-      requireAck: false,
-      acked: false,
-      ackedAt: null,
-      cleared: false,
-      clearedAt: null,
-      source: 'waste',
-      waste: { date: day.date, when, items: day.items },
-    });
-  };
-  const tomorrow = days.find((d) => d.date === addDays(today, 1));
-  if (tomorrow && minutes >= from) add(tomorrow, 'tomorrow', dayStart(today).getTime() + from * 60000);
-  const todays = days.find((d) => d.date === today);
-  if (todays && minutes < until) add(todays, 'today', dayStart(addDays(today, -1)).getTime() + from * 60000);
-  return out;
-}
+  const from = toMinutes(cfg.remindFrom) ?? toMinutes(DEFAULT_REMIND_FROM);
+  const until = toMinutes(cfg.remindUntil) ?? toMinutes(DEFAULT_REMIND_UNTIL);
+  const windowStart = (date) => dayStart(addDays(date, -1)).getTime() + from * MINUTE_MS;
+  const pickup = (date) => days.find((d) => d.date === date);
 
-/** Sample calendar for the demo mode, relative to today. */
-export function demoWasteEvents(now = new Date()) {
-  const today = dayKey(now);
-  const out = [];
-  for (let i = 0; i < 70; i++) {
-    const date = addDays(today, i);
-    if (i % 7 === 1) out.push({ date, summary: 'Biotonne Regelabfuhr' });
-    if (i % 14 === 1) out.push({ date, summary: 'Restmülltonne 2-wö.' });
-    if (i % 28 === 9) out.push({ date, summary: 'Papiertonne 4-wö.' });
-    if (i % 28 === 16) out.push({ date, summary: 'Wertstofftonne oder -sack 4-wö.' });
-  }
-  return out;
+  const hints = [];
+  const tomorrow = pickup(addDays(today, 1));
+  if (tomorrow && minutes >= from) hints.push(wasteHint(tomorrow, 'tomorrow', windowStart(tomorrow.date), cfg.severity));
+  const todays = pickup(today);
+  if (todays && minutes < until) hints.push(wasteHint(todays, 'today', windowStart(todays.date), cfg.severity));
+  return hints;
 }

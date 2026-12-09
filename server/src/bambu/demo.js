@@ -1,16 +1,36 @@
 /**
- * Simulated Bambu Lab printer of the demo mode.
+ * Simulated Bambu Lab printer of the demo mode: a P1S with one AMS. Its state is built as a report and
+ * normalised like a real one, so the browser sees exactly what a real printer would produce. The
+ * DemoPrinterSource (octoprint/demo.js) drives the simulation; file and spool names are sample data.
  */
+import { defaultWebcam } from '../octoprint/webcam.js';
 import { normalizeBambu } from './state.js';
 
+/** Layers of the simulated print. */
+const LAYERS = 250;
+/** Speed in percent per speed level, as the printer reports it in `spd_mag`. */
+const SPEED_PERCENT = { 1: 50, 2: 100, 3: 124, 4: 166 };
+/** Print stages of the first minutes (seconds since the start -> stage), then stage 0 (printing). */
+const START_STAGES = [
+  [60, 2], // preheating the bed
+  [90, 7], // heating the nozzle
+  [150, 1], // bed levelling
+];
+const FIRMWARE = '01.08.00.00';
+
+/** Print stage after `done` seconds of the print. */
+const stageAt = (printing, done) => (printing ? START_STAGES.find(([until]) => done < until)?.[1] ?? 0 : 0);
+
 /**
- * State of the simulated Bambu Lab printer (P1S with one AMS) in the demo mode, built as a report
- * and normalised like a real one. `settings` holds the light and speed level set by commands.
+ * State of the simulated printer.
+ * @param {{printing: boolean, done: number, total: number, temps: {tool0: number[], bed: number[]},
+ *   settings: {light: boolean, speed: number}, name: string}} sim seconds printed of `total`, nozzle and
+ *   bed as `[actual, target]`, light and speed set by commands, display name
+ * @returns {object} normalised state plus `meta` (like BambuSource#read)
  */
 export function demoBambu({ printing, done, total, temps, settings, name }) {
-  const layers = 250;
   const completion = Math.round((done / total) * 100);
-  const stage = !printing ? 0 : done < 60 ? 2 : done < 90 ? 7 : done < 150 ? 1 : 0;
+  const stage = stageAt(printing, done);
   const report = {
     gcode_state: printing ? 'RUNNING' : 'FINISH',
     subtask_name: 'Benchy_PLA_0.2mm',
@@ -18,8 +38,8 @@ export function demoBambu({ printing, done, total, temps, settings, name }) {
     print_type: 'local',
     mc_percent: completion,
     mc_remaining_time: Math.round((total - done) / 60),
-    layer_num: Math.round((layers * done) / total),
-    total_layer_num: layers,
+    layer_num: Math.round((LAYERS * done) / total),
+    total_layer_num: LAYERS,
     stg_cur: stage,
     nozzle_temper: temps.tool0[0],
     nozzle_target_temper: temps.tool0[1],
@@ -30,7 +50,7 @@ export function demoBambu({ printing, done, total, temps, settings, name }) {
     big_fan2_speed: printing ? '6' : '0',
     heatbreak_fan_speed: printing ? '15' : '0',
     spd_lvl: settings.speed,
-    spd_mag: { 1: 50, 2: 100, 3: 124, 4: 166 }[settings.speed],
+    spd_mag: SPEED_PERCENT[settings.speed],
     lights_report: [{ node: 'chamber_light', mode: settings.light ? 'on' : 'off' }],
     wifi_signal: '-52dBm',
     nozzle_diameter: '0.4',
@@ -56,9 +76,6 @@ export function demoBambu({ printing, done, total, temps, settings, name }) {
       ],
     },
   };
-  const status = normalizeBambu(report, { model: 'P1S', firmware: '01.08.00.00', printTime: Math.round(done), camera: 'jpeg', serial: '01P00A000000000' });
-  return {
-    ...status,
-    meta: { version: 'Firmware 01.08.00.00 (Demo)', user: null, name, webcam: { enabled: true, streamUrl: '', snapshotUrl: '', flipH: false, flipV: false, rotate90: false, ratio: '16:9' } },
-  };
+  const status = normalizeBambu(report, { model: 'P1S', firmware: FIRMWARE, printTime: Math.round(done), camera: 'jpeg', serial: '01P00A000000000' });
+  return { ...status, meta: { version: `Firmware ${FIRMWARE} (Demo)`, user: null, name, webcam: defaultWebcam() } };
 }

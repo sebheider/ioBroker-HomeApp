@@ -53,7 +53,7 @@ export function NotificationBell({ className = '' }: { className?: string }) {
   const show = useStore((s) => s.showNotifications);
   const Icon = top ? BellRing : Bell;
   return (
-    <button type="button" className={`btn btn-icon relative ${className}`} onClick={() => show(true)} aria-label={t('Benachrichtigungen ({count})', { count: visible.length })}>
+    <button type="button" className={`btn btn-icon relative ${className}`} onClick={() => show(true)} aria-label={t('notifications.notificationsCount', { count: visible.length })}>
       <Icon size={18} style={top ? { color: SEVERITY[top].color } : undefined} className={open.length ? 'anim-breathe' : ''} />
       {visible.length > 0 && (
         <span className="absolute -top-1 -right-1 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full text-[0.65rem] font-bold text-white grid place-items-center" style={{ background: SEVERITY[top!].color }}>
@@ -67,10 +67,10 @@ export function NotificationBell({ className = '' }: { className?: string }) {
 /** State line of an entry: severity, age and – for acknowledgement – whether it is still active. */
 function statusText(a: ActiveAlert) {
   const parts: string[] = [t(SEVERITY[a.severity].label)];
-  if (a.since > 0) parts.push(t('seit {time} ({ago})', { time: clockTime(a.since), ago: timeAgo(a.since) }));
-  if (a.cleared && a.clearedAt) parts.push(t('beendet {time}', { time: clockTime(a.clearedAt) }));
-  if (needsAck(a)) parts.push(t('Quittierung erforderlich'));
-  else if (a.acked) parts.push(t('quittiert'));
+  if (a.since > 0) parts.push(t('notifications.sinceTimeAgo', { time: clockTime(a.since), ago: timeAgo(a.since) }));
+  if (a.cleared && a.clearedAt) parts.push(t('notifications.endedTime', { time: clockTime(a.clearedAt) }));
+  if (needsAck(a)) parts.push(t('notifications.acknowledgementRequired'));
+  else if (a.acked) parts.push(t('notifications.acknowledged'));
   return parts.join(' · ');
 }
 
@@ -79,7 +79,7 @@ function AckButton({ id, className = '' }: { id: string; className?: string }) {
   const ack = useStore((s) => s.ackAlert);
   return (
     <button type="button" className={`btn !py-1.5 !px-3 !text-xs ack shrink-0 ${className}`} onClick={() => ack(id)}>
-      <CheckCheck size={14} /> {t('Quittieren')}
+      <CheckCheck size={14} /> {t('notifications.acknowledge')}
     </button>
   );
 }
@@ -101,7 +101,7 @@ function NotificationItem({ a, onOpen, onHide }: { a: ActiveAlert; onOpen?: () =
       {onOpen && <ChevronRight size={16} className="text-muted mt-1 shrink-0" />}
       {open && <AckButton id={a.id} />}
       {!open && onHide && (
-        <button type="button" className="btn !p-1.5" onClick={onHide} aria-label={t('Ausblenden')} title={t('Ausblenden, bis es erneut auftritt')}>
+        <button type="button" className="btn !p-1.5" onClick={onHide} aria-label={t('common.hidden')} title={t('notifications.hideUntilItHappensAgain')}>
           <EyeOff size={14} />
         </button>
       )}
@@ -122,17 +122,17 @@ export function NotificationCenter() {
   const jump = (a: ActiveAlert) => (a.view ? () => { show(false); openTarget(a.view, a.room); } : undefined);
 
   return (
-    <Modal open={isOpen} onClose={() => show(false)} title={t('Benachrichtigungen')}>
+    <Modal open={isOpen} onClose={() => show(false)} title={t('common.notifications')}>
       {open.length > 1 && (
         <button type="button" className="btn ack w-full mb-3" onClick={() => ack()}>
-          <CheckCheck size={15} /> {t('Alle quittieren ({count})', { count: open.length })}
+          <CheckCheck size={15} /> {t('notifications.acknowledgeAllCount', { count: open.length })}
         </button>
       )}
       {visible.length === 0 ? (
         <div className="py-8 flex flex-col items-center gap-2 text-center text-muted">
           <ShieldCheck size={36} className="text-emerald-400" />
-          <div className="font-semibold text-fg">{t('Alles in Ordnung')}</div>
-          <div className="text-sm">{t('Aktuell gibt es keine Alarme oder Hinweise.')}</div>
+          <div className="font-semibold text-fg">{t('notifications.everythingIsOk')}</div>
+          <div className="text-sm">{t('notifications.thereAreNoAlertsOr')}</div>
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -142,13 +142,13 @@ export function NotificationCenter() {
       {hidden.length > 0 && (
         <div className="mt-4">
           <button type="button" className="text-xs text-muted hover:text-fg" onClick={() => setShowHidden(!showHidden)}>
-            {showHidden ? t('Ausgeblendete verbergen') : t('Ausgeblendete anzeigen ({count})', { count: hidden.length })}
+            {showHidden ? t('notifications.hideHidden') : t('notifications.showHiddenCount', { count: hidden.length })}
           </button>
           {showHidden && <div className="flex flex-col gap-2 mt-2 opacity-60">{hidden.map((a) => <NotificationItem key={a.id} a={a} onOpen={jump(a)} />)}</div>}
         </div>
       )}
       <p className="text-[0.7rem] text-muted mt-4">
-        {t('Alarme mit Quittierungspflicht bleiben sichtbar, bis sie quittiert sind – auch wenn der Auslöser schon vorbei ist. Eigene Benachrichtigungen legst du unter Einstellungen → Benachrichtigungen an.')}
+        {t('notifications.acknowledgementRequiredAlertsRemainVisible')}
       </p>
     </Modal>
   );
@@ -192,12 +192,12 @@ export function AlertBanner() {
             </button>
             {important.length > 1 && (
               <button type="button" className="text-xs font-semibold whitespace-nowrap hover:underline" onClick={() => show(true)}>
-                {t('+{count} weitere', { count: important.length - 1 })}
+                {t('notifications.countMore', { count: important.length - 1 })}
               </button>
             )}
             {latched && (open.length > 1 ? (
               <button type="button" className="btn !py-1.5 !px-3 !text-xs ack shrink-0" onClick={() => ack()}>
-                <CheckCheck size={14} /> {t('Alle quittieren')}
+                <CheckCheck size={14} /> {t('notifications.acknowledgeAll')}
               </button>
             ) : (
               <AckButton id={a.id} />

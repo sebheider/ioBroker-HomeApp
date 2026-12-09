@@ -1,4 +1,5 @@
 ﻿import assert from 'node:assert/strict';
+import { getServerLocale, setServerLocale } from '../src/i18n/index.js';
 import { popupAllowed, sanitizeRules, toMinutes } from '../src/popup-rules.js';
 
 // 2026-10-16 is a Friday, 2026-10-17 a Saturday, 2026-10-18 a Sunday
@@ -46,6 +47,13 @@ assert.equal(clean[0].from, '00:00');
 assert.equal(clean[0].to, '07:30');
 assert.deepEqual(clean[0].cameras, ['21']);
 assert.equal(clean.length, 2);
+// a rule without a name gets a numbered name in the server language
+const serverLocale = getServerLocale();
+for (const [locale, name] of [['de', 'Regel 2'], ['en', 'Rule 2']]) {
+  setServerLocale(locale);
+  assert.equal(sanitizeRules([{ name: 'x' }, {}])[1].name, name);
+}
+setServerLocale(serverLocale);
 // toMinutes: HH:MM up to 24:00, invalid minutes are refused
 assert.equal(toMinutes('07:30'), 450);
 assert.equal(toMinutes('24:00'), 1440);

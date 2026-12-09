@@ -68,16 +68,16 @@ export function SpotifyControls({ s, size = 'md', className = '' }: { s: Spotify
   const z = SIZES[size];
   return (
     <div className={`flex items-center justify-center gap-1 ${className}`} onClick={stop}>
-      <button type="button" className={`sp-btn ${z.btn} ${s.shuffle ? 'on' : ''}`} disabled={!s.can.shuffle} aria-pressed={s.shuffle} aria-label={t('Zufallswiedergabe')} title={s.shuffle ? t('Zufallswiedergabe an') : t('Zufallswiedergabe aus')} onClick={() => cmd({ action: 'shuffle', state: !s.shuffle })}>
+      <button type="button" className={`sp-btn ${z.btn} ${s.shuffle ? 'on' : ''}`} disabled={!s.can.shuffle} aria-pressed={s.shuffle} aria-label={t('spotify.shuffle')} title={s.shuffle ? t('spotify.shuffleOn') : t('spotify.shuffleOff')} onClick={() => cmd({ action: 'shuffle', state: !s.shuffle })}>
         <Shuffle size={z.icon} />
       </button>
-      <button type="button" className={`sp-btn ${z.btn}`} disabled={!s.can.previous} aria-label={t('Vorheriger Titel')} title={t('Vorheriger Titel')} onClick={() => cmd({ action: 'previous' })}>
+      <button type="button" className={`sp-btn ${z.btn}`} disabled={!s.can.previous} aria-label={t('spotify.previousTrack')} title={t('spotify.previousTrack')} onClick={() => cmd({ action: 'previous' })}>
         <SkipBack size={z.icon} fill="currentColor" />
       </button>
-      <button type="button" className={`sp-btn sp-play ${z.play}`} aria-label={s.playing ? t('Pause') : t('Wiedergabe fortsetzen')} title={s.playing ? t('Pause') : t('Fortsetzen')} onClick={() => cmd(s.playing ? { action: 'pause' } : { action: 'play' })}>
+      <button type="button" className={`sp-btn sp-play ${z.play}`} aria-label={s.playing ? t('common.pause') : t('spotify.resumePlayback')} title={s.playing ? t('common.pause') : t('common.resume')} onClick={() => cmd(s.playing ? { action: 'pause' } : { action: 'play' })}>
         {s.playing ? <Pause size={z.playIcon} fill="currentColor" /> : <Play size={z.playIcon} fill="currentColor" className="translate-x-[1px]" />}
       </button>
-      <button type="button" className={`sp-btn ${z.btn}`} disabled={!s.can.next} aria-label={t('Nächster Titel')} title={t('Nächster Titel')} onClick={() => cmd({ action: 'next' })}>
+      <button type="button" className={`sp-btn ${z.btn}`} disabled={!s.can.next} aria-label={t('spotify.nextTrack')} title={t('spotify.nextTrack')} onClick={() => cmd({ action: 'next' })}>
         <SkipForward size={z.icon} fill="currentColor" />
       </button>
       <button type="button" className={`sp-btn ${z.btn} ${s.repeat !== 'off' ? 'on' : ''}`} disabled={!s.can.repeat} aria-pressed={s.repeat !== 'off'} aria-label={t(REPEAT_LABEL[s.repeat])} title={t(REPEAT_LABEL[s.repeat])} onClick={() => cmd({ action: 'repeat', state: NEXT_REPEAT[s.repeat] })}>
@@ -116,11 +116,11 @@ export function SpotifyProgress({ s, compact = false, className = '' }: { s: Spo
         className={`sp-bar ${canSeek ? 'cursor-pointer' : ''}`}
         role="slider"
         tabIndex={canSeek ? 0 : -1}
-        aria-label={t('Position im Titel')}
+        aria-label={t('spotify.trackPosition')}
         aria-valuemin={0}
         aria-valuemax={Math.round(dur / 1000)}
         aria-valuenow={Math.round(pos / 1000)}
-        aria-valuetext={t('{position} von {duration}', { position: mmss(pos), duration: mmss(dur) })}
+        aria-valuetext={t('spotify.positionOfDuration', { position: mmss(pos), duration: mmss(dur) })}
         onClick={onClick}
         onKeyDown={onKey}
       >
@@ -143,16 +143,16 @@ export function SpotifyVolume({ s, className = '' }: { s: SpotifyState; classNam
   const lastVolume = useRef(30);
   if (vol != null && vol > 0) lastVolume.current = vol;
   if (vol == null || s.device?.supportsVolume === false) {
-    return <div className={`text-xs text-muted ${className}`}>{t('Lautstärke nur am Gerät')}</div>;
+    return <div className={`text-xs text-muted ${className}`}>{t('spotify.volumeCanOnlyBeChanged')}</div>;
   }
   const Icon = vol === 0 ? VolumeX : vol < 40 ? Volume1 : Volume2;
   return (
     <div className={`flex items-center gap-2 min-w-0 ${className}`} onClick={stop}>
-      <button type="button" className="sp-btn w-8 h-8 shrink-0" aria-label={vol === 0 ? t('Ton wieder an') : t('Stummschalten')} title={vol === 0 ? t('Ton wieder an') : t('Stummschalten')} onClick={() => cmd({ action: 'volume', volume: vol === 0 ? lastVolume.current : 0 })}>
+      <button type="button" className="sp-btn w-8 h-8 shrink-0" aria-label={vol === 0 ? t('spotify.unmute') : t('spotify.mute')} title={vol === 0 ? t('spotify.unmute') : t('spotify.mute')} onClick={() => cmd({ action: 'volume', volume: vol === 0 ? lastVolume.current : 0 })}>
         <Icon size={18} />
       </button>
       <div className="flex-1 min-w-[4rem] sp-volume">
-        <Slider value={vol} min={0} max={100} step={1} throttleMs={350} label={t('Lautstärke')} onCommit={(v) => cmd({ action: 'volume', volume: v })} />
+        <Slider value={vol} min={0} max={100} step={1} throttleMs={350} label={t('spotify.volume')} onCommit={(v) => cmd({ action: 'volume', volume: v })} />
       </div>
       <span className="text-xs tabular-nums text-muted w-7 text-right shrink-0">{vol}</span>
     </div>
@@ -179,7 +179,7 @@ export function SpotifyPanel({ className = '' }: { className?: string }) {
   if (!s?.track) return null;
   return (
     <HudPanel
-      title={<span className="inline-flex items-center gap-1.5"><Music size={13} /> {s.playing ? t('Läuft gerade') : t('Pausiert')}</span>}
+      title={<span className="inline-flex items-center gap-1.5"><Music size={13} /> {s.playing ? t('spotify.playingNow') : t('common.paused')}</span>}
       color={SPOTIFY_GREEN}
       right={s.device && <span className="inline-flex items-center gap-1 min-w-0"><DeviceIcon type={s.device.type} size={12} /> <span className="truncate">{s.device.name}</span></span>}
       onClick={() => setView('spotify')}

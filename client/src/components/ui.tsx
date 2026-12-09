@@ -150,7 +150,7 @@ function ModalLayer({ onClose, title, children, wide, zoom }: { onClose: () => v
         {title && (
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold">{t(title)}</h2>
-            <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t('Schließen')}>
+            <button type="button" className="btn btn-icon" onClick={onClose} aria-label={t('common.close')}>
               <X size={18} />
             </button>
           </div>
@@ -189,14 +189,14 @@ export function Empty({ icon, title, text, children }: { icon: ReactNode; title:
 /** Primary button that opens the settings page (used by the empty states of the pages). */
 export function OpenSettingsButton() {
   const setView = useStore((s) => s.setView);
-  return <button type="button" className="btn primary" onClick={() => setView('settings')}><Settings size={15} /> {t('Einstellungen öffnen')}</button>;
+  return <button type="button" className="btn primary" onClick={() => setView('settings')}><Settings size={15} /> {t('ui.openSettings')}</button>;
 }
 
 /** Placeholder while a page or a part of it is loading. */
 export function Loading({ className = 'h-40' }: { className?: string }) {
   return (
     <div className={`${className} grid place-items-center text-muted`} role="status">
-      <span className="inline-flex items-center gap-2 text-sm"><LoaderCircle size={18} className="anim-spin-fast anim-loader" aria-hidden /> {t('Lädt …')}</span>
+      <span className="inline-flex items-center gap-2 text-sm"><LoaderCircle size={18} className="anim-spin-fast anim-loader" aria-hidden /> {t('common.loading')}</span>
     </div>
   );
 }
@@ -337,8 +337,8 @@ export function Dial({
           </div>
         </div>
         <div className="absolute inset-x-0 bottom-0 flex justify-between px-2">
-          <button type="button" className="btn btn-icon !rounded-full text-xl" onClick={(e) => { e.stopPropagation(); bump(-1); }} aria-label={t('Weniger')}>−</button>
-          <button type="button" className="btn btn-icon !rounded-full text-xl" onClick={(e) => { e.stopPropagation(); bump(1); }} aria-label={t('Mehr')}>+</button>
+          <button type="button" className="btn btn-icon !rounded-full text-xl" onClick={(e) => { e.stopPropagation(); bump(-1); }} aria-label={t('common.less')}>−</button>
+          <button type="button" className="btn btn-icon !rounded-full text-xl" onClick={(e) => { e.stopPropagation(); bump(1); }} aria-label={t('common.more')}>+</button>
         </div>
       </div>
     </div>

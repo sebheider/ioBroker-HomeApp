@@ -31,8 +31,8 @@ function SetupActions({ error, reload, compact = false }: { error: string | null
   const small = compact ? ' !py-1.5 !text-xs' : '';
   return (
     <>
-      {error && <button type="button" className={`btn${small}`} onClick={reload}><RefreshCw size={size} /> {t('Erneut versuchen')}</button>}
-      <button type="button" className={`btn primary${small}`} onClick={() => setView('settings')}><MapPin size={size} /> {t('Standort festlegen')}</button>
+      {error && <button type="button" className={`btn${small}`} onClick={reload}><RefreshCw size={size} /> {t('common.tryAgain')}</button>}
+      <button type="button" className={`btn primary${small}`} onClick={() => setView('settings')}><MapPin size={size} /> {t('weather.setLocation')}</button>
     </>
   );
 }
@@ -55,8 +55,8 @@ export function WeatherSection() {
       <div className="glass tone-cool p-6 mb-6 flex flex-wrap items-center gap-4">
         <WeatherIcon kind="partly" size={72} />
         <div className="flex-1 min-w-56">
-          <h2 className="font-semibold">{t('Wetter einrichten')}</h2>
-          <p className="text-sm text-muted">{error ?? t('Wähle deinen Standort, dann erscheinen hier Wetter, Sonne, UV-Index, Prognose und Regenradar.')}</p>
+          <h2 className="font-semibold">{t('weather.configureWeather')}</h2>
+          <p className="text-sm text-muted">{error ?? t('weather.chooseYourLocationToSee')}</p>
         </div>
         <div className="flex gap-2">
           <SetupActions error={error} reload={reload} />
@@ -86,7 +86,7 @@ export function WeatherSection() {
       {!web && !loading && (
         <div className="glass tone-warm p-4 flex flex-wrap items-center gap-3 text-sm">
           <Thermometer size={16} className="text-muted" />
-          <span className="text-muted flex-1">{error ?? t('Für Prognose, Sonne, UV-Index und Regenradar fehlt noch der Standort.')}</span>
+          <span className="text-muted flex-1">{error ?? t('weather.aLocationIsNeededFor')}</span>
           <SetupActions error={error} reload={reload} compact />
         </div>
       )}
@@ -114,10 +114,10 @@ export function WeatherPart({ part, label }: { part: string; label: string }) {
       <CloudSun size={16} className="shrink-0" /> {text}
     </HudPanel>
   );
-  if (!cfg?.enabled) return note(t('Wetter ist ausgeschaltet (Einstellungen → Wetter).'));
+  if (!cfg?.enabled) return note(t('weather.weatherIsDisabledSettingsWeather'));
   if (part === 'now') {
     const temp = pick(local.temperature, web?.current.temp);
-    if (!web && !Object.keys(local).length) return note(loading ? t('Wetter wird geladen …') : error ?? t('Noch kein Standort und keine Wetterstation eingerichtet.'));
+    if (!web && !Object.keys(local).length) return note(loading ? t('weather.loadingWeather') : error ?? t('weather.noLocationOrWeatherStation'));
     return (
       <HudPanel title={label} color={tone}>
         <HeroMetrics web={web} local={local} temp={temp} />
@@ -131,9 +131,9 @@ export function WeatherPart({ part, label }: { part: string; label: string }) {
       </HudPanel>
     );
   }
-  if (!web) return note(loading ? t('Wetter wird geladen …') : error ?? t('Für diese Anzeige fehlt noch der Standort (Einstellungen → Wetter).'));
+  if (!web) return note(loading ? t('weather.loadingWeather') : error ?? t('weather.aLocationIsNeededForThis'));
   if (part === 'radar') {
-    if (cfg.latitude == null || cfg.longitude == null) return note(t('Für das Regenradar fehlt noch der Standort.'));
+    if (cfg.latitude == null || cfg.longitude == null) return note(t('weather.aLocationIsNeededForThe'));
     return (
       <HudPanel title={label} color={tone} className="h-full min-h-0 flex flex-col" bodyClassName="flex-1 min-h-0 flex flex-col">
         <RadarMap lat={cfg.latitude} lon={cfg.longitude} tz={web.timezone} fill />
@@ -147,7 +147,7 @@ export function WeatherPart({ part, label }: { part: string; label: string }) {
     : part === 'forecast' ? <ForecastContent web={web} />
     : part === 'rain' ? <RainContent web={web} />
     : null;
-  if (!content) return note(t('Unbekannte Anzeige – bitte über ⚙ neu wählen.'));
+  if (!content) return note(t('common.unknownDisplayPleaseChooseIt'));
   return (
     <HudPanel title={label} color={tone}>
       {content}

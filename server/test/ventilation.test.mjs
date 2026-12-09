@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { absoluteHumidity, evaluateRoom, sanitizeVentilation, autoRooms, kioskRooms, ventilationStateIds, VentilationService } from '../src/ventilation.js';
+import { absoluteHumidity, adviceText, evaluateRoom, sanitizeVentilation, autoRooms, kioskRooms, ventilationStateIds, VentilationService } from '../src/ventilation.js';
 
 const cfg = sanitizeVentilation({ enabled: true });
 const room = (o) => ({ temperature: 21, humidity: 50, co2: null, windowOpen: null, ...o });
@@ -94,7 +94,7 @@ test('service: hints, internet fallback for the outdoor air', async () => {
   const [hint] = svc.hints();
   assert.equal(hint.id, 'ventilation:wz:ventilate');
   assert.equal(hint.view, 'rooms');
-  assert.match(hint.message, /^Wohnzimmer lüften: Luftfeuchte 68 %/);
+  assert.match(hint.message.format('de'), /^Wohnzimmer lüften: Luftfeuchte 68 %/);
   values['h.wz'] = 50;
   svc.evaluate();
   assert.deepEqual(svc.hints(), []);
@@ -121,7 +121,7 @@ test('service: CO₂ of a wall display raises a warning (banner) above co2Warn',
   const svc = new VentilationService({ getConfig: () => full, getValue: () => undefined, fetchOutdoor: async () => null, getKioskAgents: () => [agent] });
   svc.configure();
   let [hint] = svc.hints();
-  assert.deepEqual([hint.id, hint.severity, hint.message], ['ventilation:kiosk_flur:ventilate', 'info', 'Flur lüften: CO₂ 1200 ppm']);
+  assert.deepEqual([hint.id, hint.severity, hint.message.format('de')], ['ventilation:kiosk_flur:ventilate', 'info', 'Flur lüften: CO₂ 1200 ppm']);
   agent.values.co2 = 1500;
   svc.evaluate();
   [hint] = svc.hints();
@@ -156,4 +156,20 @@ test('service: stop() clears a pending evaluation so later changes are evaluated
   svc.onState('homeapp.kiosk.flur.co2');
   assert.ok(svc.debounce && svc.debounce !== cancelled);
   svc.stop();
+});
+
+test('advice texts are worded and formatted in the language of the receiver', () => {
+  const values = { co2: 1234.4, humidity: 67.6, temperature: 26.04, outdoorTemperature: 18.5 };
+  const ventilate = adviceText('Büro', { status: 'ventilate', reasons: ['co2', 'humidity', 'cooling'], absHumidity: 12.1, outdoorAbs: 5.8 }, values);
+  assert.equal(ventilate.format('de'), 'Büro lüften: CO₂ 1234 ppm · Luftfeuchte 68 %, außen trockener (5,8 statt 12,1 g/m³) · 26 °C, draußen 18,5 °C');
+  assert.equal(ventilate.format('en'), 'Ventilate Büro: CO₂ 1234 ppm · humidity 68 %, drier outside (5.8 instead of 12.1 g/m³) · 26 °C, outside 18.5 °C');
+  const close = adviceText('Bad', { status: 'close', reasons: ['humidOutside'], absHumidity: 9.5, outdoorAbs: 14.2 }, values);
+  assert.equal(close.format('de'), 'Bad: Fenster schließen – die Außenluft ist feuchter (14,2 statt 9,5 g/m³)');
+  assert.equal(close.format('en'), 'Bad: close the window – the outdoor air is more humid (14.2 instead of 9.5 g/m³)');
+});
+
+test('outdoor rooms with English names are left out of the derived rooms', () => {
+  const sensor = (room) => ({ id: room, type: 'sensor', room, states: { value: `h.${room}` }, options: { kind: 'humidity' } });
+  const cfg = { rooms: [{ id: 'patio', name: 'Patio' }, { id: 'office', name: 'Office' }], devices: [sensor('patio'), sensor('office')] };
+  assert.deepEqual(autoRooms(cfg).map((r) => r.id), ['office']);
 });

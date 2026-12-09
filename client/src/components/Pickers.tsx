@@ -10,7 +10,7 @@ import type { ObjectHit } from '../lib/types';
  * Typing searches the object list of the connected ioBroker (id and name);
  * picking a hit fills in the id. Free input stays possible.
  */
-export function StatePicker({ value, onChange, placeholder = t('Datenpunkt suchen oder ID eingeben') }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function StatePicker({ value, onChange, placeholder = t('pickers.searchForADatapointOr') }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const [text, setText] = useState(value);
   const [hits, setHits] = useState<ObjectHit[]>([]);
   const [open, setOpen] = useState(false);
@@ -62,7 +62,7 @@ export function StatePicker({ value, onChange, placeholder = t('Datenpunkt suche
           onFocus={() => setOpen(true)}
         />
         {text && (
-          <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-fg" onClick={() => { setText(''); onChange(''); setHits([]); }} aria-label={t('Leeren')}>
+          <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted hover:text-fg" onClick={() => { setText(''); onChange(''); setHits([]); }} aria-label={t('pickers.clear')}>
             <X size={14} />
           </button>
         )}
@@ -80,7 +80,7 @@ export function StatePicker({ value, onChange, placeholder = t('Datenpunkt suche
               }}
             >
               <div className="text-xs font-mono break-all">{h.id}</div>
-              <div className="text-[0.7rem] text-muted">{[h.name, h.type, h.unit, h.write === false ? t('schreibgeschützt') : ''].filter(Boolean).join(' · ')}</div>
+              <div className="text-[0.7rem] text-muted">{[h.name, h.type, h.unit, h.write === false ? t('pickers.readOnly') : ''].filter(Boolean).join(' · ')}</div>
             </button>
           ))}
         </div>

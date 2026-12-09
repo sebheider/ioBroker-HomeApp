@@ -18,12 +18,22 @@ export const str = (v: unknown) => (typeof v === 'string' ? v : '');
 /** Widget option as list of ids; non-string entries are dropped. */
 export const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
+/**
+ * Title of a text widget as shown: its own title, else the default title "note" in the current language.
+ * Older versions stored that default as German text ("Notiz"); `t()` still recognises it.
+ */
+export function textWidgetTitle(w: Widget) {
+  const title = str(w.options.title);
+  const note = t('customDashboard.note');
+  return !title || t(title) === note ? note : title;
+}
+
 /** Name of a widget in the editor: the chosen part (gauge, weather or energy detail), the own title or the module name, otherwise the name of the widget type. */
 export const widgetLabel = (w: Widget) => {
   const part = widgetPart(w);
-  const title = (w.type === 'devices' || w.type === 'text') ? str(w.options.title) : '';
+  if (w.type === 'text') return textWidgetTitle(w);
   return (part && t(part.label))
-    || (title && (w.type === 'text' && title === 'Notiz' ? t(title) : title))
+    || (w.type === 'devices' && str(w.options.title))
     || (w.type === 'extension' && useStore.getState().extensions.find((m) => m.id === str(w.options.extension))?.name)
     || t(WIDGETS[w.type].label);
 };

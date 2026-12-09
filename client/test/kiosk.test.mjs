@@ -25,7 +25,7 @@ test('CO2 traffic light follows the configured ventilation thresholds', () => {
 test('missing and invalid CO2 must not look healthy', () => {
   for (const value of [null, 0, -1, NaN, Infinity, -Infinity]) {
     assert.equal(co2Status(value).level, null);
-    assert.equal(co2Status(value).label, 'Keine Messwerte');
+    assert.equal(co2Status(value).label, 'kiosk.noReadings');
   }
 });
 

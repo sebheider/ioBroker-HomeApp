@@ -1,10 +1,11 @@
 # systemd unit of the HomeApp kiosk agent (homeapp_kiosk.py). Template: install.sh copies it to
 # /etc/systemd/system and fills in User= and the python3 path of ExecStart=.
 [Unit]
-Description=HomeApp Kiosk-Agent (Präsenz, Licht, CO2, Display)
+Description=HomeApp kiosk agent (presence, light, CO2, display)
 # Don't order after graphical.target: together with WantedBy=multi-user.target that would create an
 # ordering cycle and systemd would drop the start at boot. The agent finds the Wayland/X11 session
-# on its own as soon as it is running.
+# on its own as soon as it is running. network-online: the agent reports to HomeApp in the ioBroker
+# web adapter (it keeps retrying anyway if the network or ioBroker isn't up yet).
 After=network-online.target systemd-user-sessions.service
 Wants=network-online.target
 

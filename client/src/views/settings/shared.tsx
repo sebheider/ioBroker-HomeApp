@@ -4,7 +4,7 @@
  */
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Copy, Trash2 } from 'lucide-react';
-import { appPath, type EnvDefault } from '../../lib/api';
+import { appPath } from '../../lib/api';
 import type { AppConfig, Device, PopupSize, Room } from '../../lib/types';
 import { Toggle } from '../../components/ui';
 import { useStore } from '../../lib/store';
@@ -18,17 +18,12 @@ export interface TabProps {
   webhookToken: string;
   /** Secret of the kiosk agents' report address (POST /api/kiosk/report). */
   kioskToken?: string;
-  /** Defaults provided by environment variables (the app settings take precedence once set by hand). */
-  envDefaults: EnvDefault[];
-  /** Fields that are handed back to the environment default on the next save. */
-  resetEnv: string[];
-  toggleReset: (field: string) => void;
 }
 
 /* ------------------------------------------------------------ draft helpers */
 
 /** Config sections that are plain objects (as opposed to lists). */
-type ObjectSection = 'app' | 'iobroker' | 'surveillance' | 'energy' | 'weather' | 'octoprint' | 'bambu' | 'spotify';
+type ObjectSection = 'app' | 'surveillance' | 'energy' | 'weather' | 'octoprint' | 'bambu' | 'spotify';
 
 /** Returns a setter that merges a partial update into one section of the draft. */
 export const sectionSetter =
@@ -42,11 +37,11 @@ export const patchById = <T extends { id: string }>(list: T[], id: string, p: Pa
 /** Adds `v` to the list or removes it if it is already contained. */
 export const toggleItem = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** Sizes of the camera and printer pop-ups to choose from. */
+/** Sizes of the camera and printer pop-ups to choose from (labels are catalog keys). */
 export const POPUP_SIZES: { value: PopupSize; label: string }[] = [
-  { value: 'medium', label: 'Mittel' },
-  { value: 'large', label: 'Groß' },
-  { value: 'full', label: 'Fast Vollbild' },
+  { value: 'medium', label: 'common.medium' },
+  { value: 'large', label: 'common.large' },
+  { value: 'full', label: 'common.almostFullScreen' },
 ];
 
 /** Creates a readable id from a name ("Küche" -> "kueche") that is not in `taken` yet (adds _2, _3, ...). */
@@ -203,7 +198,7 @@ export function EmptyHint({ children }: { children: ReactNode }) {
 }
 
 /** Small red trash-can button. */
-export function DeleteButton({ onClick, label = 'Löschen' }: { onClick: () => void; label?: string }) {
+export function DeleteButton({ onClick, label = 'settings.delete' }: { onClick: () => void; label?: string }) {
   return <button className="btn btn-icon danger" onClick={onClick} aria-label={t(label)}><Trash2 size={15} /></button>;
 }
 
@@ -216,7 +211,7 @@ export function CopyUrl({ label, url }: { label: string; url: string }) {
       <div className="mb-1">{t(label)}</div>
       <div className="flex items-center gap-2">
         <code className="flex-1 break-all font-mono text-[0.7rem] bg-black/20 rounded-lg px-2 py-1.5 select-all">{url}</code>
-        <button className="btn btn-icon" onClick={() => navigator.clipboard?.writeText(url)} aria-label={t('Kopieren')}><Copy size={14} /></button>
+        <button className="btn btn-icon" onClick={() => navigator.clipboard?.writeText(url)} aria-label={t('settings.copy')}><Copy size={14} /></button>
       </div>
     </div>
   );
@@ -232,8 +227,8 @@ const webhookUrl = (kind: 'motion' | 'people', camera: string, token: string) =>
 export function WebhookUrls({ camera, token }: { camera: string; token: string }) {
   return (
     <>
-      <CopyUrl label={t('Normale Bewegung')} url={webhookUrl('motion', camera, token)} />
-      <CopyUrl label={t('Erweiterte Erkennung (Person)')} url={webhookUrl('people', camera, token)} />
+      <CopyUrl label={t('settings.normalMotion')} url={webhookUrl('motion', camera, token)} />
+      <CopyUrl label={t('settings.advancedDetectionPerson')} url={webhookUrl('people', camera, token)} />
     </>
   );
 }
@@ -254,7 +249,7 @@ export function CodeBlock({ text }: { text: string }) {
           later(() => setCopied(false), 2000);
         }}
       >
-        <Copy size={13} /> {copied ? t('Kopiert') : t('Kopieren')}
+        <Copy size={13} /> {copied ? t('settings.copied') : t('settings.copy')}
       </button>
     </div>
   );

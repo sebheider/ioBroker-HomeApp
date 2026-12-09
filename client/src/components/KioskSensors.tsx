@@ -37,7 +37,7 @@ export function useKioskAgents() {
       document.removeEventListener('visibilitychange', load);
     };
   }, []);
-  return { agents, error: error === null ? null : t('Kiosk-Sensoren konnten nicht aktualisiert werden: {error}', { error }) };
+  return { agents, error: error === null ? null : t('kiosk.couldNotRefreshKioskSensors', { error }) };
 }
 
 /**
@@ -52,9 +52,9 @@ export function KioskSensorReadings({ agent, compact = false, unavailable = fals
   const limits = co2Limits(ventilation);
   const status = co2Status(online ? co2 : null, limits);
   const metrics = [
-    { key: 'temperature', label: 'Temperatur', unit: '°C', digits: 1, Icon: Thermometer },
-    { key: 'humidity', label: 'Luftfeuchte', unit: '%', digits: 1, Icon: Droplets },
-    { key: 'lux', label: 'Helligkeit', unit: 'lx', digits: 0, Icon: Sun },
+    { key: 'temperature', label: 'common.temperature', unit: '°C', digits: 1, Icon: Thermometer },
+    { key: 'humidity', label: 'common.humidity', unit: '%', digits: 1, Icon: Droplets },
+    { key: 'lux', label: 'common.brightness', unit: 'lx', digits: 0, Icon: Sun },
   ];
   return (
     <div className={compact ? 'flex flex-wrap items-center gap-x-4 gap-y-2' : 'grid gap-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]'}>
@@ -86,11 +86,11 @@ export function KioskSensorReadings({ agent, compact = false, unavailable = fals
           );
         })}
         <div>
-          <dt className="flex items-center gap-1 text-xs text-muted"><Radar size={12} />{t('Anwesenheit')}</dt>
-          <dd className={`font-semibold ${!online ? 'text-muted' : ''}`}>{typeof agent?.values.presence !== 'boolean' ? '–' : agent.values.presence ? t('Jemand da') : t('Niemand')}</dd>
+          <dt className="flex items-center gap-1 text-xs text-muted"><Radar size={12} />{t('common.presence')}</dt>
+          <dd className={`font-semibold ${!online ? 'text-muted' : ''}`}>{typeof agent?.values.presence !== 'boolean' ? '–' : agent.values.presence ? t('common.someonePresent') : t('common.nobody')}</dd>
         </div>
       </dl>
-      {!online && <p className="text-xs text-muted col-span-full">{unavailable ? t('Aktualisierung fehlgeschlagen.') : agent ? t('Offline · zuletzt {time}. Letzte gemeldete Werte.', { time: timeAgo(agent.lastSeen) }) : t('Noch keine Sensormeldung.')}</p>}
+      {!online && <p className="text-xs text-muted col-span-full">{unavailable ? t('kiosk.updateFailed') : agent ? t('kiosk.offlineLastSeenTimeShowing', { time: timeAgo(agent.lastSeen) }) : t('kiosk.noSensorReportsYet')}</p>}
       {agent && agent.errors.length > 0 && <p className="text-xs text-amber-400 col-span-full">{agent.errors.join(' · ')}</p>}
     </div>
   );
@@ -103,10 +103,10 @@ export function KioskSensorsPanel({ compact = false, embedded = false, showEmpty
   const body = (
     <>
       {error && <p role="status" className="text-xs text-amber-400 mb-2">{error}</p>}
-      {!agents.length && !error && <p className="text-sm text-muted">{t('Noch kein Kiosk-Agent gemeldet.')}</p>}
+      {!agents.length && !error && <p className="text-sm text-muted">{t('kiosk.noKioskAgentHasReported')}</p>}
       <div className={compact ? 'flex gap-4 overflow-x-auto' : 'grid gap-4'}>
         {agents.map((agent) => (
-          <section key={agent.id} className={compact ? 'min-w-[16rem] flex-1' : ''} aria-label={t('Sensoren {name}', { name: agent.name })}>
+          <section key={agent.id} className={compact ? 'min-w-[16rem] flex-1' : ''} aria-label={t('kiosk.sensorsName', { name: agent.name })}>
             <h3 className="text-xs text-muted font-semibold mb-2">{agent.name}</h3>
             <KioskSensorReadings agent={agent} compact={compact} unavailable={Boolean(error)} />
           </section>
@@ -114,6 +114,6 @@ export function KioskSensorsPanel({ compact = false, embedded = false, showEmpty
       </div>
     </>
   );
-  return embedded ? <section className="relative mt-3 pt-3 border-t border-line" aria-label={t('Kiosk-Sensoren')}>{body}</section> : <HudPanel title={t('Kiosk-Sensoren')} color="#34d399" className={className}>{body}</HudPanel>;
+  return embedded ? <section className="relative mt-3 pt-3 border-t border-line" aria-label={t('common.kioskSensors')}>{body}</section> : <HudPanel title={t('common.kioskSensors')} color="#34d399" className={className}>{body}</HudPanel>;
 }
 import { t } from '../lib/i18n';

@@ -83,8 +83,8 @@ export interface PopupRule {
   cameras: string[];
 }
 
-/** German display names of the detection kinds. */
-export const MOTION_LABEL: Record<MotionKind, string> = { motion: 'Bewegung', people: 'Person erkannt' };
+/** Display names (catalog keys) of the detection kinds. */
+export const MOTION_LABEL: Record<MotionKind, string> = { motion: 'common.motion', people: 'cameras.personDetected' };
 
 /** Detection reported by a camera (`popup` = the server decided it may pop up). */
 export interface MotionEvent {

@@ -1,9 +1,9 @@
 /**
- * External modules ("Externe Module"): packages that extend the app without changing its code.
+ * External modules: packages that extend the app without changing its code.
  *
  * The built-in modules (weather, 3D printer, Spotify, mower – see modules.js) are part of the app and
  * can only be switched off. External modules are installed at runtime through the settings page
- * (Einstellungen → Module) and live in `<DATA_DIR>/modules/<id>/`:
+ * (Settings → Modules) and live in the modules folder of the app (`<data folder>/modules/<id>/`):
  *
  *   module.json   manifest (schema: docs/module.schema.json, description: docs/MODULES.md)
  *   index.html …  optional own page / widget, shown in a sandboxed iframe (opaque origin)
@@ -14,6 +14,9 @@
  * sees is decided by the admin: the manifest declares setting slots of type `datapoint`, the admin
  * maps them to real ioBroker ids. Enabled state and settings are stored in
  * config.json (`extensions`), the package files in the modules folder.
+ *
+ * Every problem of a package is an ExtensionError (a LocalizedError with status 400) naming the field or
+ * file, so the admin reads it in the language of the browser.
  *
  * Modules (this file only re-exports their public API):
  *   extensions/fields.js    checks of single manifest fields, ExtensionError

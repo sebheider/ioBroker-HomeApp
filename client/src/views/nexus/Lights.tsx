@@ -13,16 +13,16 @@ export function Lights({ o, compact }: { o: Overview; compact: boolean }) {
   const on = new Set(o.lightsOn.map((d) => d.id));
   const names = o.lightsOn.map((d) => d.name);
   const lamps = <div className={`nx-lamps ${compact ? '!mt-0 flex-1 min-w-0' : ''}`}>{o.lights.slice(0, 16).map((d) => <i key={d.id} className={on.has(d.id) ? 'on' : ''} title={d.name} />)}</div>;
-  const off = <button className="nx-btn" disabled={!names.length} onClick={() => switchAllOff(o.lightsOn, set)}>{t('Alle aus')}</button>;
+  const off = <button className="nx-btn" disabled={!names.length} onClick={() => switchAllOff(o.lightsOn, set)}>{t('common.allOff')}</button>;
   return (
-    <Panel title="Licht" right={`${o.lightsOn.length} / ${o.lights.length} AN`} to="lights" color={o.lightsOn.length ? NX.amber : NX.cyan}>
+    <Panel title={t('common.lights')} right={t('nexus.onCountOfTotal', { on: o.lightsOn.length, total: o.lights.length })} to="lights" color={o.lightsOn.length ? NX.amber : NX.cyan}>
       {compact ? (
         <div className="nx-lrow !mt-[11px]">{lamps}{off}</div>
       ) : (
         <>
           {lamps}
           <div className="nx-lrow">
-            <span>{names.length ? `${names.slice(0, 3).join(' · ')}${names.length > 3 ? ` +${names.length - 3}` : ''}` : t('Alle Lichter sind aus')}</span>
+            <span>{names.length ? `${names.slice(0, 3).join(' · ')}${names.length > 3 ? ` +${names.length - 3}` : ''}` : t('nexus.allLightsAreOff')}</span>
             {off}
           </div>
         </>

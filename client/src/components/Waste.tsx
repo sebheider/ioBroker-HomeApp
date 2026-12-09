@@ -24,8 +24,8 @@ export function WastePanel({ count = 4 }: { count?: number }) {
   const now = new Date(useNow(60_000));
   if (!waste?.enabled) {
     return (
-      <HudPanel title={t('Müllabfuhr')} color="#94a3b8">
-        <p className="text-sm text-muted">{t('Kein Abfuhrkalender eingerichtet (Einstellungen → Müllabfuhr).')}</p>
+      <HudPanel title={t('common.wasteCollection')} color="#94a3b8">
+        <p className="text-sm text-muted">{t('waste.noWasteCollectionCalendarConfigured')}</p>
       </HudPanel>
     );
   }
@@ -33,9 +33,9 @@ export function WastePanel({ count = 4 }: { count?: number }) {
   const from = next ? waste.upcoming.indexOf(next) : -1;
   const days = next ? waste.upcoming.slice(from, from + Math.max(1, count)) : [];
   return (
-    <HudPanel title={t('Müllabfuhr')} color="#a3e635" right={waste.demo ? t('Beispiel') : undefined}>
+    <HudPanel title={t('common.wasteCollection')} color="#a3e635" right={waste.demo ? t('waste.example') : undefined}>
       {waste.error && <p className="text-xs text-amber-400 mb-2">{waste.error}</p>}
-      {days.length === 0 && <p className="text-sm text-muted">{t('Keine weiteren Termine im Kalender.')}</p>}
+      {days.length === 0 && <p className="text-sm text-muted">{t('waste.noMoreDatesInThe')}</p>}
       <ul className="grid gap-2">
         {days.map((d) => {
           const soon = daysUntil(d.date, now) <= 1;

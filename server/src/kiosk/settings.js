@@ -1,6 +1,7 @@
 /**
- * The `kiosk` section of the configuration: settings sent to the agents (screen off, waking, quiet
- * hours, brightness, sensors).
+ * The `kiosk` section of the configuration: the settings sent to the agents in every report answer
+ * (screen off, waking, quiet hours, brightness, sensors). The agents apply them on the Raspberry Pi, so
+ * the wall displays are configured from the settings page of the app.
  */
 import { ALL_DAYS, toMinutes } from '../popup-rules.js';
 import { clampNumber } from '../util/number.js';
@@ -9,7 +10,10 @@ import { clampNumber } from '../util/number.js';
 export const WAKE_SEVERITIES = ['info', 'warning', 'alarm'];
 /** Default quiet hours: no notification switches the screen on at night. */
 const DEFAULT_QUIET_HOURS = [{ days: ALL_DAYS, from: '22:00', to: '06:00' }];
+/** Most time windows per list. */
+const MAX_WINDOWS = 20;
 
+/** Minutes since midnight -> 'HH:MM'. */
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 /**
@@ -18,12 +22,13 @@ const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m %
  * after midnight belongs to the day it started), `from` equal to `to` means the whole day.
  * @param {unknown} list
  * @param {object[]} [fallback] used when `list` is not an array (setting never saved)
+ * @returns {{days: number[], from: string, to: string}[]}
  */
 export function sanitizeWindows(list, fallback = []) {
   const src = Array.isArray(list) ? list : fallback;
   return src
     .filter((w) => w && typeof w === 'object')
-    .slice(0, 20)
+    .slice(0, MAX_WINDOWS)
     .map((w) => ({
       days: [...new Set((Array.isArray(w.days) ? w.days : ALL_DAYS).map(Number))].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6).sort((a, b) => a - b),
       from: hhmm(toMinutes(w.from) ?? 0),
@@ -31,7 +36,11 @@ export function sanitizeWindows(list, fallback = []) {
     }));
 }
 
-/** Cleans the `kiosk` config section (settings sent to the agents). */
+/**
+ * Cleans the `kiosk` config section (settings sent to the agents).
+ * @param {unknown} [k] stored section
+ * @returns {object} every setting in its range, missing ones with their defaults
+ */
 export function sanitizeKiosk(k = {}) {
   const s = k && typeof k === 'object' ? k : {};
   const luxDark = clampNumber(s.luxDark, 0, 10000, 5);

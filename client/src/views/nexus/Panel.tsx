@@ -4,9 +4,13 @@ import { ChevronRight } from 'lucide-react';
 import { useStore, type View } from '../../lib/store';
 import { NX } from '../../components/HomeTwin';
 import { toneStyle } from '../../components/Hud';
+import { intlLocale } from '../../lib/i18n';
 
 /** Inline style that sets the panel accent colour `--tc` used by the nexus.css rules. */
 export const tc = (c: string) => ({ '--tc': c }) as CSSProperties;
+
+/** A text in capitals for the labels of the design that the CSS does not capitalise (SVG texts, badges). */
+export const upper = (text: string) => text.toLocaleUpperCase(intlLocale());
 
 /** Glass panel with cut corners; `to` makes the header a link to that page. */
 export function Panel({ title, right, to, color = NX.cyan, className = '', children }: { title: ReactNode; right?: ReactNode; to?: View; color?: string; className?: string; children: ReactNode }) {

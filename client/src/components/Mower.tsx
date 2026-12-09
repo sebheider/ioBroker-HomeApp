@@ -75,9 +75,9 @@ export function useMowerCommand(d: Device) {
     setBusy(key);
     try {
       await api.setState(id, value);
-      toast(`„${label}“ an ${d.name} gesendet`, 'success');
+      toast(t('mower.commandSentToName', { command: label, name: d.name }), 'success');
     } catch (err) {
-      toast(`Befehl fehlgeschlagen: ${(err as Error).message}`, 'error');
+      toast(t('app.commandFailedError', { error: (err as Error).message }), 'error');
     } finally {
       setBusy(null);
     }
@@ -195,7 +195,7 @@ export function MowerMap({ d, values, className = '' }: { d: Device; values: Rec
   const [mx, my] = mower ? at(mower) : [0, 0];
   const bar = step * S;
   const stationNode = stationT && (
-    <g transform={`translate(${at(stationT)[0].toFixed(1)} ${at(stationT)[1].toFixed(1)})`} aria-label="Ladestation">
+    <g transform={`translate(${at(stationT)[0].toFixed(1)} ${at(stationT)[1].toFixed(1)})`} aria-label={t('mower.chargingStation')}>
       <rect x={-st / 2} y={-st / 2} width={st} height={st} rx={st * 0.26} fill={MAP_COLORS.station} fillOpacity="0.18" stroke={MAP_COLORS.station} strokeWidth="2" vectorEffect="non-scaling-stroke" />
       <path d={`M${st * 0.06} ${-st * 0.34}L${-st * 0.2} ${st * 0.05}H${0}L${-st * 0.06} ${st * 0.34}L${st * 0.2} ${-st * 0.05}H${0}Z`} fill={MAP_COLORS.station} />
     </g>
@@ -209,7 +209,7 @@ export function MowerMap({ d, values, className = '' }: { d: Device; values: Rec
       className={`mower-map ${className}`}
       style={{ aspectRatio: `${W} / ${H}` }}
       role="img"
-      aria-label={`Karte von ${d.name}: ${status.label}`}
+      aria-label={t('mower.mapOfNameStatus', { name: d.name, status: status.label })}
     >
       <g stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke">
         {lines.map((l) => <line key={l.key} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} vectorEffect="non-scaling-stroke" />)}

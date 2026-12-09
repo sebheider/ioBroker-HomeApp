@@ -1,6 +1,6 @@
 # HomeApp Kiosk Agent (Raspberry Pi)
 
-A small service for a Raspberry Pi used with a wall display. It:
+A small, optional service for a Raspberry Pi used with a wall display that shows HomeApp. HomeApp runs inside the ioBroker web adapter (`http(s)://<ioBroker host>:<web port>/homeapp/`, web port 8082 by default); the agent reports to it over the same address. It:
 
 - detects whether anyone is in front of the display using the **HLK-LD2410** radar (including B/C models), even if they are standing or sitting still,
 - measures ambient light with the **BH1750**,
@@ -12,7 +12,7 @@ A small service for a Raspberry Pi used with a wall display. It:
 - provides a live view of the LD2410 to HomeApp's **Radar** page while it is open,
 - reports all values to HomeApp. They appear as datapoints such as `homeapp.kiosk.<id>.presence`, `.lux`, `.co2`, `.temperature`, `.humidity` … for devices (sensor tiles), notifications, history charts and ventilation advice.
 
-All settings (off delay, schedule and wake-up events, brightness curve, range, altitude for CO₂ correction, etc.) are available in HomeApp under **Settings → Kiosk sensors** and are sent to the agent with every heartbeat response. Every sensor is optional.
+All settings (off delay, schedule and wake-up events, brightness curve, range, altitude for CO₂ correction, etc.) are available in HomeApp under **Settings → Kiosk sensors** and are sent to the agent with every report response. Every sensor is optional.
 
 ## Wiring
 
@@ -49,11 +49,11 @@ The script:
 - enables I²C and the serial interface, and disables the serial login console on UART,
 - installs `python3-serial`,
 - adds the user to the `i2c`, `dialout`, `gpio`, `input` and `video` groups,
-- prompts for the **reporting URL**. Find it in HomeApp under Settings → Kiosk sensors; it contains the secret key,
+- prompts for the **reporting URL** (copy it from HomeApp under Settings → Kiosk sensors; it contains the secret token), the short name and the display name, and writes `/etc/homeapp-kiosk.json` (see [Configuration](#configuration)),
 - installs the `homeapp-kiosk.service` systemd service. It runs as the selected user and starts at boot. If it exits, systemd restarts it after 5 seconds. If the agent uses nearly all allowed file descriptors (for example, due to a leak), it exits so systemd can restart it and keep display control working,
 - starts the service and checks that it is running. If not, it prints the latest log lines and exits with an error.
 
-You can specify the user: `sudo ./install.sh kiosk`. Running the installer again updates the program and service; `/etc/homeapp-kiosk.json` is preserved. To uninstall: `sudo ./install.sh --uninstall`. The configuration is left in place.
+You can specify the user: `sudo ./install.sh kiosk`. Running the installer again updates the program and service; `/etc/homeapp-kiosk.json` is preserved (the installer points out a reporting URL of the former standalone HomeApp server, which must be replaced by the one from the settings). To uninstall: `sudo ./install.sh --uninstall`. The configuration is left in place.
 
 If you have just enabled I²C or UART, restart the Pi once.
 
@@ -72,6 +72,24 @@ i2cdetect -y 1          # BH1750 = 23, SCD41 = 62
 
 If the LD2410 reports “no data,” first test again with the service stopped so the sensor is not used in parallel. Then check that TX/RX are crossed as shown above, that the devices share a ground, that UART is enabled without a serial login console, and that `ld2410.port` (default `/dev/serial0`) and `ld2410.baudrate` (default `256000`) are correct. “ld2410 ready” only confirms that the serial port opened; it does not confirm that a radar frame was received.
 
+## Configuration
+
+`/etc/homeapp-kiosk.json` (template: [`config.example.json`](config.example.json)) only contains what HomeApp cannot know; everything else is set in HomeApp. Missing keys fall back to built-in defaults. Restart the service after changes.
+
+| Key | Meaning |
+|---|---|
+| `url` | Reporting URL from HomeApp → Settings → Kiosk sensors, e.g. `http://192.168.1.10:8082/homeapp/api/kiosk/report?token=TOKEN_FROM_THE_SETTINGS`: the address of the ioBroker web adapter, the path `/homeapp/api/kiosk/report` and the kiosk token. Use `https://` if the web adapter has SSL enabled. The agent derives the event stream (`…/api/kiosk/events`) and the live radar address (`…/api/kiosk/radar`) from it. |
+| `insecure_tls` | Only relevant for `https://` URLs: `true` accepts a self-signed certificate of the web adapter (such as ioBroker's default certificate) without verifying it. Keep it `false` with plain `http://` or a trusted certificate (for example from Let's Encrypt). The installer sets it to `true` for `https://` URLs. |
+| `id` | Short name of this display (a–z, 0–9, `-`); the datapoints are called `homeapp.kiosk.<id>.…`. Default: the host name. |
+| `name` | Name shown in HomeApp (default: `id`). |
+| `ld2410` | Presence radar: `enabled`, UART `port` and `baudrate`, `out_pin` (GPIO number of the OUT pin, used if the UART is unavailable; `null` = none) and `gate_cm` (see [Radar page](#radar-page-live-view)). |
+| `bh1750` | Light sensor: `enabled`, I²C `bus` and `address` (35 = 0x23, 92 = 0x5C with ADDR on 3.3 V). |
+| `scd41` | CO₂ sensor: `enabled` and I²C `bus`. |
+| `display` | Display control, see below. |
+| `touch_wake` | `true`: any input on `/dev/input/event*` (touch, mouse, keyboard) restarts the off delay. |
+
+If the reports fail, the journal shows `Report failed: …`: `HTTP 403 (wrong token?)` means the token in the URL does not match the one in the settings, `HTTP 404` usually means the path is missing `/homeapp/`, a refused connection points to a wrong host or web adapter port, and a certificate error to an `https://` URL with a self-signed certificate and `"insecure_tls": false`.
+
 ## Display control
 
 Set `display.method` in `/etc/homeapp-kiosk.json`:
@@ -79,11 +97,11 @@ Set `display.method` in `/etc/homeapp-kiosk.json`:
 | Method | Use | Off/on | Brightness |
 |---|---|---|---|
 | `auto` | Tries the first available option: custom commands → `backlight` → `wlr-randr` → `xset` → `ddcutil` | | |
-| `backlight` | Official Raspberry Pi DSI touchscreen and other panels with `/sys/class/backlight` | ✔ | ✔ |
-| `wlr-randr` | HDMI display on Raspberry Pi OS Bookworm (Wayland: labwc/Wayfire) | ✔ | – |
+| `backlight` | Official Raspberry Pi DSI touchscreen and other panels with `/sys/class/backlight` (`display.backlight` selects one; default: the first) | ✔ | ✔ |
+| `wlr-randr` | HDMI display on Raspberry Pi OS Bookworm (Wayland: labwc/Wayfire; `display.output` selects one output, default: all) | ✔ | – |
 | `xset` | HDMI display with X11 (older systems) | ✔ | – |
 | `ddcutil` | HDMI monitor with DDC/CI (`sudo apt install ddcutil`; add the user to the `i2c` group) | ✔ | ✔ |
-| `command` | Custom `on_command`, `off_command`, `brightness_command` commands (`{brightness}` = 0–100) | ✔ | ✔ |
+| `command` | Custom `on_command`, `off_command`, `brightness_command` commands (`{brightness}` = 1–100) | ✔ | ✔ |
 | `none` | Measure and report only | – | – |
 
 ## Schedule and wake-up
@@ -101,7 +119,7 @@ In HomeApp, go to *Settings → Kiosk sensors → Schedule and wake-up* (this on
 
 All times use the Pi's **local time** (`timedatectl` shows it; set it with `sudo raspi-config` → Localisation). A period can cross midnight; “from = to” means all day.
 
-The agent keeps a connection open to `GET /api/kiosk/events?token=…` (Server-Sent Events) to receive wake-up events immediately. If the connection drops (for example, because a reverse proxy buffers responses), the most recent event arrives with the next heartbeat, at the latest after the heartbeat interval. With nginx, set `proxy_buffering off;` for this path; HomeApp also sends `X-Accel-Buffering: no`.
+The agent keeps a connection open to the event stream next to the reporting URL (`…/homeapp/api/kiosk/events?token=…`, Server-Sent Events) to receive wake-up events immediately. If the connection drops (for example, because a reverse proxy buffers responses), the most recent event arrives with the next report response, at the latest after the report interval. With nginx in front of the web adapter, set `proxy_buffering off;` for this path; HomeApp also sends `X-Accel-Buffering: no`.
 
 If a sensor fails, the display stays on; this is fail-safe behavior. Touching the screen (or using the mouse/keyboard) wakes it immediately.
 
@@ -111,7 +129,7 @@ HomeApp can also respond to the sensor in the browser: go to Settings → Displa
 
 ## Radar page (live view)
 
-When someone opens the **Radar** page in HomeApp, the server requests live frames over the event stream (or with the next heartbeat response). Starting with agent 1.3.0, the agent sends the distance and energy of both targets to `POST /api/kiosk/radar?token=…` about four times per second. The connection stays open to avoid a new TLS handshake for every frame. Each response indicates whether anyone is still watching. When the last browser closes the page, the agent stops immediately; if there is no response, it stops within 10 seconds.
+When someone opens the **Radar** page in HomeApp, the server requests live frames over the event stream (or with the next report response). Starting with agent 1.3.0, the agent sends the distance and energy of both targets to `…/homeapp/api/kiosk/radar?token=…` about four times per second. The connection stays open, so not every frame needs a new connection (and, with `https://`, a new TLS handshake). Each response indicates whether anyone is still watching. When the last browser closes the page, the agent stops immediately; if there is no response, it stops within 10 seconds.
 
 To report energy per distance gate, the agent switches the LD2410 to **engineering mode** over UART while the live view is open, then switches it back. Presence detection and display control continue to work as usual. With only the OUT pin connected, the page shows presence but no distance.
 
@@ -122,6 +140,8 @@ The gates are 0.75 m wide by default. If you have changed the radar to 0.2 m gat
 ```
 
 ## Development
+
+The agent is a single Python file without dependencies beyond the standard library (plus pyserial/gpiozero on the Pi), so it can be copied to the Pi and run as is. Its module docstring describes the architecture: the threads, the data flow and the HTTP protocol with the server (`server/src/kiosk/`). The unit tests need no hardware:
 
 ```bash
 python3 -m unittest discover -s tests

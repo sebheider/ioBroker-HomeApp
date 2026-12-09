@@ -65,3 +65,21 @@ test('fix script is valid JavaScript and lists the ids', () => {
   // must at least parse
   assert.doesNotThrow(() => new Function('getObject', 'extendObject', 'log', script));
 });
+
+test('fix script sets the others-write bit where it is missing and logs a summary', () => {
+  const objects = { 'a.locked': { acl: { state: 0x664 } }, 'a.open': { acl: { state: 0x666 } }, 'a.plain': {} };
+  const extended = [];
+  const logs = [];
+  const getObject = (id, cb) => cb(null, objects[id]);
+  const extendObject = (id, obj, cb) => {
+    extended.push([id, obj.acl.state]);
+    cb(null);
+  };
+  const log = (text, level = 'info') => logs.push([level, text]);
+  new Function('getObject', 'extendObject', 'log', buildFixScript(['a.locked', 'a.open', 'a.plain', 'a.missing']))(getObject, extendObject, log);
+  assert.deepEqual(extended, [['a.locked', 0x666], ['a.plain', 0x666]]);
+  assert.deepEqual(logs, [
+    ['warn', 'HomeApp: datapoint not found: a.missing'],
+    ['info', 'HomeApp: write access granted on 2 datapoints (1 not found)'],
+  ]);
+});

@@ -2,9 +2,11 @@
 
 # ioBroker HomeApp – Help
 
-ioBroker HomeApp is an integrated smart-home app for wall tablets, phones and desktops. It runs as an extension inside the ioBroker **web** adapter – no extra port, container or server is needed.
+ioBroker HomeApp is an integrated smart-home app for wall tablets, phones and desktops. It runs as an extension inside the ioBroker **web** adapter and reads, subscribes and writes the ioBroker states directly through it – no extra port, container, server or ioBroker login is needed.
 
 ![Overview](../screenshots/overview.png)
+
+This guide is also available in [German](../de/README.md).
 
 ## Contents
 
@@ -12,6 +14,8 @@ ioBroker HomeApp is an integrated smart-home app for wall tablets, phones and de
 - [Installation](#installation)
 - [Updates](#updates)
 - [Setup](#setup)
+- [Connection and permissions](#connection-and-permissions)
+- [Languages](#languages)
 - [Usage](#usage)
 - [Wall tablet and kiosk](#wall-tablet-and-kiosk)
 - [Security](#security)
@@ -24,8 +28,10 @@ ioBroker HomeApp is an integrated smart-home app for wall tablets, phones and de
 | --- | --- |
 | js-controller | ≥ 6.0.11 |
 | Admin | ≥ 7.0.0 |
-| web | ≥ 9.4.0 |
+| web | ≥ 9.5.0 |
 | Node.js | 20.19+ or 22.12+ |
+
+HomeApp only runs as an extension of the web adapter; there is no standalone mode with its own port.
 
 ## Installation
 
@@ -55,7 +61,7 @@ Without the repository, HomeApp can be installed from GitHub (no update notices)
 
 ### Switching from `homeapp-gui`
 
-Earlier versions were installed as adapter `homeapp-gui` (URL `/homeapp-gui/`). ioBroker treats the renamed adapter `homeapp` as a new adapter: install it and add an instance as described above. On its first start the new instance copies settings, history and modules from `iobroker-data/homeapp-gui.<n>` of the old instance with the same number. Then delete the old instance and run `iobroker del homeapp-gui`. Bookmarks, home-screen apps, kiosk URLs, webhooks and the Spotify redirect URI must use `/homeapp/` from now on.
+Earlier versions were installed as adapter `homeapp-gui` (URL `/homeapp-gui/`). ioBroker treats the renamed adapter `homeapp` as a new adapter: install it and add an instance as described above. On its first start the new instance copies settings, history and modules from `iobroker-data/homeapp-gui.<n>` of the old instance with the same number. Then delete the old instance and run `iobroker del homeapp-gui`. Bookmarks, home-screen apps, kiosk URLs, webhooks and the Spotify redirect URI must use `/homeapp/` from now on. An ioBroker address, user and password stored by the old version are no longer used (see [Connection and permissions](#connection-and-permissions)).
 
 ## Updates
 
@@ -65,7 +71,9 @@ Every release is published on npm as `iobroker.homeapp` and listed in the HomeAp
 iobroker upgrade homeapp
 ```
 
-The app shows “What's new” after an update. Settings, history and installed modules are kept.
+The app shows “What's new?” after an update. Settings, history and installed modules are kept.
+
+Coming from a version that still asked for an ioBroker user and password? Nothing needs to be done: on the first start HomeApp removes the stored address and credentials and shows the live data of this ioBroker. Only a demo mode you had chosen by hand stays switched on.
 
 ### Automatic updates
 
@@ -79,13 +87,66 @@ js-controller can install updates automatically. It only uses the **first** acti
 
 ## Setup
 
-1. In the instance settings select the **web adapter instance** (default `web.0`) and save. web loads HomeApp automatically.
-2. Open HomeApp at `http(s)://<ioBroker host>:<web port>/homeapp/` – or use the **Open HomeApp** link in the instance list or the tile on web's start page.
-3. Without a connection the app starts in **demo mode** with sample data.
-4. In the app, enter user and password of an ioBroker user under **Settings → Connections & access**. If web runs without authentication, leave the fields empty.
-5. Use **Settings → Devices** to discover devices, map states and assign rooms.
+1. In the instance settings select the **web adapter instance** (default `web.0`) and save. web loads HomeApp automatically, without a restart.
+2. Open HomeApp at `http(s)://<ioBroker host>:<web port>/homeapp/` – or use the **Open HomeApp** link in the instance list or the tile on web's start page. If web requires authentication, sign in on web's login page with your ioBroker user.
+3. There is nothing else to enter: HomeApp shows the live data of this ioBroker right away. To look around with sample data first, switch to the demo mode (see [Data source](#data-source)).
+4. Use **Settings → Devices → Discover automatically** to find devices, map states and assign rooms.
+5. Optionally choose the language – for this device under **Settings → Display & controls**, as default for all devices under **Settings → General & app** (see [Languages](#languages)).
 
-All other features (cameras, weather, energy, Spotify, 3D printers, mower, waste collection, ventilation, Pushover, modules) are also set up in the app under **Settings**. A short help is available in the app under **Settings → Help**.
+All other features (cameras, weather, energy, Spotify, 3D printers, mower, waste collection, ventilation, Pushover, modules) are also set up in the app under **Settings**. Saved settings apply to all devices – except **Display & controls**, which takes effect immediately and only on the current device. A short help is available in the app under **Settings → Help**.
+
+## Connection and permissions
+
+HomeApp runs inside the web adapter and uses its connection to ioBroker: it reads and subscribes the states its configuration needs and writes commands directly – there is no ioBroker host, port, user or password to configure. **Settings → Connections & access** contains the data source, the write permission check and the Synology Surveillance Station.
+
+### Data source
+
+| Data source | Content |
+| --- | --- |
+| **Live (ioBroker)** | The datapoints of this ioBroker. New installations start with it. |
+| **Demo (sample data)** | A simulated sample installation to try things out. |
+
+In demo mode the sample installation replaces rooms, devices, energy, scenes, cameras and the weather station. Your own configuration is kept and is back as soon as you switch to **Live (ioBroker)** and save. Automatic discovery and the write permission check are not available in demo mode, and Pushover sends no event messages (the test message still works). The chip next to the title shows the state: **Demo**, **Connected** or **Disconnected**.
+
+### Write permissions
+
+- **Reading:** HomeApp reads the datapoints named in its configuration with the rights of the web adapter.
+- **Writing** (switching devices, running scenes, controls of modules) happens with the rights of the **user logged in at the web adapter**. If web runs without authentication, web's **Default user** setting applies. ioBroker checks the group permissions (“State permissions → write”) and the permissions of every single object (owner, owner group, others).
+
+**Check write permissions** (Settings → Connections & access, only with live data) checks the user of the current browser and shows
+
+- the user and their groups and how many controlled datapoints were checked,
+- whether any of the user's groups may write states at all – if not, enable it under Users/Groups in ioBroker Admin,
+- the datapoints this user may not write – typically because they belong to the administrator group and only allow others to read,
+- IDs that do not exist (“Not found”).
+
+For blocked datapoints it offers two fixes:
+
+- **Option A (recommended):** a ready-made script for the **javascript** adapter. Create it as a new script and run it once; it grants “Others may write” on exactly these datapoints. Check again after adding devices and run the script again.
+- **Option B (simpler, but broader):** add the user to the owner group of these datapoints. The user then has all permissions of that group, including deleting and creating objects.
+
+If switching a device fails with “No write permission for this datapoint”, run this check in the browser where the error occurred.
+
+### Surveillance Station
+
+The Synology Surveillance Station is configured in the same section (host, port, account, two-factor code, motion webhooks). Cameras, previews and pop-ups are set up under **Settings → Cameras & pop-ups**.
+
+## Languages
+
+HomeApp is available in German and English.
+
+| Setting | Where | Applies to |
+| --- | --- | --- |
+| **Interface language** – Automatic / Deutsch / English | Settings → Display & controls | This device and browser only. **Automatic** follows the default language of the app. |
+| **Default language** – Automatic (browser language) / Deutsch / English | Settings → General & app | All devices without a language of their own, and push notifications. |
+
+The interface language is therefore determined in this order: the language chosen on the device → the default language of the app → the browser language (the first of the browser's preferred languages that HomeApp supports, otherwise English). The choice of a device is stored in its browser; clearing the browser data resets it to **Automatic**.
+
+- Messages of the server (errors, notifications, waste and ventilation hints, printer and Spotify states) arrive in the language of each browser; dates and numbers follow its regional format.
+- Push notifications (Pushover) and other texts without a browser use the default language of the app. While it is set to **Automatic**, the ioBroker system language (Admin → System settings) is used – English if that is neither German nor English.
+- Log messages of HomeApp (in the log of the web instance) are in English.
+
+Further languages can be added to the central language files in the repository – see [Languages](../../README.md#languages) in the project README.
 
 ## Usage
 
@@ -97,20 +158,43 @@ All other features (cameras, weather, energy, Spotify, 3D printers, mower, waste
 
 ## Wall tablet and kiosk
 
-Any device with a browser can serve as a wall display. Kiosk mode, night dimming and screensaver are set under **Settings → Display & controls**. Over HTTPS, HomeApp can be installed as an app (PWA).
-Choose German or English in **Settings → Display & controls → Interface language**. The choice is saved only in the current browser on the current device.
+Any device with a browser can serve as a wall display. Kiosk mode, night dimming and screensaver are set under **Settings → Display & controls**. These settings – like the interface language – apply only to the device on which they are made, so a wall tablet can run in kiosk mode while your phone uses the regular layout.
 
-Optionally, the [kiosk agent](../../kiosk-agent/README.md) controls display, presence radar (LD2410), light and CO₂ sensors on a Raspberry Pi.
+For kiosk browsers with a fixed start page (e.g. Fully Kiosk Browser) use the start URL
+
+```text
+http(s)://<ioBroker host>:<web port>/homeapp/?kiosk=1
+```
+
+Optional parameters: `design=standard|nexus|custom` (overview design) and `effects=low|medium|high` (animation detail), e.g. `/homeapp/?kiosk=1&design=nexus`. The device stores them like a choice made in the settings.
+
+If web requires authentication, sign in once in the tablet's browser. The tablet then switches devices with the rights of that user – a dedicated ioBroker user with only the rights the dashboard needs is a good choice (see [Write permissions](#write-permissions)).
+
+### Install as an app on Android
+
+Over HTTPS, HomeApp can be installed as an app (PWA) that opens in its own window without browser controls: in Chrome open the menu (⋮) and choose **Install app** or **Add to Home screen**, or use the **Install as app** button under **Settings → General & app** when the browser offers it. Over plain HTTP in the home network Chrome only creates a shortcut. To install the full app, enable HTTPS in the web instance with a certificate the device trusts.
+
+### Kiosk agent (Raspberry Pi)
+
+Optionally, the [kiosk agent](../../kiosk-agent/README.md) controls display, presence radar (LD2410), light (BH1750) and CO₂ (SCD41) sensors on a Raspberry Pi. Its installer asks for the **reporting address** that HomeApp shows under **Settings → Kiosk sensors**:
+
+```text
+http(s)://<ioBroker host>:<web port>/homeapp/api/kiosk/report?token=…
+```
+
+The agent's endpoints are reachable without web login and are protected only by the token in this address – treat it like a password. The Pi must be able to reach the port of the web instance. Wiring, installation and details are described in the [kiosk agent guide](../../kiosk-agent/README.md).
 
 ## Security
 
 - HomeApp uses web's login, user permissions and HTTPS settings. Enable HTTPS and authentication in web for access from outside your home network.
-- The user configured in the app should only be allowed to read and write the states the dashboard needs.
-- Only the camera webhook, the kiosk agent endpoints and the health check are reachable without login – each protected by its own token.
+- HomeApp only writes datapoints that are part of its configuration (devices, scenes, modules …), and only with the rights of the user logged in at web. Give the users who operate HomeApp only the rights they need (see [Write permissions](#write-permissions)).
+- Without authentication in web, everyone who can reach the web port switches with the rights of web's **Default user**. Choose a user with limited rights there or enable authentication.
+- The settings of HomeApp are shared: every user who can open HomeApp can also change them.
+- Only the camera webhook and the kiosk agent endpoints – each protected by its own token – and the health check (which only answers “ok”) are reachable without login.
 
 ## Data and backup
 
-Settings, history and installed modules are stored in the instance data folder (`iobroker-data/homeapp.0`) and are included in the ioBroker backup.
+Settings, history and installed modules are stored in the instance data folder (`iobroker-data/homeapp.<n>`, e.g. `iobroker-data/homeapp.0`) and are included in the ioBroker backup.
 
 ## Troubleshooting
 
@@ -118,8 +202,12 @@ Settings, history and installed modules are stored in the instance data folder (
 | --- | --- |
 | Page not found (404) | Is the right web instance selected and running? The state `homeapp.0.info.extension` shows whether HomeApp has been loaded. |
 | No messages in the HomeApp log | HomeApp runs inside the web process – its messages appear in the log of the web instance. |
-| “Frontend nicht gebaut” (“frontend not built”) in the log | The installation was interrupted. Reinstall the adapter or run `npm run build` in the adapter folder. |
-| No live values | Check user, password and permissions under **Settings → Connections & access**. |
+| “HomeApp could not be started … Frontend not built” in the log | The installation was interrupted. Reinstall the adapter or run `npm run build` in the adapter folder. |
+| Only sample data / no live values | Under **Settings → Connections & access** the data source must be **Live (ioBroker)** (saved) and the chip must show **Connected**. Check that the web instance is running and that the datapoints mapped under **Settings → Devices** exist – **Check write permissions** lists unknown IDs as “Not found”. |
+| “No write permission for this datapoint” when switching | The user logged in at web – or web's **Default user** if web runs without authentication – may not write this datapoint. Run **Check write permissions** in that browser and apply one of the suggested fixes. |
+| Automatic discovery or write check not available | Both need live data; they are switched off in demo mode. |
+| Wrong language | Interface: **Settings → Display & controls → Interface language** on the affected device. Push notifications: **Settings → General & app → Default language** (with **Automatic**: the ioBroker system language). |
+| Kiosk agent does not report | Copy the reporting address again from **Settings → Kiosk sensors** and check that the Pi can reach the web port (protocol `http`/`https` as configured in web). |
 | Installation fails on a Raspberry Pi | Building the interface needs a lot of memory; increase swap and install again. |
 
 Please report problems and requests as an [issue on GitHub](https://github.com/sebheider/ioBroker-HomeApp/issues).

@@ -1,45 +1,62 @@
 /**
  * The `octoprint` section of the configuration: kind of printer connection, OctoPrint address and key,
  * and the settings every printer shares (name, webcam display, overview, pop-ups).
+ *
+ * The section is cleaned by config/store.js and config/defaults.js whenever the configuration is loaded or
+ * saved; {@link PrinterService} (service.js) applies the result.
  */
 import { clampNumber } from '../util/number.js';
 import { trimText } from '../util/text.js';
 
-/** Where the webcam pop-up appears and how large it is (same choices as the camera pop-up). */
+/** Where the webcam pop-up appears (same choices as the camera pop-up). */
 export const PRINTER_POPUP_POSITIONS = ['center', 'corner'];
 /** Allowed sizes of the printer pop-up. */
 export const PRINTER_POPUP_SIZES = ['medium', 'large', 'full'];
-/** Kinds of printer connection. */
+/** Kinds of printer connection (the Bambu Lab connection itself lives in the `bambu` section). */
 export const PRINTER_TYPES = ['octoprint', 'bambu'];
 
+/** Highest TCP port number. */
+const MAX_PORT = 65535;
+
+/** Default port of HTTP or HTTPS. */
+const defaultPort = (secure) => (secure ? 443 : 80);
+
+/** A port from the configuration or a pasted address, limited to the valid range. */
+const portOf = (value, fallback) => clampNumber(value, 1, MAX_PORT, fallback);
+
 /**
- * Cleans the `octoprint` section of the configuration. A pasted address ("http://octopi.local:5000/")
- * is split into host, port and HTTPS.
+ * Splits the host field into host, port and HTTPS: a pasted address (`http://octopi.local:5000/`) or
+ * `host:port` win over the separate port and HTTPS fields; paths and anything after them are dropped.
+ */
+function parseHost(src) {
+  const host = trimText(src.host, 200);
+  const secure = Boolean(src.https);
+  const port = portOf(src.port, defaultPort(secure));
+  const url = /^(https?):\/\/([^/:?#\s]+)(?::(\d+))?/i.exec(host);
+  if (url) {
+    const https = url[1].toLowerCase() === 'https';
+    return { host: url[2], port: url[3] ? portOf(url[3], port) : defaultPort(https), https };
+  }
+  const hostPort = /^([^/:?#\s]+):(\d+)$/.exec(host);
+  if (hostPort) return { host: hostPort[1], port: portOf(hostPort[2], port), https: secure };
+  return { host: host.replace(/[/?#\s].*$/, ''), port, https: secure };
+}
+
+/**
+ * Cleans the `octoprint` section of the configuration.
+ * @param {object} [o] stored or submitted section (anything else gives the defaults)
+ * @returns {object} complete section with every value in its allowed range
  */
 export function sanitizeOctoPrint(o = {}) {
   const src = o && typeof o === 'object' ? o : {};
-  let host = trimText(src.host, 200);
-  let secure = Boolean(src.https);
-  let port = clampNumber(src.port, 1, 65535, secure ? 443 : 80);
-  const url = /^(https?):\/\/([^/:?#\s]+)(?::(\d+))?/i.exec(host);
-  const hostPort = /^([^/:?#\s]+):(\d+)$/.exec(host);
-  if (url) {
-    secure = url[1].toLowerCase() === 'https';
-    host = url[2];
-    port = url[3] ? clampNumber(url[3], 1, 65535, port) : secure ? 443 : 80;
-  } else if (hostPort) {
-    host = hostPort[1];
-    port = clampNumber(hostPort[2], 1, 65535, port);
-  } else {
-    host = host.replace(/[/?#\s].*$/, '');
-  }
+  const { host, port, https } = parseHost(src);
   return {
     enabled: Boolean(src.enabled),
     type: PRINTER_TYPES.includes(src.type) ? src.type : 'octoprint',
     name: trimText(src.name, 80),
     host,
     port: Math.round(port),
-    https: secure,
+    https,
     verifySsl: Boolean(src.verifySsl),
     apiKey: trimText(src.apiKey, 200),
     pollSeconds: clampNumber(src.pollSeconds, 2, 60, 5),

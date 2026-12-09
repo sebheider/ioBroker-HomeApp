@@ -4,7 +4,8 @@ import { useNow } from '../../lib/hooks';
 import { PrinterWebcam, usePrintOnOverview } from '../../components/Printer';
 import { duration, fileLabel, finishTime, percent } from '../../lib/printer';
 import { NX } from '../../components/HomeTwin';
-import { Panel } from './Panel';
+import { Panel, upper } from './Panel';
+import { t } from '../../lib/i18n';
 
 /** Running 3D print: webcam with reticle (not in the kiosk), file, progress bar, remaining time and temperatures (`compact`: kiosk in portrait format, file and time in one line). */
 export function Print({ fill, compact }: { fill: boolean; compact: boolean }) {
@@ -16,13 +17,13 @@ export function Print({ fill, compact }: { fill: boolean; compact: boolean }) {
   const end = finishTime(p.progress?.printTimeLeft, now);
   const color = p.state === 'printing' || p.state === 'finishing' ? NX.cyan : NX.amber;
   return (
-    <Panel title="3D-Druck" right={`${pct ?? '–'} %`} to="printer" color={color}>
+    <Panel title={t('nexus.n3dPrint')} right={`${pct ?? '–'} %`} to="printer" color={color}>
       {p.webcam.available && !fill && (
         <div className="nx-cam nx-print-cam">
           <PrinterWebcam className="absolute inset-0" />
           <i className="nx-ret" />
           <span className="nx-cam-ov">
-            <span className="a"><span>{p.name}</span><span className="nx-live-tag">Live</span></span>
+            <span className="a"><span>{p.name}</span><span className="nx-live-tag">{t('common.live')}</span></span>
           </span>
         </div>
       )}
@@ -31,8 +32,8 @@ export function Print({ fill, compact }: { fill: boolean; compact: boolean }) {
       <div className="nx-lrow">
         {/* kiosk in portrait format: one line less – the file name takes the place of the temperatures */}
         {compact && <span className="nx-pfile !mt-0 min-w-0" title={p.job?.file}>{fileLabel(p.job?.file) || p.name}</span>}
-        <span className={compact ? 'ml-auto shrink-0' : ''}>NOCH {duration(p.progress?.printTimeLeft).toUpperCase()}{end ? ` · BIS ${end.toUpperCase()}` : ''}</span>
-        {!compact && <span className="nx-ptemps">{p.temps.map((t) => `${t.label.toUpperCase()} ${t.actual == null ? '–' : Math.round(t.actual)}°`).join(' · ')}</span>}
+        <span className={compact ? 'ml-auto shrink-0' : ''}>{upper(t('printer.durationRemaining', { duration: duration(p.progress?.printTimeLeft) }))}{end ? ' · ' + upper(t('nexus.untilTime', { time: end })) : ''}</span>
+        {!compact && <span className="nx-ptemps">{p.temps.map((temp) => `${upper(t(temp.label))} ${temp.actual == null ? '–' : Math.round(temp.actual)}°`).join(' · ')}</span>}
       </div>
     </Panel>
   );

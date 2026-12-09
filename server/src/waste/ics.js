@@ -1,12 +1,24 @@
 /**
- * Reading the waste collection calendar: download and parse an iCalendar (ICS) into pickups.
+ * Reading the waste collection calendar: download an iCalendar (ICS, RFC 5545) and parse it into pickups
+ * `{date: 'YYYY-MM-DD', summary}`.
+ *
+ * Only what pickup calendars of disposal companies use is supported: all-day and timed events, simple
+ * repeat rules, exceptions and cancelled events. Nested components (alarms, time zone definitions) are
+ * skipped.
  */
+import { LocalizedError } from '../i18n/index.js';
 import { addDays, dayKey, dayStart } from './dates.js';
 
 /** Upper bound for parsed pickups; protects memory against huge or endlessly repeating calendars. */
 const MAX_EVENTS = 2000;
 /** Safety cap for RRULE expansion steps (DAILY over ~270 years); the real bound is `until`. */
 const MAX_RULE_STEPS = 100000;
+/** Repeating events are expanded this many days ahead by default (two years). */
+const DEFAULT_HORIZON_DAYS = 730;
+/** Longest pickup name kept. */
+const MAX_SUMMARY_LENGTH = 120;
+/** A calendar server that does not answer within this time counts as unreachable. */
+const FETCH_TIMEOUT_MS = 20000;
 
 /**
  * Unescapes an iCalendar TEXT value (RFC 5545 §3.3.11). Done in a single pass so that an escaped
@@ -15,14 +27,28 @@ const MAX_RULE_STEPS = 100000;
 const unescapeText = (v) => v.replace(/\\([nN,;\\])/g, (_, c) => (c === 'n' || c === 'N' ? '\n' : c));
 
 /**
- * Calendar day of a DTSTART / EXDATE value. Dates (VALUE=DATE) and local / TZID times are taken as
+ * Calendar day of a DTSTART / EXDATE / UNTIL value. Dates (VALUE=DATE) and local / TZID times are taken as
  * written; UTC times ("…Z") are converted to the server's local day.
+ * @returns {string|null} 'YYYY-MM-DD'
  */
 function parseDay(value) {
   const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(String(value).trim());
   if (!m) return null;
   if (m[7]) return dayKey(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0))));
   return `${m[1]}-${m[2]}-${m[3]}`;
+}
+
+/**
+ * The `index`-th monthly repetition of `start`. RFC 5545: a monthly rule on the 31st skips months without
+ * that day instead of overflowing into the next month (setMonth turns "Feb 31" into "Mar 3"), so `exists`
+ * tells whether the month has the day at all.
+ * @returns {{day: string, exists: boolean}}
+ */
+function monthlyDay(start, index, step) {
+  const d = dayStart(start);
+  const dayOfMonth = d.getDate();
+  d.setMonth(d.getMonth() + index * step);
+  return { day: dayKey(d), exists: d.getDate() === dayOfMonth };
 }
 
 /**
@@ -39,94 +65,92 @@ function expandRule(start, rule, until) {
   const step = Math.max(1, Number(p.INTERVAL) || 1);
   const count = Number(p.COUNT) || Infinity;
   const end = p.UNTIL ? parseDay(p.UNTIL) : null;
-  const unit = { DAILY: 1, WEEKLY: 7 }[p.FREQ];
-  if (!unit && p.FREQ !== 'MONTHLY') return [start];
-  const out = [];
-  const startDate = unit ? null : dayStart(start).getDate();
-  for (let i = 0; out.length < count && i < MAX_RULE_STEPS; i++) {
-    let day;
-    if (unit) day = addDays(start, i * step * unit);
-    else {
-      const d = dayStart(start);
-      d.setMonth(d.getMonth() + i * step);
-      // RFC 5545: a monthly rule on the 31st skips months without that day instead of
-      // overflowing into the next month (setMonth would turn "Feb 31" into "Mar 3").
-      if (d.getDate() !== startDate) {
-        if (dayKey(d) > until) break;
-        continue;
-      }
-      day = dayKey(d);
-    }
-    if ((end && day > end) || day > until) break;
-    out.push(day);
+  const unitDays = { DAILY: 1, WEEKLY: 7 }[p.FREQ];
+  if (!unitDays && p.FREQ !== 'MONTHLY') return [start];
+  const days = [];
+  for (let i = 0; days.length < count && i < MAX_RULE_STEPS; i++) {
+    const { day, exists } = unitDays ? { day: addDays(start, i * step * unitDays), exists: true } : monthlyDay(start, i, step);
+    if (day > until || (exists && end && day > end)) break;
+    if (exists) days.push(day);
   }
-  return out;
+  return days;
 }
 
+/** The days of a finished VEVENT (none for incomplete or cancelled events). */
+function eventDays(event, until) {
+  if (!event.start || !event.summary || event.status === 'CANCELLED') return [];
+  const days = event.rrule ? expandRule(event.start, event.rrule, until) : [event.start];
+  return days.filter((day) => !event.exdates.has(day));
+}
+
+/** Lines of an iCalendar text with folded continuation lines joined. */
+const unfoldLines = (text) =>
+  String(text || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n[ \t]/g, '')
+    .split('\n');
+
 /**
- * Parses an iCalendar text into pickups `{date: 'YYYY-MM-DD', summary}`, sorted by date.
- * Handles line folding, VALUE=DATE and date-time starts, simple RRULEs and EXDATEs; nested
- * components (VALARM, VTIMEZONE) are ignored.
+ * Parses an iCalendar text into pickups, sorted by date (equal dates by name). The same pickup on the
+ * same day is listed once; when capping very large calendars the latest pickups are kept.
  * @param {string} text
  * @param {{until?: string}} [opts] last day to expand repeating events to (default: two years ahead)
+ * @returns {{date: string, summary: string}[]}
  */
-export function parseIcs(text, { until = addDays(dayKey(new Date()), 730) } = {}) {
-  const lines = String(text || '')
-    .replace(/\r\n?/g, '\n')
-    .replace(/\n[ \t]/g, '') // unfold continuation lines
-    .split('\n');
-  const out = [];
+export function parseIcs(text, { until = addDays(dayKey(new Date()), DEFAULT_HORIZON_DAYS) } = {}) {
+  const pickups = [];
   const seen = new Set();
-  let ev = null;
-  let depth = 0; // nesting below VEVENT (VALARM)
-  for (const line of lines) {
+  let event = null;
+  let depth = 0; // nesting of components inside the current VEVENT (VALARM)
+  for (const line of unfoldLines(text)) {
     const colon = line.indexOf(':');
     if (colon < 0) continue;
-    const head = line.slice(0, colon);
+    const name = line.slice(0, colon).split(';')[0].toUpperCase();
     const value = line.slice(colon + 1);
-    const name = head.split(';')[0].toUpperCase();
+    const component = value.trim().toUpperCase();
     if (name === 'BEGIN') {
-      if (value.trim().toUpperCase() === 'VEVENT') ev = { exdates: new Set() };
-      else if (ev) depth++;
-      continue;
-    }
-    if (name === 'END') {
-      if (ev && depth) depth--;
-      else if (ev && value.trim().toUpperCase() === 'VEVENT') {
-        if (ev.start && ev.summary && ev.status !== 'CANCELLED') {
-          const days = ev.rrule ? expandRule(ev.start, ev.rrule, until) : [ev.start];
-          for (const date of days) {
-            const key = `${date}|${ev.summary}`;
-            if (ev.exdates.has(date) || seen.has(key)) continue;
-            seen.add(key);
-            out.push({ date, summary: ev.summary });
-          }
+      if (component === 'VEVENT') event = { exdates: new Set() };
+      else if (event) depth++;
+    } else if (name === 'END') {
+      if (event && depth) depth--;
+      else if (event && component === 'VEVENT') {
+        for (const date of eventDays(event, until)) {
+          const key = `${date}|${event.summary}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          pickups.push({ date, summary: event.summary });
         }
-        ev = null;
+        event = null;
       }
-      continue;
+    } else if (event && !depth) {
+      readProperty(event, name, value);
     }
-    if (!ev || depth) continue;
-    if (name === 'DTSTART') ev.start = parseDay(value);
-    else if (name === 'SUMMARY') ev.summary = unescapeText(value).trim().slice(0, 120);
-    else if (name === 'RRULE') ev.rrule = value.trim();
-    else if (name === 'STATUS') ev.status = value.trim().toUpperCase();
-    else if (name === 'EXDATE') for (const v of value.split(',')) ev.exdates.add(parseDay(v));
   }
   // Keep the latest pickups when capping: upcoming dates matter, very old history does not.
-  return out.sort((a, b) => a.date.localeCompare(b.date) || a.summary.localeCompare(b.summary)).slice(-MAX_EVENTS);
+  return pickups.sort((a, b) => a.date.localeCompare(b.date) || a.summary.localeCompare(b.summary)).slice(-MAX_EVENTS);
+}
+
+/** Stores one property of a VEVENT that matters for pickups. */
+function readProperty(event, name, value) {
+  if (name === 'DTSTART') event.start = parseDay(value);
+  else if (name === 'SUMMARY') event.summary = unescapeText(value).trim().slice(0, MAX_SUMMARY_LENGTH);
+  else if (name === 'RRULE') event.rrule = value.trim();
+  else if (name === 'STATUS') event.status = value.trim().toUpperCase();
+  else if (name === 'EXDATE') for (const v of value.split(',')) event.exdates.add(parseDay(v));
 }
 
 /**
- * Downloads an ICS address and returns its text (throws with a readable message).
- * Times out after 20 s so a hanging server cannot block the refresh loop.
- * @param {string} url
+ * Downloads a calendar address.
+ * @param {string} url http(s) address
  * @param {typeof fetch} [fetchImpl]
+ * @returns {Promise<string>} the iCalendar text
+ * @throws {Error} `HTTP <status>` for an error answer, network errors and timeouts as thrown by fetch
+ * @throws {LocalizedError} `waste.notICalendar` if the answer is no calendar (e.g. a web page)
  */
 export async function fetchIcs(url, fetchImpl = (...a) => fetch(...a)) {
-  const res = await fetchImpl(url, { signal: AbortSignal.timeout(20000), headers: { Accept: 'text/calendar, */*' } });
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { Accept: 'text/calendar, */*' } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = await res.text();
-  if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error('Antwort ist kein iCalendar (ICS)');
+  if (!/BEGIN:VCALENDAR/i.test(text)) throw new LocalizedError('waste.notICalendar');
   return text;
 }

@@ -29,8 +29,8 @@ export function EnergyPartWidget({ energy: e, w }: { energy: EnergyValues; w: Wi
   const chart = part.startsWith('chart');
   const series = useEnergySeries(chart ? 24 : 0);
   const label = t(widgetPart(w)?.label ?? WIDGETS.energyPart.label);
-  if (!e.enabled) return <WidgetNote type="energyPart" title={label} text={t('Kein Energiesystem eingerichtet.')} />;
-  const missing = <WidgetNote type="energyPart" title={label} text={t('Für diese Anzeige fehlt der Datenpunkt (Einstellungen → Energie).')} />;
+  if (!e.enabled) return <WidgetNote type="energyPart" title={label} text={t('customDashboard.noEnergySystemConfigured')} />;
+  const missing = <WidgetNote type="energyPart" title={label} text={t('customDashboard.thisDisplayIsMissingIts')} />;
   const kw = (v: number) => num(v / 1000, 1);
   if (chart) {
     const list = part === 'chartPower' ? series.power : part === 'chartFlow' ? series.flow : series.soc;
@@ -40,7 +40,7 @@ export function EnergyPartWidget({ energy: e, w }: { energy: EnergyValues; w: Wi
         {list.some((s) => s.data.length > 1) ? (
           part === 'chartSoc' ? <AreaChart series={list} unit="%" height={160} format={(v) => `${Math.round(v)}`} /> : <AreaChart series={list} unit="kW" format={kw} />
         ) : (
-          <p className="text-sm text-muted">{t('Noch kein Verlauf vorhanden.')}</p>
+          <p className="text-sm text-muted">{t('customDashboard.noHistoryAvailableYet')}</p>
         )}
       </HudPanel>
     );
@@ -50,23 +50,23 @@ export function EnergyPartWidget({ energy: e, w }: { energy: EnergyValues; w: Wi
   switch (part) {
     case 'production': {
       const p = power(e.pv);
-      return <HudPanel title={label} color={C.solar}><EnergyValue {...p} sub={e.dailyYield != null ? t('Heute {value} kWh', { value: num(e.dailyYield, 1) }) : undefined} /></HudPanel>;
+      return <HudPanel title={label} color={C.solar}><EnergyValue {...p} sub={e.dailyYield != null ? t('common.todayValueKwh', { value: num(e.dailyYield, 1) }) : undefined} /></HudPanel>;
     }
     case 'consumption': {
       const p = power(e.home);
-      return <HudPanel title={label} color={C.violet}><EnergyValue {...p} sub={t('Hausverbrauch')} /></HudPanel>;
+      return <HudPanel title={label} color={C.violet}><EnergyValue {...p} sub={t('customDashboard.houseConsumption')} /></HudPanel>;
     }
     case 'grid': {
       if (!e.hasGrid) return missing;
       const p = power(Math.abs(e.grid));
-      return <HudPanel title={label} color={C.cyan}><EnergyValue {...p} sub={t(e.grid > IDLE_W ? 'Netzbezug' : e.grid < -IDLE_W ? 'Einspeisung' : 'Ausgeglichen')} /></HudPanel>;
+      return <HudPanel title={label} color={C.cyan}><EnergyValue {...p} sub={t(e.grid > IDLE_W ? 'common.gridImport' : e.grid < -IDLE_W ? 'common.gridExport' : 'customDashboard.balanced')} /></HudPanel>;
     }
     case 'battery': {
       if (!e.hasBattery && e.soc == null) return missing;
       const charging = e.battery < -IDLE_W;
       const p = power(Math.abs(e.battery));
       const idle = !charging && e.battery <= IDLE_W;
-      const state = t(charging ? 'lädt' : idle ? 'Ruhezustand' : 'entlädt');
+      const state = t(charging ? 'customDashboard.charging' : idle ? 'common.idle' : 'customDashboard.discharging');
       return (
         <HudPanel title={label} color={C.green}>
           {e.soc != null ? (
@@ -80,10 +80,10 @@ export function EnergyPartWidget({ energy: e, w }: { energy: EnergyValues; w: Wi
       );
     }
     case 'autarky':
-      return pct(e.autarky, C.green, t('Anteil aus eigener Erzeugung'));
+      return pct(e.autarky, C.green, t('customDashboard.shareFromOwnProduction'));
     case 'selfConsumption':
-      return pct(e.selfConsumption, C.cyan, t('Selbst genutzter Solarstrom'));
+      return pct(e.selfConsumption, C.cyan, t('customDashboard.selfConsumedSolarPower'));
     default:
-      return <WidgetNote type="energyPart" title={label} text={t('Unbekannte Anzeige – bitte über ⚙ neu wählen.')} />;
+      return <WidgetNote type="energyPart" title={label} text={t('common.unknownDisplayPleaseChooseIt')} />;
   }
 }

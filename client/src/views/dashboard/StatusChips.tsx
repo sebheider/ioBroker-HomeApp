@@ -52,7 +52,7 @@ export function StatusChips({ o, energy, max, strips = false }: { o: Overview; e
   }
   if (o.openContacts.length) {
     const names = o.openContacts.map((d) => d.name).slice(0, 2).join(', ');
-    chips.push({ key: 'open', color: C.alert, icon: <DoorOpen size={13} />, text: t('{names} offen', { names }), view: 'rooms' });
+    chips.push({ key: 'open', color: C.alert, icon: <DoorOpen size={13} />, text: t('dashboard.namesOpen', { names }), view: 'rooms' });
   }
   if (nextWaste && wasteIn <= 2) {
     chips.push({ key: 'waste', color: wasteIn <= 1 ? C.amber : '#a3e635', icon: <Trash2 size={13} />, text: pickupText(nextWaste, new Date(now)), view: 'home', onClick: () => showNotifications(true) });
@@ -67,24 +67,24 @@ export function StatusChips({ o, energy, max, strips = false }: { o: Overview; e
       color: printColor,
       icon: <Printer3d size={13} />,
       text: printLeft != null
-        ? t('3D-Druck {progress} % · noch {time}', { progress: printPct ?? '–', time: duration(printLeft) })
-        : t('3D-Druck {progress} %', { progress: printPct ?? '–' }),
+        ? t('dashboard.n3dPrintProgressTimeRemaining', { progress: printPct ?? '–', time: duration(printLeft) })
+        : t('dashboard.n3dPrintProgress', { progress: printPct ?? '–' }),
       view: 'printer',
     });
   }
   if (music && musicTitle && !strips) {
     const title = musicTitle.length > 42 ? `${musicTitle.slice(0, 41)}…` : musicTitle;
-    chips.push({ key: 'music', color: '#1ed760', icon: <Music size={13} />, text: musicPlaying ? title : t('Pausiert: {title}', { title }), view: 'spotify' });
+    chips.push({ key: 'music', color: '#1ed760', icon: <Music size={13} />, text: musicPlaying ? title : t('dashboard.pausedTitle', { title }), view: 'spotify' });
   }
   if (o.lights.length) {
     const n = o.lightsOn.length;
-    chips.push({ key: 'lights', color: C.amber, icon: <Lightbulb size={13} />, text: n ? t(n === 1 ? '{count} Licht an' : '{count} Lichter an', { count: n }) : t('Alle Lichter sind aus.'), view: 'lights' });
+    chips.push({ key: 'lights', color: C.amber, icon: <Lightbulb size={13} />, text: n ? t(n === 1 ? 'common.countLightOn' : 'common.countLightsOn', { count: n }) : t('common.allLightsAreOff'), view: 'lights' });
   }
-  if (o.heatingRooms) chips.push({ key: 'heat', color: C.heat, icon: <Flame size={13} />, text: t(o.heatingRooms === 1 ? 'Heizt in {count} Raum' : 'Heizt in {count} Räumen', { count: o.heatingRooms }), view: 'climate' });
-  if (energy.enabled && energy.pv > IDLE_W) chips.push({ key: 'pv', color: C.solar, icon: <Sun size={13} />, text: t('{power} Solar', { power: powerText(energy.pv) }), view: 'energy' });
-  if (cams) chips.push({ key: 'cams', color: C.violet, icon: <Camera size={13} />, text: `${cams} ${t(cams === 1 ? 'Kamera' : 'Kameras')} ${t(camsOnline ? 'online' : 'offline')}`, view: 'cameras' });
+  if (o.heatingRooms) chips.push({ key: 'heat', color: C.heat, icon: <Flame size={13} />, text: t(o.heatingRooms === 1 ? 'dashboard.heatingInCountRoom' : 'dashboard.heatingInCountRooms', { count: o.heatingRooms }), view: 'climate' });
+  if (energy.enabled && energy.pv > IDLE_W) chips.push({ key: 'pv', color: C.solar, icon: <Sun size={13} />, text: t('dashboard.powerSolar', { power: powerText(energy.pv) }), view: 'energy' });
+  if (cams) chips.push({ key: 'cams', color: C.violet, icon: <Camera size={13} />, text: t(cams === 1 ? 'common.countCamera' : 'common.countCameras', { count: cams }) + ' ' + t(camsOnline ? 'common.online' : 'common.offline2'), view: 'cameras' });
   if (last && now - last.ts < 10 * 60e3) {
-    chips.push({ key: 'motion', color: KIND_STYLE[last.kind].color, icon: <KindIcon kind={last.kind} size={13} />, text: t('{kind}: {name} {time}', { kind: t(MOTION_LABEL[last.kind]), name: last.name, time: timeAgo(last.ts) }), view: 'cameras' });
+    chips.push({ key: 'motion', color: KIND_STYLE[last.kind].color, icon: <KindIcon kind={last.kind} size={13} />, text: t('dashboard.kindNameTime', { kind: t(MOTION_LABEL[last.kind]), name: last.name, time: timeAgo(last.ts) }), view: 'cameras' });
   }
   return (
     <div className={`flex flex-wrap gap-2 ${max ? 'mt-3' : 'mt-4'}`}>

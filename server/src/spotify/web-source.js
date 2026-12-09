@@ -1,15 +1,35 @@
 /**
- * Player source for a connected Spotify account (Web API, access token renewed with the refresh token).
+ * Player source for a connected Spotify account: the Web API with the stored refresh token (the access token
+ * is renewed automatically, a rotated refresh token is reported to be stored).
+ *
+ * The SpotifyService (service.js) polls {@link SpotifyWebSource#read} and forwards the browser's requests
+ * (devices, search, playlists, queue, recently played, commands). Error answers become SpotifyErrors with a
+ * localized text (see api.js); a revoked login is `fatal` (polling stops until a new login).
  */
-import { finiteOrNull } from '../util/number.js';
+import { tr } from '../i18n/index.js';
 import { ACCOUNTS, API, SEARCH_LIMIT, SpotifyError, spotifyFetch, spotifyMessage } from './api.js';
-import { collection, list, normalizeDevices, normalizeItem, normalizePlayback, normalizeSearch } from './normalize.js';
+import { list, normalizeDevices, normalizeItem, normalizePlayback, normalizeSearch, playlistCollection } from './normalize.js';
 
-/** Talks to the Web API with the stored refresh token (access token renewed automatically). */
+/** An access token is renewed this long before it expires. */
+const TOKEN_RENEW_MARGIN_MS = 60000;
+/** Lifetime of an access token if Spotify does not tell (seconds). */
+const DEFAULT_TOKEN_LIFETIME_S = 3600;
+/** Pause after a 429 answer without a Retry-After header (seconds). */
+const DEFAULT_RETRY_AFTER_S = 5;
+/** Playlists, queue entries and recently played tracks requested / passed on. */
+const PLAYLIST_LIMIT = 50;
+const QUEUE_MAX = 20;
+const RECENT_LIMIT = 30;
+const RECENT_MAX = 20;
+/** Token errors that mean the login is gone for good. */
+const REVOKED_ERRORS = new Set(['invalid_grant', 'invalid_client']);
+
+/** Talks to the Web API with the stored refresh token. */
 export class SpotifyWebSource {
   /**
-   * @param {object} cfg sanitized `spotify` configuration
-   * @param {{fetchImpl?: typeof fetch, onRefreshToken?: (token: string) => void, retryDelay?: number}} opts
+   * @param {object} cfg sanitized `spotify` configuration (client id and refresh token)
+   * @param {{fetchImpl?: typeof fetch, onRefreshToken?: (token: string) => void, retryDelay?: number}} [opts]
+   *   `onRefreshToken` receives a rotated refresh token; `fetchImpl` and `retryDelay` are test hooks
    */
   constructor(cfg, { fetchImpl = (...a) => fetch(...a), onRefreshToken, retryDelay } = {}) {
     this.cfg = { ...cfg };
@@ -20,14 +40,20 @@ export class SpotifyWebSource {
     this.refreshing = null;
   }
 
-  /** Valid access token; parallel callers share one renewal. */
+  /**
+   * A valid access token; parallel callers share one renewal.
+   * @returns {Promise<string>}
+   */
   token() {
-    if (this.access && Date.now() < this.expires - 60000) return Promise.resolve(this.access);
+    if (this.access && Date.now() < this.expires - TOKEN_RENEW_MARGIN_MS) return Promise.resolve(this.access);
     this.refreshing ??= this.refresh().finally(() => (this.refreshing = null));
     return this.refreshing;
   }
 
-  /** Exchanges the refresh token for an access token (Spotify may rotate the refresh token). */
+  /**
+   * Exchanges the refresh token for an access token (Spotify may rotate the refresh token).
+   * @throws {SpotifyError} status 401; `fatal` when the login was revoked
+   */
   async refresh() {
     const res = await this.fetch(`${ACCOUNTS}/api/token`, {
       method: 'POST',
@@ -36,13 +62,14 @@ export class SpotifyWebSource {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const revoked = data.error === 'invalid_grant' || data.error === 'invalid_client';
-      const err = new SpotifyError(401, revoked ? 'Spotify-Anmeldung abgelaufen oder widerrufen – in den Einstellungen neu verbinden.' : `Spotify-Anmeldung fehlgeschlagen (${data.error_description || data.error || res.status}).`);
+      const revoked = REVOKED_ERRORS.has(data.error);
+      const reason = data.error_description || data.error || res.status;
+      const err = new SpotifyError(401, revoked ? 'spotify.loginExpiredOrRevoked' : tr('spotify.loginRenewalFailed', { reason }));
       err.fatal = revoked;
       throw err;
     }
     this.access = data.access_token;
-    this.expires = Date.now() + (Number(data.expires_in) || 3600) * 1000;
+    this.expires = Date.now() + (Number(data.expires_in) || DEFAULT_TOKEN_LIFETIME_S) * 1000;
     // PKCE refresh tokens may be rotated: the new one has to be stored
     if (data.refresh_token && data.refresh_token !== this.cfg.refreshToken) {
       this.cfg.refreshToken = data.refresh_token;
@@ -51,7 +78,14 @@ export class SpotifyWebSource {
     return this.access;
   }
 
-  /** Request to the Web API; a rejected access token is renewed once. Empty answers resolve to null. */
+  /**
+   * Request to the Web API; a rejected access token is renewed once.
+   * @param {string} method
+   * @param {string} path below the API base, e.g. `/me/player`
+   * @param {{query?: Record<string, unknown>, body?: unknown}} [opts]
+   * @returns {Promise<unknown>} the parsed answer, null for empty answers
+   * @throws {SpotifyError} for error answers (`reason`, `retryAfter` on 429)
+   */
   async call(method, path, { query, body } = {}) {
     for (let attempt = 0; ; attempt++) {
       const token = await this.token();
@@ -66,18 +100,9 @@ export class SpotifyWebSource {
         this.access = null;
         continue;
       }
-      const raw = res.status === 204 ? '' : await res.text();
-      let data = null;
-      try {
-        data = raw ? JSON.parse(raw) : null;
-      } catch {
-        data = null;
-      }
+      const data = await readJson(res);
       if (res.ok) return data;
-      const e = data?.error;
-      const err = new SpotifyError(res.status, spotifyMessage(res.status, e?.reason ?? null, typeof e === 'string' ? e : e?.message ?? ''), e?.reason ?? null);
-      if (res.status === 429) err.retryAfter = Number(res.headers.get('retry-after')) || 5;
-      throw err;
+      throw apiError(res, data?.error);
     }
   }
 
@@ -98,33 +123,35 @@ export class SpotifyWebSource {
 
   /** Playlists of the account. */
   async playlists() {
-    const r = await this.call('GET', '/me/playlists', { query: { limit: 50 } });
-    return list(r?.items).filter((p) => p.uri).map((p) => collection('playlist', p, p.owner?.display_name ?? '', finiteOrNull(p.items?.total ?? p.tracks?.total)));
+    const r = await this.call('GET', '/me/playlists', { query: { limit: PLAYLIST_LIMIT } });
+    return list(r?.items).filter((p) => p.uri).map(playlistCollection);
   }
 
   /** Playback queue. */
   async queue() {
     const r = await this.call('GET', '/me/player/queue');
-    return list(r?.queue).map(normalizeItem).filter(Boolean).slice(0, 20);
+    return list(r?.queue).map(normalizeItem).filter(Boolean).slice(0, QUEUE_MAX);
   }
 
-  /** Recently played tracks. */
+  /** Recently played tracks, each one only once. */
   async recent() {
-    const r = await this.call('GET', '/me/player/recently-played', { query: { limit: 30 } });
+    const r = await this.call('GET', '/me/player/recently-played', { query: { limit: RECENT_LIMIT } });
     const seen = new Set();
-    return list(r?.items).map((i) => normalizeItem(i.track)).filter((t) => t && !seen.has(t.uri) && seen.add(t.uri)).slice(0, 20);
+    return list(r?.items)
+      .map((i) => normalizeItem(i.track))
+      .filter((t) => t && !seen.has(t.uri) && seen.add(t.uri))
+      .slice(0, RECENT_MAX);
   }
 
-  /** Executes a sanitized command (see {@link sanitizeCommand}). */
+  /**
+   * Executes a sanitized command (see sanitizeCommand in commands.js).
+   * @param {object} c
+   * @returns {Promise<unknown>} the (usually empty) answer
+   */
   async command(c) {
-    const device = c.deviceId ? { device_id: c.deviceId } : undefined;
     switch (c.action) {
-      case 'play': {
-        let body;
-        if (c.uris) body = { uris: c.uris };
-        else if (c.contextUri) body = { context_uri: c.contextUri, ...(c.offsetUri ? { offset: { uri: c.offsetUri } } : {}) };
-        return this.call('PUT', '/me/player/play', { query: device, body });
-      }
+      case 'play':
+        return this.call('PUT', '/me/player/play', { query: c.deviceId ? { device_id: c.deviceId } : undefined, body: playBody(c) });
       case 'pause':
         return this.call('PUT', '/me/player/pause');
       case 'next':
@@ -147,4 +174,30 @@ export class SpotifyWebSource {
   }
 
   close() {}
+}
+
+/** Body of a `play` command: tracks, a context with optional start track, or none (resume). */
+function playBody(c) {
+  if (c.uris) return { uris: c.uris };
+  if (c.contextUri) return { context_uri: c.contextUri, ...(c.offsetUri ? { offset: { uri: c.offsetUri } } : {}) };
+  return undefined;
+}
+
+/** The JSON of an answer; null for empty answers (204) and anything that is no JSON. */
+async function readJson(res) {
+  const raw = res.status === 204 ? '' : await res.text();
+  try {
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** SpotifyError for an error answer (`error` is an object with message and reason, or a string). */
+function apiError(res, error) {
+  const reason = error?.reason ?? null;
+  const message = typeof error === 'string' ? error : error?.message ?? '';
+  const err = new SpotifyError(res.status, spotifyMessage(res.status, reason, message), { reason });
+  if (res.status === 429) err.retryAfter = Number(res.headers.get('retry-after')) || DEFAULT_RETRY_AFTER_S;
+  return err;
 }

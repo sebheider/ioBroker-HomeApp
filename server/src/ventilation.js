@@ -1,5 +1,5 @@
 /**
- * Ventilation advice ("Lüftungsempfehlung").
+ * Ventilation advice.
  *
  * Compares every configured room with the outdoor air and tells when opening the window helps:
  *   - CO₂ above `co2Max` (ppm)                         -> ventilate (warning above `co2Warn`)
@@ -7,7 +7,7 @@
  *     less water (absolute humidity)                  -> ventilate (dry the room)
  *   - optional cooling: room warmer than `coolAbove` °C and outdoors at least `coolDifference` K cooler
  *     without bringing in more moisture               -> ventilate (cool down)
- *   - window open (contact) while a reason holds -> "airing" (no hint)
+ *   - window open (contact) while a reason holds       -> "airing" (no hint)
  *   - window open (contact) while the outdoor air is clearly more humid and nothing else requires
  *     airing                                          -> close the window
  * The comparison uses absolute humidity, because 70 % at 5 °C outdoors is much drier air than
@@ -15,60 +15,92 @@
  * 1 K cooling) keep a recommendation from flickering.
  *
  * Outdoor values: datapoints of the section, otherwise the local weather station (weather.states),
- * otherwise the internet weather (Open-Meteo, current conditions).
+ * otherwise the internet weather (Open-Meteo, current conditions, fetched by app/context.js).
  * Rooms: configured list; if it is empty, rooms are derived from the devices (sensors of kind
  * temperature / humidity / co2 / window, thermostats). Wall displays with a CO₂ sensor (kiosk agents)
  * are added automatically unless a room already uses their CO₂ datapoint.
  *
- * Recommendations are published as hints in the shape of the user-defined alerts.
+ * Data flow: app/events.js forwards every state change to {@link VentilationService#onState} and pushes
+ * {@link VentilationService#data} to the browsers on `change`; the notification fan-out adds
+ * {@link VentilationService#hints} (alert shape) to the alerts. The messages are localized texts, so every
+ * browser reads them in its language and a push notification in the server language.
  */
 import { EventEmitter } from 'node:events';
-import { round } from './util/number.js';
+import { computedText, intlTag, renderValue, tr } from './i18n/index.js';
 import { KIOSK_PREFIX, isKioskId } from './kiosk.js';
+import { clampNumber, round } from './util/number.js';
+import { trimText } from './util/text.js';
 
 /** Severities a ventilation hint may have. */
 export const VENT_SEVERITIES = ['warning', 'info'];
-const OUTSIDE = /außen|aussen|wetter|garten|terrasse|balkon/i;
+/** Rooms outdoors take no part in the rooms derived from the devices (German and English names). */
+const OUTSIDE = /außen|aussen|wetter|garten|terrasse|balkon|outdoor|outside|weather|garden|terrace|patio|balcony/i;
+/** Periodic re-evaluation (the outdoor air and open windows change without a state change of a room). */
 const TICK_MS = 60 * 1000;
+/** The internet weather is asked at most this often. */
 const OUTDOOR_FETCH_MS = 10 * 60 * 1000;
+/** State changes are evaluated after this pause, so a burst of changes costs one evaluation. */
+const DEBOUNCE_MS = 2000;
+const MAX_ROOMS = 40;
+const MAX_ID_LENGTH = 200;
+/** A held recommendation ends only this far below its threshold. */
+const CO2_HYSTERESIS = 100; // ppm
+const HUMIDITY_HYSTERESIS = 3; // % relative humidity
+const COOLING_HYSTERESIS = 1; // K
 
-const num = (v) => {
+/** A finite number from a number or numeric text, otherwise null. */
+const toNumber = (v) => {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
   return Number.isFinite(n) ? n : null;
 };
+/** Whether the value of a window contact means "open". */
 const isOpen = (v) => v === true || v === 1 || v === 'true' || v === 'open' || v === 'opened' || (typeof v === 'number' && v > 0);
-const de = (v, d = 1) => String(round(v, d)).replace('.', ',');
-const id = (v, max = 200) => String(v ?? '').trim().slice(0, max);
-const limit = (v, min, max, fallback) => {
-  const n = num(v);
-  return n === null ? fallback : Math.min(max, Math.max(min, n));
-};
+/** A setting limited to [min, max]; missing and non-numeric values give `fallback`. */
+const limit = (v, min, max, fallback) => clampNumber(toNumber(v), min, max, fallback);
+/** One decimal place without a negative zero; null stays null. */
+const round1 = (v) => (v === null ? null : round(v, 1) || 0);
 
-/** Absolute humidity in g/m³ from temperature (°C) and relative humidity (%), Magnus formula. */
+/** A measured value with one decimal place, in the number format of the receiver ("5,8" / "5.8"). */
+const decimal = (value) =>
+  computedText((locale) => new Intl.NumberFormat(intlTag(locale), { maximumFractionDigits: 1, useGrouping: false }).format(round1(value)));
+
+/** Localized texts joined with a fixed separator. */
+const joinTexts = (items, separator) => computedText((locale) => items.map((item) => renderValue(item, locale)).join(separator));
+
+/**
+ * Absolute humidity from temperature and relative humidity (Magnus formula).
+ * @param {number|null} t temperature in °C
+ * @param {number|null} rh relative humidity in %
+ * @returns {number|null} g/m³, or null if a value is missing
+ */
 export function absoluteHumidity(t, rh) {
-  if (num(t) === null || num(rh) === null) return null;
-  const sat = 6.112 * Math.exp((17.62 * t) / (243.12 + t)); // saturation vapour pressure in hPa
-  return (sat * rh * 2.1674) / (273.15 + t);
+  if (toNumber(t) === null || toNumber(rh) === null) return null;
+  const saturation = 6.112 * Math.exp((17.62 * t) / (243.12 + t)); // saturation vapour pressure in hPa
+  return (saturation * rh * 2.1674) / (273.15 + t);
 }
 
-/** Cleans the `ventilation` config section. */
-export function sanitizeVentilation(v = {}) {
-  const s = v && typeof v === 'object' ? v : {};
+/**
+ * Cleans the `ventilation` config section.
+ * @param {unknown} [section] stored section
+ * @returns {object} the section with every field in its range (see the module comment for the meaning)
+ */
+export function sanitizeVentilation(section = {}) {
+  const s = section && typeof section === 'object' ? section : {};
   const rooms = (Array.isArray(s.rooms) ? s.rooms : [])
     .filter((r) => r && typeof r === 'object' && (r.humidity || r.co2))
-    .slice(0, 40)
+    .slice(0, MAX_ROOMS)
     .map((r, i) => ({
-      id: id(r.id || `raum_${i + 1}`, 40),
-      room: id(r.room, 40),
-      name: id(r.name, 60),
-      temperature: id(r.temperature),
-      humidity: id(r.humidity),
-      co2: id(r.co2),
-      window: id(r.window),
+      id: trimText(r.id || `raum_${i + 1}`, 40),
+      room: trimText(r.room, 40),
+      name: trimText(r.name, 60),
+      temperature: trimText(r.temperature, MAX_ID_LENGTH),
+      humidity: trimText(r.humidity, MAX_ID_LENGTH),
+      co2: trimText(r.co2, MAX_ID_LENGTH),
+      window: trimText(r.window, MAX_ID_LENGTH),
     }));
   return {
     enabled: s.enabled === true,
-    outdoor: { temperature: id(s.outdoor?.temperature), humidity: id(s.outdoor?.humidity) },
+    outdoor: { temperature: trimText(s.outdoor?.temperature, MAX_ID_LENGTH), humidity: trimText(s.outdoor?.humidity, MAX_ID_LENGTH) },
     rooms,
     humidityMax: limit(s.humidityMax, 30, 95, 60),
     minDifference: limit(s.minDifference, 0.2, 10, 1),
@@ -82,20 +114,25 @@ export function sanitizeVentilation(v = {}) {
   };
 }
 
-/** Rooms derived from the devices: every room with a humidity or CO₂ sensor (outdoor rooms excluded). */
+/**
+ * Rooms derived from the devices: every room with a humidity or CO₂ sensor (outdoor rooms excluded);
+ * the temperature comes from a sensor or the current value of a thermostat.
+ * @param {{rooms?: object[], devices?: object[]}} cfg effective configuration
+ * @returns {{id: string, room: string, name: string, temperature: string, humidity: string, co2: string, window: string}[]}
+ */
 export function autoRooms(cfg) {
-  const out = [];
+  const rooms = [];
   for (const room of cfg.rooms || []) {
     if (OUTSIDE.test(`${room.id} ${room.name}`)) continue;
-    const devs = (cfg.devices || []).filter((d) => d.room === room.id);
-    const sensor = (kind) => devs.find((d) => d.type === 'sensor' && d.options?.kind === kind)?.states?.value || '';
+    const devices = (cfg.devices || []).filter((d) => d.room === room.id);
+    const sensor = (kind) => devices.find((d) => d.type === 'sensor' && d.options?.kind === kind)?.states?.value || '';
     const humidity = sensor('humidity');
     const co2 = sensor('co2');
     if (!humidity && !co2) continue;
-    const thermo = devs.find((d) => ['thermostat', 'climate'].includes(d.type) && d.states?.current)?.states.current;
-    out.push({ id: room.id, room: room.id, name: '', temperature: sensor('temperature') || thermo || '', humidity, co2, window: sensor('window') });
+    const thermostat = devices.find((d) => ['thermostat', 'climate'].includes(d.type) && d.states?.current)?.states.current;
+    rooms.push({ id: room.id, room: room.id, name: '', temperature: sensor('temperature') || thermostat || '', humidity, co2, window: sensor('window') });
   }
-  return out;
+  return rooms;
 }
 
 /**
@@ -103,6 +140,7 @@ export function autoRooms(cfg) {
  * report – null while offline or without a valid reading, like the CO₂ traffic light of the browser.
  * @param {{id: string, name?: string, online?: boolean, values?: Record<string, unknown>}[]} agents
  * @param {{co2?: string}[]} [rooms] rooms of the advice
+ * @returns {{id: string, room: string, name: string, kioskCo2: number|null}[]}
  */
 export function kioskRooms(agents, rooms = []) {
   const used = new Set(rooms.map((r) => r.co2).filter(Boolean));
@@ -118,7 +156,11 @@ export function kioskRooms(agents, rooms = []) {
 /** Readings of a wall display that change its share of the advice. */
 const isKioskReading = (id) => isKioskId(id) && /\.(co2|online)$/.test(id);
 
-/** Outdoor datapoints: section, otherwise the local weather station. */
+/**
+ * Outdoor datapoints: those of the section, otherwise the local weather station.
+ * @param {object} cfg effective configuration
+ * @returns {{temperature: string, humidity: string}}
+ */
 export function outdoorIds(cfg) {
   const v = cfg.ventilation || {};
   return {
@@ -127,13 +169,29 @@ export function outdoorIds(cfg) {
   };
 }
 
-/** Every datapoint the ventilation advice reads (to subscribe them). */
+/**
+ * Every datapoint the ventilation advice reads (to subscribe them).
+ * @param {object} cfg effective configuration
+ * @returns {string[]}
+ */
 export function ventilationStateIds(cfg) {
   const v = sanitizeVentilation(cfg.ventilation);
   if (!v.enabled) return [];
   const rooms = v.rooms.length ? v.rooms : autoRooms(cfg);
-  const o = outdoorIds({ ...cfg, ventilation: v });
-  return [o.temperature, o.humidity, ...rooms.flatMap((r) => [r.temperature, r.humidity, r.co2, r.window])].filter(Boolean);
+  const outdoor = outdoorIds({ ...cfg, ventilation: v });
+  return [outdoor.temperature, outdoor.humidity, ...rooms.flatMap((r) => [r.temperature, r.humidity, r.co2, r.window])].filter(Boolean);
+}
+
+/** Whether airing cools the room down without bringing in noticeably more moisture. */
+function coolingHelps(room, outdoor, drier, cfg, held) {
+  const slack = held ? COOLING_HYSTERESIS : 0;
+  return (
+    room.temperature !== null &&
+    outdoor.temperature !== null &&
+    room.temperature >= cfg.coolAbove - slack &&
+    room.temperature - outdoor.temperature >= cfg.coolDifference - slack &&
+    (drier === null || drier >= -cfg.minDifference)
+  );
 }
 
 /**
@@ -142,47 +200,53 @@ export function ventilationStateIds(cfg) {
  * @param {{temperature: number|null, humidity: number|null}} outdoor
  * @param {ReturnType<typeof sanitizeVentilation>} cfg
  * @param {{status?: string, reasons?: string[]}|null} [prev] previous result (hysteresis)
- * @returns {{status: 'ventilate'|'airing'|'ok'|'close'|'unknown', reasons: string[], severity: string, absHumidity: number|null, outdoorAbs: number|null}}
+ * @returns {{status: 'ventilate'|'airing'|'ok'|'close'|'unknown', reasons: string[], severity: string,
+ *   absHumidity: number|null, outdoorAbs: number|null, humidOutside: boolean}}
  */
 export function evaluateRoom(room, outdoor, cfg, prev = null) {
-  const had = (r) => (prev?.status === 'ventilate' || prev?.status === 'airing') && prev.reasons?.includes(r);
-  const ah = absoluteHumidity(room.temperature, room.humidity);
-  const ahOut = absoluteHumidity(outdoor.temperature, outdoor.humidity);
-  const diff = ah !== null && ahOut !== null ? ah - ahOut : null;
+  const recommended = prev?.status === 'ventilate' || prev?.status === 'airing';
+  const held = (reason) => recommended && Boolean(prev.reasons?.includes(reason));
+  const indoorAbs = absoluteHumidity(room.temperature, room.humidity);
+  const outdoorAbs = absoluteHumidity(outdoor.temperature, outdoor.humidity);
+  // how much less water the outdoor air holds (g/m³); negative: more humid outside
+  const drier = indoorAbs !== null && outdoorAbs !== null ? indoorAbs - outdoorAbs : null;
+  const humid = room.humidity !== null && room.humidity >= cfg.humidityMax - (held('humidity') ? HUMIDITY_HYSTERESIS : 0);
+
   const reasons = [];
-  if (room.co2 !== null && room.co2 >= cfg.co2Max - (had('co2') ? 100 : 0)) reasons.push('co2');
-  const humid = room.humidity !== null && room.humidity >= cfg.humidityMax - (had('humidity') ? 3 : 0);
-  if (humid && diff !== null && diff >= cfg.minDifference / (had('humidity') ? 2 : 1)) reasons.push('humidity');
-  if (
-    cfg.cooling &&
-    room.temperature !== null &&
-    outdoor.temperature !== null &&
-    room.temperature >= cfg.coolAbove - (had('cooling') ? 1 : 0) &&
-    room.temperature - outdoor.temperature >= cfg.coolDifference - (had('cooling') ? 1 : 0) &&
-    (diff === null || diff >= -cfg.minDifference)
-  ) {
-    reasons.push('cooling');
-  }
-  const severity = room.co2 !== null && room.co2 >= cfg.co2Warn ? 'warning' : cfg.severity;
-  const base = { reasons, severity, absHumidity: ah === null ? null : round(ah, 1), outdoorAbs: ahOut === null ? null : round(ahOut, 1), humidOutside: humid && diff !== null && diff < cfg.minDifference };
+  if (room.co2 !== null && room.co2 >= cfg.co2Max - (held('co2') ? CO2_HYSTERESIS : 0)) reasons.push('co2');
+  if (humid && drier !== null && drier >= cfg.minDifference / (held('humidity') ? 2 : 1)) reasons.push('humidity');
+  if (cfg.cooling && coolingHelps(room, outdoor, drier, cfg, held('cooling'))) reasons.push('cooling');
+
+  const result = {
+    reasons,
+    severity: room.co2 !== null && room.co2 >= cfg.co2Warn ? 'warning' : cfg.severity,
+    absHumidity: indoorAbs === null ? null : round(indoorAbs, 1),
+    outdoorAbs: outdoorAbs === null ? null : round(outdoorAbs, 1),
+    humidOutside: humid && drier !== null && drier < cfg.minDifference,
+  };
   // window already open: nothing to recommend, the room is being aired
-  if (reasons.length) return { status: room.windowOpen ? 'airing' : 'ventilate', ...base };
-  if (room.windowOpen && diff !== null && diff <= -cfg.minDifference) return { status: 'close', ...base, reasons: ['humidOutside'] };
-  if (room.co2 === null && ah === null) return { status: 'unknown', ...base };
-  return { status: 'ok', ...base };
+  if (reasons.length) return { status: room.windowOpen ? 'airing' : 'ventilate', ...result };
+  if (room.windowOpen && drier !== null && drier <= -cfg.minDifference) return { status: 'close', ...result, reasons: ['humidOutside'] };
+  if (room.co2 === null && indoorAbs === null) return { status: 'unknown', ...result };
+  return { status: 'ok', ...result };
 }
 
-/** Text of a recommendation. */
+/**
+ * Text of a recommendation ("Wohnzimmer lüften: CO₂ 1200 ppm" / "Ventilate Wohnzimmer: CO₂ 1200 ppm").
+ * @param {string} name room name (user data)
+ * @param {ReturnType<typeof evaluateRoom>} r result of the room
+ * @param {{co2: number|null, humidity: number|null, temperature: number|null, outdoorTemperature: number|null}} values
+ * @returns {import('./i18n/index.js').I18nText}
+ */
 export function adviceText(name, r, values) {
-  if (r.status === 'close') return `${name}: Fenster schließen – die Außenluft ist feuchter (${de(r.outdoorAbs)} statt ${de(r.absHumidity)} g/m³)`;
-  const why = r.reasons.map((x) =>
-    x === 'co2'
-      ? `CO₂ ${Math.round(values.co2)} ppm`
-      : x === 'humidity'
-        ? `Luftfeuchte ${Math.round(values.humidity)} %, außen trockener (${de(r.outdoorAbs)} statt ${de(r.absHumidity)} g/m³)`
-        : `${de(values.temperature)} °C, draußen ${de(values.outdoorTemperature)} °C`,
-  );
-  return `${name} lüften: ${why.join(' · ')}`;
+  const moisture = { outdoor: decimal(r.outdoorAbs), indoor: decimal(r.absHumidity) };
+  if (r.status === 'close') return tr('ventilation.closeWindowAdvice', { room: name, ...moisture });
+  const reasons = r.reasons.map((reason) => {
+    if (reason === 'co2') return tr('ventilation.reasonCo2', { co2: Math.round(values.co2) });
+    if (reason === 'humidity') return tr('ventilation.reasonHumidity', { humidity: Math.round(values.humidity), ...moisture });
+    return tr('ventilation.reasonCooling', { indoor: decimal(values.temperature), outdoor: decimal(values.outdoorTemperature) });
+  });
+  return tr('ventilation.ventilateAdvice', { room: name, reasons: joinTexts(reasons, ' · ') });
 }
 
 /** Computes the advice continuously and emits `change` when it changes. */
@@ -192,7 +256,7 @@ export class VentilationService extends EventEmitter {
    * @param {() => object} deps.getConfig effective configuration
    * @param {(id: string) => unknown} deps.getValue current value of a datapoint
    * @param {() => Promise<{temperature: number|null, humidity: number|null}|null>} [deps.fetchOutdoor] internet fallback
-   * @param {() => object[]} [deps.getKioskAgents] wall displays with a CO₂ sensor (see `kioskRooms`)
+   * @param {() => object[]} [deps.getKioskAgents] wall displays with a CO₂ sensor (see {@link kioskRooms})
    * @param {() => number} [deps.now]
    */
   constructor({ getConfig, getValue, fetchOutdoor = async () => null, getKioskAgents = () => [], now = () => Date.now() }) {
@@ -200,13 +264,18 @@ export class VentilationService extends EventEmitter {
     Object.assign(this, { getConfig, getValue, fetchOutdoor, getKioskAgents, now });
     this.cfg = sanitizeVentilation();
     this.rooms = [];
+    this.roomNames = new Map();
     this.ids = new Set();
-    this.results = new Map(); // room id -> {status, reasons, since, …}
-    this.internet = null; // last internet outdoor values
+    this.outdoorIds = { temperature: '', humidity: '' };
+    /** room id -> {status, reasons, since} of the last evaluation (hysteresis, start time) */
+    this.results = new Map();
+    /** Last outdoor values of the internet weather and when they were requested. */
+    this.internet = null;
     this.internetAt = 0;
     this.timer = null;
     this.debounce = null;
-    this.sig = '';
+    /** Signature of the last emitted state (see {@link evaluate}). */
+    this.signature = '';
     this.state = this.emptyState();
   }
 
@@ -215,7 +284,7 @@ export class VentilationService extends EventEmitter {
     return { enabled: false, outdoor: null, rooms: [] };
   }
 
-  /** Re-reads the configuration (after saving the settings). */
+  /** Re-reads the configuration (after saving the settings) and evaluates right away. */
   configure() {
     const full = this.getConfig();
     this.cfg = sanitizeVentilation(full.ventilation);
@@ -233,96 +302,126 @@ export class VentilationService extends EventEmitter {
     this.evaluate(true);
   }
 
-  /** Called for every state change; relevant changes are evaluated after a short pause. */
+  /**
+   * Called for every state change; relevant changes are evaluated after a short pause.
+   * @param {string} stateId
+   */
   onState(stateId) {
     if (!this.cfg.enabled || !(this.ids.has(stateId) || isKioskReading(stateId)) || this.debounce) return;
     this.debounce = setTimeout(() => {
       this.debounce = null;
       this.evaluate();
-    }, 2000);
+    }, DEBOUNCE_MS);
     this.debounce.unref?.();
   }
 
-  /** Outdoor values: datapoints / weather station, otherwise the internet weather (fetched in the background). */
+  /**
+   * Outdoor values: datapoints / weather station, otherwise the internet weather (requested in the
+   * background; the evaluation runs again when it arrives).
+   * @returns {{temperature: number|null, humidity: number|null, source: 'sensor'|'internet'|null}}
+   */
   outdoor() {
-    const t = num(this.getValue(this.outdoorIds.temperature));
-    const h = num(this.getValue(this.outdoorIds.humidity));
+    const t = toNumber(this.getValue(this.outdoorIds.temperature));
+    const h = toNumber(this.getValue(this.outdoorIds.humidity));
     if (t !== null && h !== null) return { temperature: t, humidity: h, source: 'sensor' };
-    if (this.now() - this.internetAt > OUTDOOR_FETCH_MS) {
-      this.internetAt = this.now();
-      this.fetchOutdoor()
-        .then((o) => {
-          if (o && num(o.temperature) !== null && num(o.humidity) !== null) {
-            this.internet = { temperature: num(o.temperature), humidity: num(o.humidity) };
-            this.evaluate();
-          }
-        })
-        .catch(() => {});
-    }
+    if (this.now() - this.internetAt > OUTDOOR_FETCH_MS) this.requestInternetWeather();
     if (this.internet) return { temperature: t ?? this.internet.temperature, humidity: h ?? this.internet.humidity, source: 'internet' };
     return { temperature: t, humidity: h, source: t === null && h === null ? null : 'sensor' };
   }
 
-  /** Computes all rooms; emits `change` if a status, a reason or a displayed value changed. */
+  /** Asks the internet weather for the outdoor air; a failure keeps the previous values. */
+  requestInternetWeather() {
+    this.internetAt = this.now();
+    this.fetchOutdoor()
+      .then((o) => {
+        if (o && toNumber(o.temperature) !== null && toNumber(o.humidity) !== null) {
+          this.internet = { temperature: toNumber(o.temperature), humidity: toNumber(o.humidity) };
+          this.evaluate();
+        }
+      })
+      .catch(() => {});
+  }
+
+  /** Current values of a room: from its datapoints, or the CO₂ of a wall display. */
+  roomValues(room) {
+    if ('kioskCo2' in room) return { temperature: null, humidity: null, co2: room.kioskCo2, windowOpen: null };
+    return {
+      temperature: toNumber(this.getValue(room.temperature)),
+      humidity: toNumber(this.getValue(room.humidity)),
+      co2: toNumber(this.getValue(room.co2)),
+      windowOpen: room.window ? isOpen(this.getValue(room.window)) : null,
+    };
+  }
+
+  /** Evaluates one room and returns its state for the browser. */
+  roomState(room, outdoor) {
+    const values = this.roomValues(room);
+    const prev = this.results.get(room.id) ?? null;
+    const result = evaluateRoom(values, outdoor, this.cfg, prev);
+    const since = prev && prev.status === result.status ? prev.since : this.now();
+    this.results.set(room.id, { status: result.status, reasons: result.reasons, since });
+    const name = room.name || this.roomNames.get(room.room) || room.room || room.id;
+    const advises = result.status === 'ventilate' || result.status === 'close';
+    return {
+      id: room.id,
+      room: room.room || null,
+      name,
+      ...values,
+      temperature: round1(values.temperature),
+      absHumidity: result.absHumidity,
+      status: result.status,
+      reasons: result.reasons,
+      humidOutside: result.humidOutside,
+      severity: result.severity,
+      since,
+      message: advises ? adviceText(name, result, { ...values, outdoorTemperature: outdoor.temperature }) : '',
+    };
+  }
+
+  /**
+   * Computes all rooms; emits `change` if a status, a reason, a message or the outdoor air changed.
+   * @param {boolean} [force] emit in any case
+   */
   evaluate(force = false) {
     if (!this.cfg.enabled) {
       this.state = this.emptyState();
     } else {
       const outdoor = this.outdoor();
-      const rooms = [...this.rooms, ...kioskRooms(this.getKioskAgents(), this.rooms)].map((r) => {
-        const values = 'kioskCo2' in r
-          ? { temperature: null, humidity: null, co2: r.kioskCo2, windowOpen: null }
-          : {
-              temperature: num(this.getValue(r.temperature)),
-              humidity: num(this.getValue(r.humidity)),
-              co2: num(this.getValue(r.co2)),
-              windowOpen: r.window ? isOpen(this.getValue(r.window)) : null,
-            };
-        const prev = this.results.get(r.id) ?? null;
-        const res = evaluateRoom(values, outdoor, this.cfg, prev);
-        const since = prev && prev.status === res.status ? prev.since : this.now();
-        this.results.set(r.id, { status: res.status, reasons: res.reasons, since });
-        const name = r.name || this.roomNames.get(r.room) || r.room || r.id;
-        return {
-          id: r.id,
-          room: r.room || null,
-          name,
-          ...values,
-          temperature: values.temperature === null ? null : round(values.temperature, 1),
-          absHumidity: res.absHumidity,
-          status: res.status,
-          reasons: res.reasons,
-          humidOutside: res.humidOutside,
-          severity: res.severity,
-          since,
-          message: res.status === 'ventilate' || res.status === 'close' ? adviceText(name, res, { ...values, outdoorTemperature: outdoor.temperature }) : '',
-        };
-      });
+      const rooms = [...this.rooms, ...kioskRooms(this.getKioskAgents(), this.rooms)].map((r) => this.roomState(r, outdoor));
       const abs = absoluteHumidity(outdoor.temperature, outdoor.humidity);
       this.state = {
         enabled: true,
-        outdoor: { temperature: outdoor.temperature === null ? null : round(outdoor.temperature, 1), humidity: outdoor.humidity === null ? null : Math.round(outdoor.humidity), absHumidity: abs === null ? null : round(abs, 1), source: outdoor.source },
+        outdoor: {
+          temperature: round1(outdoor.temperature),
+          humidity: outdoor.humidity === null ? null : Math.round(outdoor.humidity),
+          absHumidity: abs === null ? null : round(abs, 1),
+          source: outdoor.source,
+        },
         rooms,
       };
     }
-    const sig = JSON.stringify(this.state.rooms.map((r) => [r.id, r.status, r.reasons, r.severity, r.message]).concat([this.state.enabled, this.state.outdoor?.absHumidity ?? null]));
-    if (!force && sig === this.sig) return;
-    this.sig = sig;
+    const signature = JSON.stringify([
+      ...this.state.rooms.map((r) => [r.id, r.status, r.reasons, r.severity, r.message]),
+      this.state.enabled,
+      this.state.outdoor?.absHumidity ?? null,
+    ]);
+    if (!force && signature === this.signature) return;
+    this.signature = signature;
     this.emit('change');
   }
 
-  /** Current advice for the browser. */
+  /** Current advice for the browser: `{enabled, outdoor, rooms}`. */
   data() {
     return this.state;
   }
 
-  /** Active recommendations as hints (alert shape). */
+  /** Active recommendations as hints in the shape of the alerts. */
   hints() {
     return this.state.rooms
       .filter((r) => r.status === 'ventilate' || (r.status === 'close' && this.cfg.closeHints))
       .map((r) => ({
         id: `ventilation:${r.id}:${r.status}`,
-        name: r.status === 'close' ? 'Fenster schließen' : 'Lüften',
+        name: r.status === 'close' ? tr('ventilation.closeWindow') : tr('ventilation.ventilate'),
         severity: r.status === 'close' ? 'info' : r.severity,
         message: r.message,
         value: null,

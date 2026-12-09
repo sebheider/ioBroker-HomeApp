@@ -166,7 +166,7 @@ function Page({ view }: { view: View }) {
   const extension = extensionIdOf(view);
   if (extension) return <ExtensionPage id={extension} />;
   if ((view === 'weather' || view === 'printer' || view === 'spotify' || view === 'mower') && modules?.[view] === false) {
-    return <div className="glass p-6">{t('Dieses integrierte Modul ist deaktiviert. Es kann unter Einstellungen → Module wieder aktiviert werden.')}</div>;
+    return <div className="glass p-6">{t('app.thisBuiltInModuleIs')}</div>;
   }
   switch (view) {
     case 'home': return <Dashboard />;
@@ -212,8 +212,8 @@ function DemoBanner() {
   return (
     <div className="mx-4 md:mx-8 mt-2 text-xs rounded-xl pl-3 pr-1 py-1 bg-violet-500/15 border border-violet-400/30 flex items-center gap-2" style={{ color: 'color-mix(in srgb, #a78bfa 55%, var(--fg))' }}>
       <Info size={14} className="shrink-0" />
-      <span className="flex-1 min-w-0">{t('Demo-Modus: simulierte Daten. Unter Einstellungen → Verbindungen mit ioBroker verbinden.')}</span>
-      <button className="grid place-items-center w-9 h-9 shrink-0 rounded-lg hover:bg-violet-500/20" onClick={hide} aria-label={t('Hinweis ausblenden')} title={t('Hinweis ausblenden')}>
+      <span className="flex-1 min-w-0">{t('app.demoModeSimulatedDataSwitch')}</span>
+      <button className="grid place-items-center w-9 h-9 shrink-0 rounded-lg hover:bg-violet-500/20" onClick={hide} aria-label={t('app.hideNotice')} title={t('app.hideNotice')}>
         <X size={14} />
       </button>
     </div>
@@ -231,9 +231,9 @@ function BootScreen() {
         {loadError ? (
           <div className="glass p-8 max-w-sm flex flex-col items-center gap-3">
             <WifiOff size={36} className="text-rose-400" />
-            <h1 className="text-lg font-semibold">{t('Server nicht erreichbar')}</h1>
+            <h1 className="text-lg font-semibold">{t('app.serverUnavailable')}</h1>
             <p className="text-sm text-muted">{loadError}</p>
-            <button className="btn primary" onClick={() => boot()}>{t('Erneut versuchen')}</button>
+            <button className="btn primary" onClick={() => boot()}>{t('common.tryAgain')}</button>
           </div>
         ) : (
           <motion.div animate={{ scale: [1, 1.1, 1], opacity: [0.6, 1, 0.6] }} transition={{ duration: 1.6, repeat: Infinity }} className="icon-bubble on !w-20 !h-20 !rounded-3xl tone-violet">
@@ -330,7 +330,7 @@ export default function App() {
 
   if (!ready) return <BootScreen />;
 
-  const appName = config?.app.name || t('Zuhause');
+  const appName = config?.app.name || t('common.home');
   // kiosk: the overview fills exactly one screen, the other pages scroll as usual
   const kioskHome = kioskLayout && view === 'home';
   // the same object goes to AnimatePresence (for leaving pages) and to the entering page

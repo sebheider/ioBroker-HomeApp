@@ -73,17 +73,8 @@ export interface AppConfig {
     /** Motion pop-up shows the MJPEG live video instead of refreshing pictures; missing in older configs (default on). */
     popupLiveVideo?: boolean;
   };
-  iobroker: {
-    mode: 'demo' | 'socketio';
-    host: string;
-    port: number;
-    secure: boolean;
-    protocol?: 'ws' | 'socketio';
-    user?: string;
-    password?: string;
-    passwordSet?: boolean;
-    verifySsl?: boolean;
-  };
+  /** Shows the simulated sample installation instead of the ioBroker states (preview without own devices). */
+  demo: boolean;
   /** Built-in modules: part of the app, they can only be switched off. */
   modules: { weather: boolean; printer: boolean; spotify: boolean; mower: boolean };
   /** Installed external modules: enabled state and the admin's settings; missing with older servers. */

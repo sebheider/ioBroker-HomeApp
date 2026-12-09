@@ -17,7 +17,7 @@ import { useScreensaver } from '../lib/displayHooks';
 import { clockTime, num } from '../lib/format';
 import { describeCode, useLocalWeather, useWeatherData } from '../lib/weather';
 import { MiniWeatherIcon } from './WeatherIcon';
-import { intlLocale } from '../lib/i18n';
+import { intlLocale, t } from '../lib/i18n';
 
 const MINUTE = 60_000;
 const dateFormat = () => new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
@@ -63,7 +63,7 @@ function Screensaver({ clock, now, onWake }: { clock: boolean; now: number; onWa
   }, [onWake]);
   const spot = screensaverSpot(Math.floor(now / MINUTE));
   return (
-    <div className="fixed inset-0 z-[80] bg-black cursor-none select-none" onClick={onWake} role="button" aria-label="Bildschirmschoner – antippen zum Aufwecken">
+    <div className="fixed inset-0 z-[80] bg-black cursor-none select-none" onClick={onWake} role="button" aria-label={t('app.screensaverTapToWake')}>
       {clock && (
         <div
           className="absolute text-center whitespace-nowrap"

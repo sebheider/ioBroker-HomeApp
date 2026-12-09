@@ -10,13 +10,13 @@ import type { Device, Room, StateEntry } from './types';
 /** Room / device names that stand for "outside" (excluded from indoor averages, used for the outside temperature). */
 export const OUTSIDE = /außen|aussen|wetter|garten|terrasse/i;
 
-/** Storeys a room can be assigned to (digital twin of the "Nexus" overview). */
+/** Storeys a room can be assigned to (digital twin of the "Nexus" overview); `short` and `label` are catalog keys. */
 export const FLOORS = [
-  { value: -1, short: 'KG', label: 'Keller' },
-  { value: 0, short: 'EG', label: 'Erdgeschoss' },
-  { value: 1, short: 'OG', label: 'Obergeschoss' },
-  { value: 2, short: '2. OG', label: '2. Obergeschoss' },
-  { value: 3, short: 'DG', label: 'Dachgeschoss' },
+  { value: -1, short: 'rooms.basementShort', label: 'rooms.basement' },
+  { value: 0, short: 'rooms.groundFloorShort', label: 'rooms.groundFloor' },
+  { value: 1, short: 'rooms.firstFloorShort', label: 'rooms.firstFloor' },
+  { value: 2, short: 'rooms.secondFloorShort', label: 'rooms.secondFloor' },
+  { value: 3, short: 'rooms.atticShort', label: 'rooms.attic' },
 ];
 
 /** Storey of a room (rooms without one count as ground floor). */

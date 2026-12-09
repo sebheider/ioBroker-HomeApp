@@ -1,12 +1,12 @@
 /**
- * Settings tab "Anzeige": display settings of THIS device (overview design, animation details, menu,
+ * Settings tab "Anzeige & Bedienung": display settings of THIS device (overview design, animation details, menu,
  * kiosk mode, night dimming, screensaver). They take effect immediately and are stored in the browser, not in the server
  * configuration, so the "Speichern" button is not needed here.
  */
 import { useEffect, useState } from 'react';
 import { Maximize, Minimize, MonitorSmartphone, Pencil } from 'lucide-react';
 import { useStore } from '../../lib/store';
-import { api } from '../../lib/api';
+import { api, appPath } from '../../lib/api';
 import type { KioskAgent } from '../../lib/types';
 import { normalizeDashboard } from '../../lib/widgets';
 import { KIOSK_ZOOMS, kioskScale, kioskState, menuMode, menuModeSettings, screenHint, type DashboardDesign, type DisplaySettings, type EffectsLevel, type MenuMode } from '../../lib/display';
@@ -16,42 +16,42 @@ import { LanguageSelect } from './LanguageSelect';
 import { LOCALES, intlLocale, resolveLocale, setLocalePreference, t, useAppLocale, useLocalePreference } from '../../lib/i18n';
 
 const DIM_LEVELS = [
-  { value: 0.3, label: 'Leicht' },
-  { value: 0.55, label: 'Mittel' },
-  { value: 0.75, label: 'Stark' },
+  { value: 0.3, label: 'settings.display.light' },
+  { value: 0.55, label: 'common.medium' },
+  { value: 0.75, label: 'settings.display.strong' },
 ];
 
 /** Selectable designs of the overview page. */
 const DESIGNS: { id: DashboardDesign; name: string; text: string }[] = [
   {
     id: 'standard',
-    name: 'Standard',
-    text: 'Kommandozentrale mit Home Core, Rundinstrumenten, Energiefluss, Kameras und Raumkacheln. Folgt dem hellen bzw. dunklen Farbschema.',
+    name: 'common.standard',
+    text: 'settings.display.commandCenterWithHomeCore',
   },
   {
     id: 'nexus',
-    name: 'Nexus',
-    text: 'Holografischer digitaler Zwilling des Hauses mit Etagen und Messwerten direkt an den Räumen, Hinweisen, Energie-Wellenform und Cockpit-Panels. Immer dunkel.',
+    name: 'settings.display.nexus',
+    text: 'settings.display.holographicDigitalTwinOfThe',
   },
   {
     id: 'custom',
-    name: 'Eigene',
-    text: 'Frei gestaltbar: Widgets wie Uhr, Wetter, Messinstrumente, Energie, Kameras, Räume, Szenen, Geräte und Notizen beliebig im Raster anordnen. Folgt dem Farbschema.',
+    name: 'settings.display.custom',
+    text: 'settings.display.customizableArrangeClockWeatherGauges',
   },
 ];
 
 /** Levels of the animation details, from all effects to the most economical one. */
 const EFFECTS: { id: EffectsLevel; name: string; text: string }[] = [
-  { id: 'high', name: 'Hoch', text: 'Alle Effekte: Glas-Unschärfe, bewegter Hintergrund, Lauflichter, Radar, drehende Ringe und Wellen.' },
-  { id: 'medium', name: 'Mittel', text: 'Ruhender Hintergrund, leichtere Unschärfe, keine dauerhaften Zier-Animationen. Statusanzeigen bewegen sich weiter.' },
-  { id: 'low', name: 'Niedrig', text: 'Keine Unschärfe und keine Dauer- oder Einblend-Animationen; nur Ladeanzeigen und Alarme bewegen sich. Für schwache Tablets.' },
+  { id: 'high', name: 'common.high', text: 'settings.display.allEffectsGlassBlurMoving' },
+  { id: 'medium', name: 'common.medium', text: 'settings.display.stillBackgroundLighterBlurAnd' },
+  { id: 'low', name: 'common.low2', text: 'settings.display.noBlurOrContinuousEntrance' },
 ];
 
 /** Sizes of the menu; the hide button of the docked menu steps through them in this order. */
 const MENU_MODES: { id: MenuMode; name: string; text: string }[] = [
-  { id: 'full', name: 'Voll', text: 'Quer: Seitenleiste mit Namen, Uhr und Status. Hochkant und am Handy: Leiste unten mit Namen.' },
-  { id: 'small', name: 'Klein', text: 'Nur Symbole – schmale Seitenleiste bzw. flache Leiste unten, mehr Platz für die Inhalte.' },
-  { id: 'hidden', name: 'Ausblenden', text: 'Kein festes Menü; ☰ (oben links, am Handy unten rechts) öffnet alle Seiten.' },
+  { id: 'full', name: 'settings.display.full', text: 'settings.display.landscapeSidebarWithLabelsClock' },
+  { id: 'small', name: 'settings.display.compact', text: 'settings.display.iconsOnlyNarrowSidebarOr' },
+  { id: 'hidden', name: 'common.hidden', text: 'settings.display.noPinnedMenuTopLeft' },
 ];
 
 /** Tiny drawing of a design for the selection cards. */
@@ -112,7 +112,7 @@ function EditDashboardButton() {
         setView('home');
       }}
     >
-      <Pencil size={15} /> Startseite bearbeiten
+      <Pencil size={15} /> {t('common.editStartPage')}
     </button>
   );
 }
@@ -133,26 +133,28 @@ function ScreenDiagnostics({ zoom, kiosk }: { zoom: number; kiosk: boolean }) {
   const i = useScreenInfo();
   const hint = screenHint(i);
   const scale = kiosk && i.kioskFits ? kioskScale(i.w, i.h, zoom) : 1;
+  const scalePercent = Math.round(scale * 100);
+  // label (catalog key) and value (shown as it is) of each line
   const rows: [string, string][] = [
-    ['Fenster', `${i.w} × ${i.h} px`],
-    ['Pixelverhältnis', new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(i.dpr)],
-    ['Physisch', `${Math.round(i.w * i.dpr)} × ${Math.round(i.h * i.dpr)} px`],
-    ['Ausrichtung', i.portrait ? 'Hochformat' : 'Querformat'],
-    ['Kiosk-Übersicht', !kiosk ? 'aus' : i.kioskFits ? 'aktiv' : 'zu klein'],
-    ['Skalierung', `${Math.round(scale * 100)} %${zoom > 0 ? ' (manuell)' : ''}`],
+    ['common.window', `${i.w} × ${i.h} px`],
+    ['settings.display.pixelRatio', new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(i.dpr)],
+    ['settings.display.physicalResolution', `${Math.round(i.w * i.dpr)} × ${Math.round(i.h * i.dpr)} px`],
+    ['settings.display.orientation', t(i.portrait ? 'settings.display.portrait' : 'settings.display.landscape')],
+    ['settings.display.kioskOverview', t(!kiosk ? 'common.off' : i.kioskFits ? 'common.active' : 'settings.display.tooSmall')],
+    ['settings.display.scale', zoom > 0 ? t('settings.display.valueManual', { value: scalePercent }) : `${scalePercent} %`],
   ];
   return (
     <div className="rounded-xl border border-line p-3 mt-3">
-      <div className="text-xs font-semibold mb-2">{t('Bildschirm-Diagnose')}</div>
+      <div className="text-xs font-semibold mb-2">{t('settings.display.displayDiagnostics')}</div>
       <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1.5 text-xs">
         {rows.map(([k, v]) => (
           <div key={k} className="min-w-0">
             <dt className="text-muted">{t(k)}</dt>
-            <dd className="font-semibold tabular-nums truncate">{t(v)}</dd>
+            <dd className="font-semibold tabular-nums truncate">{v}</dd>
           </div>
         ))}
       </dl>
-      {hint && kiosk && <p className="text-[0.7rem] text-amber-300 mt-2">{t(hint)}</p>}
+      {hint && kiosk && <p className="text-[0.7rem] text-amber-300 mt-2">{hint}</p>}
     </div>
   );
 }
@@ -176,7 +178,7 @@ function RadioCards<T extends string>({ options, value, onPick, label, className
           >
             <div className="flex items-center gap-2 min-h-9">
               <span className="font-semibold">{t(o.name)}</span>
-              {active && <span className="chip on">{t('aktiv')}</span>}
+              {active && <span className="chip on">{t('common.active')}</span>}
             </div>
             <p className="text-xs text-muted mt-1">{t(o.text)}</p>
           </button>
@@ -194,29 +196,29 @@ function PresenceCard({ d, set }: { d: DisplaySettings; set: (p: Partial<Display
   const lux = useStore((s) => (d.presenceAgent ? s.states[kioskState(d.presenceAgent, 'lux')]?.val : undefined));
   const known = agents.some((a) => a.id === d.presenceAgent);
   return (
-    <Card title="Präsenz- und Lichtsensor">
-      <Field label="Sensor an diesem Display" hint="Kiosk-Agent am Raspberry Pi (Einstellungen → Kiosk-Sensoren).">
+    <Card title="settings.display.presenceAndLightSensor">
+      <Field label="settings.display.sensorForThisDisplay" hint="settings.display.kioskAgentOnTheRaspberry">
         <select className="field" value={d.presenceAgent} onChange={(e) => set({ presenceAgent: e.target.value })}>
-          <option value="">– kein Sensor –</option>
-          {agents.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.id}){a.online ? '' : ' – offline'}</option>)}
+          <option value="">{t('settings.display.noSensor')}</option>
+          {agents.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.id}){a.online ? '' : t('settings.display.offline')}</option>)}
           {d.presenceAgent && !known && <option value={d.presenceAgent}>{d.presenceAgent}</option>}
         </select>
       </Field>
       {d.presenceAgent && (
         <p className="text-xs text-muted mt-2">
-          {t('Jetzt: {status}', { status: t(presence === true ? 'jemand da' : presence === false ? 'niemand da' : 'keine Präsenzdaten') })}
+          {t('settings.display.nowStatus', { status: t(presence === true ? 'settings.display.someonePresent' : presence === false ? 'settings.display.noOnePresent' : 'settings.display.noPresenceData') })}
           {typeof lux === 'number' ? ` · ${Math.round(lux)} lx` : ''}
         </p>
       )}
       <div className={`mt-2 ${dimUnless(Boolean(d.presenceAgent))}`}>
-        <Switch label="Bildschirmschoner immer, wenn niemand da ist (nicht nur im Ruhezeitraum)" checked={d.presenceScreensaver} onChange={(v) => set({ presenceScreensaver: v })} />
-        <Switch label="Abdunkeln, wenn es im Raum dunkel ist" checked={d.lightDim} onChange={(v) => set({ lightDim: v })} />
+        <Switch label="settings.display.enableTheScreensaverWheneverNo" checked={d.presenceScreensaver} onChange={(v) => set({ presenceScreensaver: v })} />
+        <Switch label="settings.display.dimTheScreenWhenThe" checked={d.lightDim} onChange={(v) => set({ lightDim: v })} />
         <div className={`grid sm:grid-cols-3 gap-4 mt-1 ${dimUnless(d.lightDim)}`}>
-          <Field label="Dunkel unter (Lux)"><NumInput value={d.lightDimLux} onChange={(v) => set({ lightDimLux: Math.max(0, v ?? 5) })} /></Field>
+          <Field label="settings.display.darkBelowLux"><NumInput value={d.lightDimLux} onChange={(v) => set({ lightDimLux: Math.max(0, v ?? 5) })} /></Field>
         </div>
       </div>
       <p className="text-[0.7rem] text-muted mt-2">
-        {t('Wer vor dem Display steht, weckt den Bildschirmschoner und hält ihn fern. Die Stärke des Abdunkelns entspricht der Einstellung „Nachts abdunkeln“. Das echte Abschalten und die Hintergrundbeleuchtung regelt der Agent selbst (Einstellungen → Kiosk-Sensoren).')}
+        {t('settings.display.presenceInFrontOfThe')}
       </p>
     </Card>
   );
@@ -233,29 +235,31 @@ export function DisplayTab() {
   const appLocale = useAppLocale();
   const set = (p: Partial<DisplaySettings>) => setDisplay(p);
   const fullscreen = useFullscreen();
-  const kioskUrl = `${location.origin}/?kiosk=1`;
+  // the app lives below the base path of the web adapter (e.g. /homeapp/), not at the root of the host
+  const appUrl = `${location.origin}${appPath('/')}`;
+  const kioskUrl = `${appUrl}?kiosk=1`;
   return (
     <>
-      <Card title="Sprache">
+      <Card title="settings.display.language">
         <div className="grid sm:grid-cols-2 gap-4 items-end">
           <Field
-            label="Sprache dieser Oberfläche"
-            hint="Wird nur für dieses Gerät und diesen Browser gespeichert. Automatisch folgt der Standardsprache der App (Einstellungen → Allgemein), sonst der Sprache des Browsers."
+            label="settings.display.interfaceLanguage"
+            hint="settings.display.savedOnlyForThisDevice"
           >
             <LanguageSelect
               value={preference}
               onChange={setLocalePreference}
-              autoLabel={t('Automatisch ({language})', { language: LOCALES[resolveLocale('auto', appLocale)].nativeName })}
+              autoLabel={t('settings.display.automaticLanguage', { language: LOCALES[resolveLocale('auto', appLocale)].nativeName })}
             />
           </Field>
         </div>
       </Card>
       <p className="text-sm text-muted mb-4 flex items-start gap-2">
         <MonitorSmartphone size={16} className="mt-0.5 shrink-0" />
-        {t('Diese Einstellungen gelten nur für dieses Gerät bzw. diesen Browser und wirken sofort – „Speichern“ ist hier nicht nötig. So kann z. B. ein Wandtablet im Kioskmodus laufen, während das Handy normal bleibt.')}
+        {t('settings.display.theseSettingsApplyOnlyTo')}
       </p>
 
-      <Card title="Design der Übersicht">
+      <Card title="settings.display.overviewDesign">
         <div className="grid sm:grid-cols-3 gap-3">
           {DESIGNS.map((o) => {
             const active = d.dashboardDesign === o.id;
@@ -269,7 +273,7 @@ export function DisplayTab() {
                 <DesignPreview id={o.id} />
                 <div className="flex items-center gap-2 mt-3">
                   <span className="font-semibold">{t(o.name)}</span>
-                  {active && <span className="chip on">{t('aktiv')}</span>}
+                  {active && <span className="chip on">{t('common.active')}</span>}
                 </div>
                 <p className="text-xs text-muted mt-1">{t(o.text)}</p>
               </button>
@@ -279,37 +283,37 @@ export function DisplayTab() {
         {d.dashboardDesign === 'custom' && (
           <div className="flex flex-wrap items-center gap-3 mt-3">
             <EditDashboardButton />
-            <p className="text-xs text-muted flex-1 min-w-[14rem]">{t('Die eigene Startseite wird auf dem Server gespeichert und gilt für alle Geräte mit diesem Design. Auf dem Handy stehen die Widgets untereinander.')}</p>
+            <p className="text-xs text-muted flex-1 min-w-[14rem]">{t('settings.display.theCustomHomePageIs')}</p>
           </div>
         )}
         <p className="text-[0.7rem] text-muted mt-3">
-          {t('Die Räume ordnet Nexus nach ihrer Etage an (Einstellungen → Räume). Für Kiosk-Browser lässt sich das Design auch über die Adresse wählen:')} <code className="select-all">{`${location.origin}/?design=nexus`}</code> {t('bzw.')} <code className="select-all">?design=custom</code>
+          {t('settings.display.nexusArrangesRoomsByFloor')} <code className="select-all">{`${appUrl}?design=nexus`}</code> {t('settings.display.or')} <code className="select-all">?design=custom</code>
         </p>
       </Card>
 
-      <Card title="Animationsdetails">
-        <RadioCards className="grid sm:grid-cols-3 gap-3" label="Animationsdetails" options={EFFECTS} value={d.effects} onPick={(effects) => set({ effects })} />
-        <p className="text-[0.7rem] text-muted mt-3">{t('Weniger Details entlasten die Grafik von Wandtablets und älteren Geräten. Ist im Betriebssystem „Bewegung reduzieren“ eingeschaltet, entfallen Animationen unabhängig von dieser Stufe.')}</p>
+      <Card title="settings.display.animationDetail">
+        <RadioCards className="grid sm:grid-cols-3 gap-3" label="settings.display.animationDetail" options={EFFECTS} value={d.effects} onPick={(effects) => set({ effects })} />
+        <p className="text-[0.7rem] text-muted mt-3">{t('settings.display.fewerDetailsReduceGraphicsWorkload')}</p>
       </Card>
 
-      <Card title="Wetteranimationen im Hero">
-        <p className="text-xs text-muted mb-3">{t('Die Animationen erscheinen im Hero der Standard-Übersicht bei Animationsdetails „Hoch“. Einstellungen gelten nur für diesen Browser; Wettersymbole und Tageszeitfarbe bleiben unberührt.')}</p>
+      <Card title="settings.display.weatherAnimationsInTheHero">
+        <p className="text-xs text-muted mb-3">{t('settings.display.animationsAppearInTheStandard')}</p>
         <div className="grid sm:grid-cols-2 gap-x-8">
-          <Switch label="Regen" checked={d.heroWeatherRain} onChange={(v) => set({ heroWeatherRain: v })} />
-          <Switch label="Schnee" checked={d.heroWeatherSnow} onChange={(v) => set({ heroWeatherSnow: v })} />
-          <Switch label="Gewitter" checked={d.heroWeatherThunder} onChange={(v) => set({ heroWeatherThunder: v })} />
-          <Switch label="Nebel" checked={d.heroWeatherFog} onChange={(v) => set({ heroWeatherFog: v })} />
+          <Switch label="common.rain" checked={d.heroWeatherRain} onChange={(v) => set({ heroWeatherRain: v })} />
+          <Switch label="settings.display.snow" checked={d.heroWeatherSnow} onChange={(v) => set({ heroWeatherSnow: v })} />
+          <Switch label="common.thunderstorm" checked={d.heroWeatherThunder} onChange={(v) => set({ heroWeatherThunder: v })} />
+          <Switch label="common.fog" checked={d.heroWeatherFog} onChange={(v) => set({ heroWeatherFog: v })} />
         </div>
       </Card>
 
-      <Card title="Menü">
-        <RadioCards className="grid sm:grid-cols-3 gap-3 mb-3" label="Menügröße" options={MENU_MODES} value={menuMode(d)} onPick={(mode) => set(menuModeSettings(mode))} />
-        <p className="text-[0.7rem] text-muted mb-3">{t('Im Querformat schaltet der Knopf unten in der Seitenleiste ebenfalls weiter: Voll → Klein → Ausblenden. Hochkant (z. B. Wandtablet 1200 × 1920) sitzt das Menü als Leiste unten in Daumenhöhe; ☰ öffnet die Übersicht aller Seiten, in der sich die Leiste auch umschalten lässt. Am Handy zeigt die Leiste vier Seiten, „Mehr“ öffnet die übrigen.')}</p>
+      <Card title="common.menu">
+        <RadioCards className="grid sm:grid-cols-3 gap-3 mb-3" label="settings.display.menuSize" options={MENU_MODES} value={menuMode(d)} onPick={(mode) => set(menuModeSettings(mode))} />
+        <p className="text-[0.7rem] text-muted mb-3">{t('settings.display.inLandscapeTheButtonAt')}</p>
         <div className="grid sm:grid-cols-2 gap-x-8 gap-y-3">
           <div>
-            <Switch label="Automatisch ausblenden" checked={d.menuAutoHide} onChange={(v) => set({ menuAutoHide: v })} />
+            <Switch label="settings.display.hideAutomatically" checked={d.menuAutoHide} onChange={(v) => set({ menuAutoHide: v })} />
             <div className={dimUnless(d.menuAutoHide)}>
-              <Field label="nach Sekunden ohne Bedienung">
+              <Field label="settings.display.afterSecondsWithoutInteraction">
                 <NumInput value={d.menuAutoHideSeconds} onChange={(v) => set({ menuAutoHideSeconds: Math.max(5, v ?? 20) })} />
               </Field>
             </div>
@@ -317,34 +321,34 @@ export function DisplayTab() {
         </div>
       </Card>
 
-      <Card title="Kioskmodus (Daueranzeige)" right={<span className={`chip ${d.kiosk ? 'on' : ''}`}>{d.kiosk ? 'aktiv' : 'aus'}</span>}>
-        <Switch label="Kioskmodus" checked={d.kiosk} onChange={(v) => set(v ? { kiosk: true, menuAutoHide: true } : { kiosk: false })} />
+      <Card title="settings.display.kioskModeAlwaysOnDisplay" right={<span className={`chip ${d.kiosk ? 'on' : ''}`}>{t(d.kiosk ? 'common.active' : 'common.off')}</span>}>
+        <Switch label="settings.display.kioskMode" checked={d.kiosk} onChange={(v) => set(v ? { kiosk: true, menuAutoHide: true } : { kiosk: false })} />
         <p className="text-xs text-muted mb-3">
-          {t('Die Übersicht passt ohne Scrollen auf einen Bildschirm (optimiert für 1280 × 800 quer bzw. 800 × 1280 hochkant, z. B. ein Wandtablet; auf größeren Displays wie 10" mit 1920 × 1200 oder 1200 × 1920 werden Schrift und Bedienelemente automatisch vergrößert). Das Menü blendet sich aus, bleibt aber über ☰ (alle Seiten als große Kacheln) immer erreichbar – alle Funktionen sind weiter nutzbar. Für Kiosk-Browser (z. B. Fully Kiosk) als Startadresse:')} <code className="select-all">{kioskUrl}</code>
+          {t('settings.display.theOverviewFitsOnOne')} <code className="select-all">{kioskUrl}</code>
         </p>
         <div className={`grid sm:grid-cols-2 gap-x-8 gap-y-3 ${dimUnless(d.kiosk)}`}>
-          <Field label="Zur Übersicht zurück nach Sekunden ohne Bedienung" hint="0 = nie. Die Einstellungen werden dabei nicht verlassen.">
+          <Field label="settings.display.returnToOverviewAfterSeconds" hint="settings.display.n0NeverThisDoesNot">
             <NumInput value={d.kioskHomeSeconds} onChange={(v) => set({ kioskHomeSeconds: Math.max(0, v ?? 0) })} />
           </Field>
           <div>
-            <Switch label="Mauszeiger ausblenden (nach 5 s)" checked={d.kioskHideCursor} onChange={(v) => set({ kioskHideCursor: v })} />
-            <Switch label="Bild leicht verschieben (gegen Einbrennen)" checked={d.kioskShift} onChange={(v) => set({ kioskShift: v })} />
+            <Switch label="settings.display.hideMouseCursorAfter5" checked={d.kioskHideCursor} onChange={(v) => set({ kioskHideCursor: v })} />
+            <Switch label="settings.display.shiftTheImageSlightlyTo" checked={d.kioskShift} onChange={(v) => set({ kioskShift: v })} />
             <div>
-              <Switch label="Bildschirm eingeschaltet lassen" checked={d.kioskWakeLock} onChange={(v) => set({ kioskWakeLock: v })} />
-              <p className="text-[0.7rem] text-muted">{t('Funktioniert im Browser nur über HTTPS; Kiosk-Browser haben dafür eine eigene Einstellung.')}</p>
+              <Switch label="settings.display.keepTheScreenOn" checked={d.kioskWakeLock} onChange={(v) => set({ kioskWakeLock: v })} />
+              <p className="text-[0.7rem] text-muted">{t('settings.display.inABrowserThisRequires')}</p>
             </div>
             <div>
-              <Switch label="Effekte reduzieren, um Grafikleistung zu sparen" checked={d.kioskReduceEffects} onChange={(v) => set({ kioskReduceEffects: v })} />
-              <p className="text-[0.7rem] text-muted">{t('Deaktiviert den Hintergrund-Blur auf der Kiosk-Übersicht.')}</p>
+              <Switch label="settings.display.reduceEffectsToSaveGraphics" checked={d.kioskReduceEffects} onChange={(v) => set({ kioskReduceEffects: v })} />
+              <p className="text-[0.7rem] text-muted">{t('settings.display.disablesBackgroundBlurOnThe')}</p>
             </div>
           </div>
         </div>
         <div className={`mt-4 ${dimUnless(d.kiosk)}`}>
-          <Field label="Skalierung" hint="Automatisch: passend zur Fenstergröße (Basis 1280 × 800 bzw. 800 × 1280). Bei Bedarf fest einstellen, z. B. 150 % für 1200 × 1920.">
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Skalierung')}>
+          <Field label="settings.display.scale" hint="settings.display.automaticFitsTheWindowSize">
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('settings.display.scale')}>
               {KIOSK_ZOOMS.map((z) => (
                 <button key={z} role="radio" aria-checked={d.kioskZoom === z} className={`chip ${d.kioskZoom === z ? 'on' : ''}`} onClick={() => set({ kioskZoom: z })}>
-                  {z === 0 ? t('Automatisch') : `${Math.round(z * 100)} %`}
+                  {z === 0 ? t('settings.display.automatic') : `${Math.round(z * 100)} %`}
                 </button>
               ))}
             </div>
@@ -353,46 +357,46 @@ export function DisplayTab() {
         <ScreenDiagnostics zoom={d.kioskZoom} kiosk={d.kiosk} />
         {document.fullscreenEnabled && (
           <button className="btn mt-4" onClick={() => (fullscreen ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}>
-            {fullscreen ? <Minimize size={15} /> : <Maximize size={15} />} {fullscreen ? 'Vollbild beenden' : 'Vollbild'}
+            {fullscreen ? <Minimize size={15} /> : <Maximize size={15} />} {t(fullscreen ? 'settings.display.exitFullScreen' : 'settings.display.fullScreen')}
           </button>
         )}
       </Card>
 
-      <Card title="Nachts abdunkeln">
-        <Switch label="Bildschirm nachts abdunkeln" checked={d.nightDim} onChange={(v) => set({ nightDim: v })} />
+      <Card title="settings.display.dimAtNight">
+        <Switch label="settings.display.dimTheScreenAtNight" checked={d.nightDim} onChange={(v) => set({ nightDim: v })} />
         <div className={`grid sm:grid-cols-3 gap-4 mt-2 ${dimUnless(d.nightDim)}`}>
-          <Field label="Von">
+          <Field label="common.from">
             <input className="field" type="time" value={d.nightFrom} onChange={(e) => set({ nightFrom: e.target.value })} />
           </Field>
-          <Field label="Bis">
+          <Field label="common.to">
             <input className="field" type="time" value={d.nightTo} onChange={(e) => set({ nightTo: e.target.value })} />
           </Field>
-          <Field label="Stärke">
+          <Field label="settings.display.strength">
             <select className="field" value={d.nightLevel} onChange={(e) => set({ nightLevel: Number(e.target.value) })}>
               {DIM_LEVELS.map((l) => <option key={l.value} value={l.value}>{t(l.label)}</option>)}
             </select>
           </Field>
         </div>
-        <p className="text-[0.7rem] text-muted mt-2">{t('Die App bleibt dabei bedienbar; Alarme sind weiterhin sichtbar.')}</p>
+        <p className="text-[0.7rem] text-muted mt-2">{t('settings.display.theAppRemainsUsableAnd')}</p>
       </Card>
 
       <PresenceCard d={d} set={set} />
 
-      <Card title="Bildschirmschoner" right={<span className={`chip ${d.screensaver ? 'on' : ''}`}>{d.screensaver ? 'aktiv' : 'aus'}</span>}>
-        <Switch label="Bildschirmschoner im Ruhezeitraum" checked={d.screensaver} onChange={(v) => set({ screensaver: v })} />
+      <Card title="settings.display.screensaver" right={<span className={`chip ${d.screensaver ? 'on' : ''}`}>{t(d.screensaver ? 'common.active' : 'common.off')}</span>}>
+        <Switch label="settings.display.screensaverDuringQuietHours" checked={d.screensaver} onChange={(v) => set({ screensaver: v })} />
         <div className={`grid sm:grid-cols-3 gap-4 mt-2 ${dimUnless(d.screensaver)}`}>
-          <Field label="Von">
+          <Field label="common.from">
             <input className="field" type="time" value={d.screensaverFrom} onChange={(e) => set({ screensaverFrom: e.target.value })} />
           </Field>
-          <Field label="Bis">
+          <Field label="common.to">
             <input className="field" type="time" value={d.screensaverTo} onChange={(e) => set({ screensaverTo: e.target.value })} />
           </Field>
           <div className="self-end">
-            <Switch label="Uhr anzeigen" checked={d.screensaverClock} onChange={(v) => set({ screensaverClock: v })} />
+            <Switch label="settings.display.showClock" checked={d.screensaverClock} onChange={(v) => set({ screensaverClock: v })} />
           </div>
         </div>
         <p className="text-[0.7rem] text-muted mt-2">
-          {t('Nach einer Minute ohne Bedienung zeigt das Gerät im Zeitraum nur noch einen schwarzen Bildschirm (optional mit kleiner, wandernder Uhr) – die App wird dabei vollständig angehalten und spart so Prozessor- und Grafikleistung. Antippen weckt sie für eine Minute nach der letzten Berührung auf; das Antippen selbst löst nichts in der App aus. Alarme und Kamera-Popups wecken den Bildschirm automatisch; in den Einstellungen und bei geöffneter Kamera startet er nicht.')}
+          {t('settings.display.afterOneMinuteWithoutInteraction')}
         </p>
       </Card>
     </>

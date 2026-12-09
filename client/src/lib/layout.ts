@@ -7,12 +7,14 @@
  */
 import { DEVICE_TYPES, SENSOR_KINDS } from './deviceTypes';
 import { useStore } from './store';
+import { t } from './i18n';
 import type { Device, GroupMode, LayoutPage, PageLayout, Room } from './types';
 
 /** A titled group of devices on a page. */
 export interface DeviceGroup {
   /** Stable key used for the configured group order (room id, type key, ...). */
   key: string;
+  /** Shown title: the room name or a text in the current language. */
   title: string;
   /** Icon name of the icon registry (lib/icons.tsx). */
   icon: string;
@@ -25,11 +27,11 @@ export const DEFAULT_LAYOUT: PageLayout = { groupBy: 'default', groupOrder: [], 
 /** Configured layout of a page (stable reference as long as the config does not change). */
 export const usePageLayout = (page: LayoutPage): PageLayout => useStore((s) => s.config?.layouts?.[page] ?? DEFAULT_LAYOUT);
 
-/** Labels of the grouping modes per page (the built-in layout differs between the pages). */
+/** Labels (catalog keys) of the grouping modes per page (the built-in layout differs between the pages). */
 export const GROUP_MODE_LABELS: Record<LayoutPage, Record<GroupMode, string>> = {
-  lights: { default: 'Standard (nach Raum)', room: 'Nach Raum', type: 'Nach Gerätetyp', none: 'Keine Gruppen' },
-  climate: { default: 'Standard (Systeme, Thermostate nach Raum, Messwerte)', room: 'Nach Raum', type: 'Nach Gerätetyp', none: 'Keine Gruppen' },
-  rooms: { default: 'Nach Raum', room: 'Nach Raum', type: 'Nach Gerätetyp', none: 'Keine Gruppen' },
+  lights: { default: 'settings.layout.defaultByRoom', room: 'settings.layout.byRoom', type: 'settings.layout.byDeviceType', none: 'settings.layout.noGroups' },
+  climate: { default: 'settings.layout.defaultSystemsThermostatsByRoom', room: 'settings.layout.byRoom', type: 'settings.layout.byDeviceType', none: 'settings.layout.noGroups' },
+  rooms: { default: 'settings.layout.byRoom', room: 'settings.layout.byRoom', type: 'settings.layout.byDeviceType', none: 'settings.layout.noGroups' },
 };
 
 /** Sensor kinds shown on the climate page. */
@@ -49,10 +51,10 @@ const typeKey = (d: Device) => (d.type === 'sensor' ? `sensor:${d.options.kind ?
 function typeGroup(key: string): { title: string; icon: string } {
   if (key.startsWith('sensor:')) {
     const kind = SENSOR_KINDS[key.slice(7)] ?? SENSOR_KINDS.generic;
-    return { title: kind.label, icon: kind.icon };
+    return { title: t(kind.label), icon: kind.icon };
   }
   const info = DEVICE_TYPES[key as Device['type']];
-  return { title: info?.label ?? key, icon: info?.icon ?? 'home' };
+  return { title: info ? t(info.label) : key, icon: info?.icon ?? 'home' };
 }
 
 /** Groups devices by a key; groups appear in the order of their first device. */
@@ -78,7 +80,7 @@ function byRoom(devices: Device[], rooms: Room[]): DeviceGroup[] {
   const rank = (id: string) => order.get(id) ?? rooms.length;
   const groups = groupBy(devices, (d) => d.room || 'none', (key) => {
     const r = known.get(key);
-    return { title: r?.name ?? (key === 'none' ? 'Ohne Raum' : key), icon: r?.icon ?? 'home' };
+    return { title: r?.name ?? (key === 'none' ? t('common.noRoom') : key), icon: r?.icon ?? 'home' };
   });
   return groups.sort((a, b) => rank(a.key) - rank(b.key));
 }
@@ -91,9 +93,9 @@ function defaultGroups(page: LayoutPage, devices: Device[], rooms: Room[]): Devi
   const thermostats = devices.filter((d) => d.type === 'thermostat');
   const sensors = devices.filter((d) => d.type === 'sensor');
   return [
-    ...(systems.length ? [{ key: 'systems', title: 'Wärmepumpe & Klimaanlagen', icon: 'flame', devices: systems }] : []),
+    ...(systems.length ? [{ key: 'systems', title: t('climate.heatPumpAirConditioners'), icon: 'flame', devices: systems }] : []),
     ...byRoom(thermostats, rooms),
-    ...(sensors.length ? [{ key: 'sensors', title: 'Messwerte', icon: 'thermometer', devices: sensors }] : []),
+    ...(sensors.length ? [{ key: 'sensors', title: t('climate.readings'), icon: 'thermometer', devices: sensors }] : []),
   ];
 }
 
@@ -122,7 +124,7 @@ export function pageGroups(page: LayoutPage, allDevices: Device[], rooms: Room[]
   let groups: DeviceGroup[];
   if (page === 'rooms' || layout.groupBy === 'room') groups = byRoom(devices, rooms);
   else if (layout.groupBy === 'type') groups = groupBy(devices, typeKey, typeGroup);
-  else if (layout.groupBy === 'none') groups = devices.length ? [{ key: 'all', title: 'Alle Geräte', icon: 'home', devices }] : [];
+  else if (layout.groupBy === 'none') groups = devices.length ? [{ key: 'all', title: t('common.allDevices'), icon: 'home', devices }] : [];
   else groups = defaultGroups(page, devices, rooms);
   return sortByOrder(groups, (g) => g.key, layout.groupOrder);
 }

@@ -8,6 +8,10 @@
  * with a full battery it sets off again on its own after a while, so the demo always has something to
  * show. {@link DemoMower#command} handles the buttons (start, pause, resume, home, refresh, resetMap)
  * and a written charging station position.
+ *
+ * DemoSource (demo.js) creates the mower on start, calls {@link DemoMower#tick} with every simulation
+ * step and publishes {@link DemoMower#entries} as datapoints; writes to the mower's datapoints go to
+ * {@link DemoMower#command}. The simulation has no texts: like the adapter it reports state codes.
  */
 import { clamp, round } from './util/number.js';
 
@@ -16,7 +20,7 @@ const LAWN = { minX: -7, maxX: 7, minY: -11, maxY: -1 };
 const LAWN_AREA = (LAWN.maxX - LAWN.minX) * (LAWN.maxY - LAWN.minY);
 const LANE = 0.2;
 const STATION = { x: 8.6, y: -6 };
-/** Map frame like the adapter publishes it: the area around lawn and station, snapped to whole metres. */
+/** Map frame like the adapter publishes it: the area around lawn and station, snapped to whole metres; pixels and pixels per metre. */
 const FRAME = { minX: -9, maxX: 11, minY: -13, maxY: 1, width: 800, height: 560, scale: 40 };
 /** Metres per tick (one tick = 2 s). */
 const STEP = 1.2;
@@ -29,7 +33,16 @@ const LOW_BATTERY = 20;
 const REST_TICKS = 45;
 /** The track is written every few ticks (the adapter writes it at most every 30 s). */
 const TRACK_EVERY = 5;
+/** The status timestamp is refreshed every few ticks, like the adapter's periodic status update. */
 const STATUS_EVERY = 15;
+/** Model and firmware the simulated mower reports. */
+const MODEL = 'i108';
+const FIRMWARE = '0066';
+/** Battery charge and weekly mowed area (m²) when the demo starts. */
+const START_BATTERY = 64;
+const START_WEEK_AREA = 212.4;
+/** The demo starts in the middle of a session with this share of the lawn mowed. */
+const START_PROGRESS = 0.385;
 
 /** vehicleState per phase (the adapter's values). */
 const VEHICLE_STATE = { mowing: 'isRunning', leaving: 'isRunning', returning: 'isDocking', docked: 'isDocked', paused: 'isPaused' };
@@ -51,16 +64,17 @@ function laneWaypoints() {
   return pts;
 }
 
-/** Simulated mower; `states` maps the datapoint keys of the device (state, battery, x, ...) to ids. */
+/** Simulated mower. */
 export class DemoMower {
+  /** @param {Record<string, string>} states datapoint keys of the device (state, battery, x, ...) -> ids */
   constructor(states) {
     this.ids = states;
     this.lanes = laneWaypoints();
     this.cum = [0];
     for (let i = 1; i < this.lanes.length; i++) this.cum.push(this.cum[i - 1] + dist(this.lanes[i - 1], this.lanes[i]));
     this.total = this.cum.at(-1);
-    this.battery = 64;
-    this.weekArea = 212.4;
+    this.battery = START_BATTERY;
+    this.weekArea = START_WEEK_AREA;
     this.station = { ...STATION };
     this.pos = [STATION.x, STATION.y];
     this.heading = Math.PI;
@@ -69,14 +83,18 @@ export class DemoMower {
     this.positionAt = Date.now();
     this.updatedAt = Date.now();
     this.newSession();
-    // the demo starts in the middle of a session: from the station to the first lane, then 38 % mowed
+    // the demo starts in the middle of a session: from the station to the first lane, then partly mowed
     this.travel(this.lanes[0]);
-    this.mow(this.total * 0.385);
+    this.mow(this.total * START_PROGRESS);
     this.phase = 'mowing';
     this.writeTrack(Date.now());
   }
 
-  /** Datapoint key of a state id of this mower (undefined for foreign ids). */
+  /**
+   * Datapoint key of a state id of this mower.
+   * @param {string} id
+   * @returns {string|undefined} undefined for foreign ids
+   */
   keyOf(id) {
     return Object.keys(this.ids).find((k) => this.ids[k] === id);
   }
@@ -151,7 +169,11 @@ export class DemoMower {
     this.phase = 'returning';
   }
 
-  /** One simulation step (every 2 s). */
+  /**
+   * One simulation step (every 2 s): moves along the current phase, drains or charges the battery and
+   * writes the track now and then.
+   * @param {number} [now] time (ms)
+   */
   tick(now = Date.now()) {
     this.ticks++;
     const before = this.phase;
@@ -181,8 +203,12 @@ export class DemoMower {
   }
 
   /**
-   * Handles a written button or the charging station position. Returns true if `key` is one of them.
-   * Buttons that do not fit the current phase are ignored, like a mower in the field would.
+   * Handles a written button or the charging station position. Buttons that do not fit the current phase
+   * are ignored, like a mower in the field would.
+   * @param {string} key datapoint key (see {@link MOWER_COMMANDS})
+   * @param {unknown} value written value (the station position as `{"x":…,"y":…}`)
+   * @param {number} [now] time (ms)
+   * @returns {boolean} true if `key` is a button or the station position
    */
   command(key, value, now = Date.now()) {
     if (!MOWER_COMMANDS.includes(key)) return false;
@@ -227,7 +253,11 @@ export class DemoMower {
     return round(this.fraction() * LAWN_AREA, 2);
   }
 
-  /** Current value of every datapoint of the mower as `[id, value]` (buttons are not included). */
+  /**
+   * Current value of every datapoint of the mower (buttons are not included).
+   * @param {number} [now] time (ms), used when nothing was updated yet
+   * @returns {[string, unknown][]} [state id, value] pairs of the datapoints the device has
+   */
   entries(now = Date.now()) {
     const values = {
       state: VEHICLE_STATE[this.phase],
@@ -243,15 +273,19 @@ export class DemoMower {
       frame: JSON.stringify(FRAME),
       station: this.station ? JSON.stringify({ x: this.station.x, y: this.station.y }) : '',
       updated: this.updatedAt || now,
-      model: 'i108',
-      firmware: '0066',
+      model: MODEL,
+      firmware: FIRMWARE,
       online: true,
     };
     return Object.entries(values).filter(([k]) => this.ids[k]).map(([k, v]) => [this.ids[k], v]);
   }
 }
 
-/** Charging station position from `{"x":…,"y":…}` (null for empty or invalid values). */
+/**
+ * Charging station position from `{"x":…,"y":…}`.
+ * @param {unknown} value JSON text or object
+ * @returns {{x: number, y: number}|null} null for empty or invalid values
+ */
 function parseStation(value) {
   try {
     const p = typeof value === 'string' ? JSON.parse(value) : value;

@@ -8,7 +8,7 @@ import { WEATHER_FIELDS, type WeatherFieldKey } from './weatherFields';
 import { toNum } from './format';
 import { useStateValues, useStore } from './store';
 import { NO_STATES } from './selectors';
-import { getLocale, t, intlLocale } from './i18n.ts';
+import { t, intlLocale } from './i18n.ts';
 
 /** Visual condition used to pick the animated icon and the colours. */
 export type Condition = 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'thunder';
@@ -24,44 +24,45 @@ export interface CodeInfo {
 /** WMO weather interpretation codes as delivered by Open-Meteo. */
 export function describeCode(code: number | null | undefined): CodeInfo {
   const c = code ?? -1;
-  if (c === 0) return { label: t('Klar'), kind: 'clear', tone: '#fbbf24' };
-  if (c === 1) return { label: t('Überwiegend klar'), kind: 'clear', tone: '#fbbf24' };
-  if (c === 2) return { label: t('Teils bewölkt'), kind: 'partly', tone: '#60a5fa' };
-  if (c === 3) return { label: t('Bedeckt'), kind: 'cloudy', tone: '#94a3b8' };
-  if (c === 45 || c === 48) return { label: t('Nebel'), kind: 'fog', tone: '#a1a1aa' };
-  if (c >= 51 && c <= 55) return { label: t('Nieselregen'), kind: 'drizzle', tone: '#38bdf8' };
-  if (c === 56 || c === 57) return { label: t('Gefrierender Nieselregen'), kind: 'drizzle', tone: '#67e8f9' };
-  if (c === 61) return { label: t('Leichter Regen'), kind: 'rain', tone: '#38bdf8' };
-  if (c === 63) return { label: t('Regen'), kind: 'rain', tone: '#38bdf8' };
-  if (c === 65) return { label: t('Starker Regen'), kind: 'rain', tone: '#3b82f6' };
-  if (c === 66 || c === 67) return { label: t('Gefrierender Regen'), kind: 'rain', tone: '#67e8f9' };
-  if (c === 71) return { label: t('Leichter Schneefall'), kind: 'snow', tone: '#bae6fd' };
-  if (c === 73) return { label: t('Schneefall'), kind: 'snow', tone: '#bae6fd' };
-  if (c === 75 || c === 77) return { label: t('Starker Schneefall'), kind: 'snow', tone: '#e0f2fe' };
-  if (c === 80) return { label: t('Leichte Schauer'), kind: 'rain', tone: '#38bdf8' };
-  if (c === 81) return { label: t('Schauer'), kind: 'rain', tone: '#38bdf8' };
-  if (c === 82) return { label: t('Heftige Schauer'), kind: 'rain', tone: '#3b82f6' };
-  if (c === 85 || c === 86) return { label: t('Schneeschauer'), kind: 'snow', tone: '#bae6fd' };
-  if (c === 95) return { label: t('Gewitter'), kind: 'thunder', tone: '#a78bfa' };
-  if (c === 96 || c === 99) return { label: t('Gewitter mit Hagel'), kind: 'thunder', tone: '#a78bfa' };
+  if (c === 0) return { label: t('weather.clear'), kind: 'clear', tone: '#fbbf24' };
+  if (c === 1) return { label: t('weather.mostlyClear'), kind: 'clear', tone: '#fbbf24' };
+  if (c === 2) return { label: t('weather.partlyCloudy'), kind: 'partly', tone: '#60a5fa' };
+  if (c === 3) return { label: t('weather.overcast'), kind: 'cloudy', tone: '#94a3b8' };
+  if (c === 45 || c === 48) return { label: t('common.fog'), kind: 'fog', tone: '#a1a1aa' };
+  if (c >= 51 && c <= 55) return { label: t('weather.drizzle'), kind: 'drizzle', tone: '#38bdf8' };
+  if (c === 56 || c === 57) return { label: t('weather.freezingDrizzle'), kind: 'drizzle', tone: '#67e8f9' };
+  if (c === 61) return { label: t('weather.lightRain'), kind: 'rain', tone: '#38bdf8' };
+  if (c === 63) return { label: t('common.rain'), kind: 'rain', tone: '#38bdf8' };
+  if (c === 65) return { label: t('weather.heavyRain'), kind: 'rain', tone: '#3b82f6' };
+  if (c === 66 || c === 67) return { label: t('weather.freezingRain'), kind: 'rain', tone: '#67e8f9' };
+  if (c === 71) return { label: t('weather.lightSnowfall'), kind: 'snow', tone: '#bae6fd' };
+  if (c === 73) return { label: t('weather.snowfall'), kind: 'snow', tone: '#bae6fd' };
+  if (c === 75 || c === 77) return { label: t('weather.heavySnowfall'), kind: 'snow', tone: '#e0f2fe' };
+  if (c === 80) return { label: t('weather.lightShowers'), kind: 'rain', tone: '#38bdf8' };
+  if (c === 81) return { label: t('weather.showers'), kind: 'rain', tone: '#38bdf8' };
+  if (c === 82) return { label: t('weather.heavyShowers'), kind: 'rain', tone: '#3b82f6' };
+  if (c === 85 || c === 86) return { label: t('weather.snowShowers'), kind: 'snow', tone: '#bae6fd' };
+  if (c === 95) return { label: t('common.thunderstorm'), kind: 'thunder', tone: '#a78bfa' };
+  if (c === 96 || c === 99) return { label: t('weather.thunderstormWithHail'), kind: 'thunder', tone: '#a78bfa' };
   return { label: '–', kind: 'cloudy', tone: '#94a3b8' };
 }
 
 export { uvChartHours, uvLevel, uvOutlook } from './uv';
 export type { HourlyEntry } from './uv';
 
-const COMPASS: Record<'de' | 'en', string[]> = { de: ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'], en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] };
+/** Catalog keys of the 8 compass directions, clockwise from north. */
+const COMPASS = ['weather.compassNorth', 'weather.compassNorthEast', 'weather.compassEast', 'weather.compassSouthEast', 'weather.compassSouth', 'weather.compassSouthWest', 'weather.compassWest', 'weather.compassNorthWest'];
 /** 8-point compass direction for a bearing in degrees (handles negative / > 360 values). */
-export const compass = (deg: number) => COMPASS[getLocale()][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+export const compass = (deg: number) => t(COMPASS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]);
 
 /** Beaufort-like wording for a wind speed in km/h. */
 export function windWord(kmh: number) {
-  if (kmh < 2) return t('Windstill');
-  if (kmh < 12) return t('Leichter Wind');
-  if (kmh < 29) return t('Mäßiger Wind');
-  if (kmh < 50) return t('Frischer Wind');
-  if (kmh < 75) return t('Starker Wind');
-  return t('Sturm');
+  if (kmh < 2) return t('weather.calm');
+  if (kmh < 12) return t('weather.lightWind');
+  if (kmh < 29) return t('weather.moderateWind');
+  if (kmh < 50) return t('weather.freshWind');
+  if (kmh < 75) return t('weather.strongWind');
+  return t('weather.storm');
 }
 
 const TIME_ONLY: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };

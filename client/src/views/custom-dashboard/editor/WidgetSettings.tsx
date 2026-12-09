@@ -21,11 +21,11 @@ export function WidgetSettings({ w, o, onChange, onPlace, onClose }: {
   return (
     <Modal open onClose={onClose} title={t(WIDGETS[w.type].label)}>
       <div className="grid gap-4">
-        {w.type === 'clock' && <Switch label={t('Statusmeldungen anzeigen')} checked={w.options.chips !== false} onChange={(v) => setOpt({ chips: v })} />}
-        {w.type === 'energy' && <Switch label={t('Verlauf der letzten 24 Stunden anzeigen')} checked={Boolean(w.options.chart)} onChange={(v) => setOpt({ chart: v })} />}
-        {w.type === 'printer' && <Switch label={t('Webcam-Bild anzeigen')} checked={w.options.webcam !== false} onChange={(v) => setOpt({ webcam: v })} />}
+        {w.type === 'clock' && <Switch label={t('customDashboard.showStatusMessages')} checked={w.options.chips !== false} onChange={(v) => setOpt({ chips: v })} />}
+        {w.type === 'energy' && <Switch label={t('customDashboard.showTheLast24Hours')} checked={Boolean(w.options.chart)} onChange={(v) => setOpt({ chart: v })} />}
+        {w.type === 'printer' && <Switch label={t('customDashboard.showWebcamImage')} checked={w.options.webcam !== false} onChange={(v) => setOpt({ webcam: v })} />}
         {w.type === 'waste' && (
-          <Field label={t('Anzahl der Abholtage')}>
+          <Field label={t('customDashboard.numberOfCollectionDays')}>
             <NumInput value={typeof w.options.count === 'number' ? w.options.count : 4} onChange={(v) => setOpt({ count: Math.min(12, Math.max(1, Math.round(v ?? 4))) })} />
           </Field>
         )}
@@ -37,50 +37,51 @@ export function WidgetSettings({ w, o, onChange, onPlace, onClose }: {
           </Field>
         )}
         {w.type === 'camera' && (
-          <Field label={t('Kamera')}>
+          <Field label={t('common.camera')}>
             <select className="field" value={str(w.options.camera) || cameras[0]?.id || ''} onChange={(e) => setOpt({ camera: e.target.value })}>
-              {cameras.length === 0 && <option value="">{t('Keine Kameras vorhanden')}</option>}
+              {cameras.length === 0 && <option value="">{t('customDashboard.noCamerasAvailable')}</option>}
               {cameras.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </Field>
         )}
         {w.type === 'room' && (
-          <Field label={t('Raum')}>
+          <Field label={t('common.room')}>
             <select className="field" value={str(w.options.room) || o.rooms[0]?.room.id || ''} onChange={(e) => setOpt({ room: e.target.value })}>
-              {o.rooms.length === 0 && <option value="">{t('Keine Räume vorhanden')}</option>}
+              {o.rooms.length === 0 && <option value="">{t('common.noRoomsFound')}</option>}
               {o.rooms.map((r) => <option key={r.room.id} value={r.room.id}>{r.room.name}</option>)}
             </select>
           </Field>
         )}
         {w.type === 'extension' && (
-          <Field label={t('Externes Modul')} hint={t('Nur aktivierte Module mit Widget (Einstellungen → Module).')}>
+          <Field label={t('customDashboard.externalModule')} hint={t('customDashboard.onlyEnabledModulesWithA')}>
             <select className="field" value={str(w.options.extension)} onChange={(e) => setOpt({ extension: e.target.value })}>
-              <option value="">{t('– bitte wählen –')}</option>
-              {str(w.options.extension) && !modules.some((m) => m.id === str(w.options.extension)) && <option value={str(w.options.extension)}>{t('{name} (nicht verfügbar)', { name: str(w.options.extension) })}</option>}
+              <option value="">{t('customDashboard.pleaseSelect')}</option>
+              {str(w.options.extension) && !modules.some((m) => m.id === str(w.options.extension)) && <option value={str(w.options.extension)}>{t('customDashboard.nameUnavailable', { name: str(w.options.extension) })}</option>}
               {modules.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </Field>
         )}
         {(w.type === 'devices' || w.type === 'text') && (
-          <Field label={t('Überschrift')}>
-            <input className="field" value={w.type === 'text' && str(w.options.title) === 'Notiz' ? t('Notiz') : str(w.options.title)} maxLength={80} placeholder={w.type === 'devices' ? t('Geräte') : ''} onChange={(e) => setOpt({ title: e.target.value })} />
+          <Field label={t('customDashboard.heading')}>
+            {/* empty = the default title (devices: "devices", text: "note"), shown as placeholder */}
+            <input className="field" value={str(w.options.title)} maxLength={80} placeholder={t(w.type === 'devices' ? 'common.devices' : 'customDashboard.note')} onChange={(e) => setOpt({ title: e.target.value })} />
           </Field>
         )}
         {w.type === 'text' && (
-          <Field label={t('Text')}>
+          <Field label={t('common.text')}>
             <textarea className="field min-h-28" value={str(w.options.text)} maxLength={2000} onChange={(e) => setOpt({ text: e.target.value })} />
           </Field>
         )}
         {(w.type === 'lights' || w.type === 'devices') && (
-          <Switch label={t('Kleine Schalter (Lampen und Schalter nur zum Ein- und Ausschalten)')} checked={Boolean(w.options.compact)} onChange={(v) => setOpt({ compact: v })} />
+          <Switch label={t('customDashboard.compactControlsLightsAndSwitches')} checked={Boolean(w.options.compact)} onChange={(v) => setOpt({ compact: v })} />
         )}
         {scalesContent({ ...w, options: { ...w.options, scale: true } }) && (
-          <Switch label={t('Inhalt an die Widgetgröße anpassen (wird mit dem Widget größer)')} checked={w.options.scale !== false} onChange={(v) => setOpt({ scale: v })} />
+          <Switch label={t('customDashboard.scaleContentToFitThe')} checked={w.options.scale !== false} onChange={(v) => setOpt({ scale: v })} />
         )}
         {w.type === 'devices' && (
-          <Field label={t('Geräte ({count} gewählt, in Reihenfolge der Auswahl)', { count: chosen.length })}>
+          <Field label={t('customDashboard.devicesCountSelectedInSelection', { count: chosen.length })}>
             <div className="max-h-64 overflow-y-auto rounded-xl border border-line divide-y divide-[var(--line)]">
-              {o.devices.length === 0 && <p className="p-3 text-sm text-muted">{t('Noch keine Geräte eingerichtet.')}</p>}
+              {o.devices.length === 0 && <p className="p-3 text-sm text-muted">{t('customDashboard.noDevicesConfiguredYet')}</p>}
               {o.devices.map((d) => (
                 <label key={d.id} className="flex items-center gap-2 px-3 py-2 text-sm cursor-pointer">
                   <input type="checkbox" checked={chosen.includes(d.id)} onChange={(e) => setOpt({ devices: e.target.checked ? [...chosen, d.id] : chosen.filter((x) => x !== d.id) })} />
@@ -92,16 +93,16 @@ export function WidgetSettings({ w, o, onChange, onPlace, onClose }: {
           </Field>
         )}
         <div>
-          <div className="lbl">{t('Position und Größe (in Rasterfeldern)')}</div>
+          <div className="lbl">{t('customDashboard.positionAndSizeInGrid')}</div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <Field label={t('Spalte (1–12)')}><NumInput value={w.x + 1} onChange={(v) => v != null && onPlace({ ...w, x: v - 1 })} /></Field>
-            <Field label={t('Zeile')}><NumInput value={w.y + 1} onChange={(v) => v != null && onPlace({ ...w, y: v - 1 })} /></Field>
-            <Field label={t('Breite ({min}–{max})', { min: minW, max: GRID_COLS })}><NumInput value={w.w} onChange={(v) => v != null && onPlace({ ...w, w: Math.min(v, GRID_COLS - w.x) })} /></Field>
-            <Field label={t('Höhe ({min}–{max})', { min: minH, max: MAX_HEIGHT })}><NumInput value={w.h} onChange={(v) => v != null && onPlace({ ...w, h: v })} /></Field>
+            <Field label={t('customDashboard.column112')}><NumInput value={w.x + 1} onChange={(v) => v != null && onPlace({ ...w, x: v - 1 })} /></Field>
+            <Field label={t('customDashboard.row')}><NumInput value={w.y + 1} onChange={(v) => v != null && onPlace({ ...w, y: v - 1 })} /></Field>
+            <Field label={t('customDashboard.widthMinMax', { min: minW, max: GRID_COLS })}><NumInput value={w.w} onChange={(v) => v != null && onPlace({ ...w, w: Math.min(v, GRID_COLS - w.x) })} /></Field>
+            <Field label={t('customDashboard.heightMinMax', { min: minH, max: MAX_HEIGHT })}><NumInput value={w.h} onChange={(v) => v != null && onPlace({ ...w, h: v })} /></Field>
           </div>
-          <p className="text-[0.7rem] text-muted mt-2">{t('Widgets, die im Weg sind, rutschen nach unten. Auf dem Handy stehen die Widgets untereinander in Lesereihenfolge.')}</p>
+          <p className="text-[0.7rem] text-muted mt-2">{t('customDashboard.widgetsInTheWayMove')}</p>
         </div>
-        <div className="flex justify-end"><button className="btn primary" onClick={onClose}>{t('Fertig')}</button></div>
+        <div className="flex justify-end"><button className="btn primary" onClick={onClose}>{t('customDashboard.done')}</button></div>
       </div>
     </Modal>
   );

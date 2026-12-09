@@ -21,7 +21,7 @@ export function Atmosphere({ weather, fallback, compact, children }: { weather: 
   const web = weather?.configured ? weather : null;
   const cur = web?.current;
   const temp = local.temperature ?? cur?.temp ?? fallback;
-  if (!enabled || (temp == null && !cur)) return children ? <Panel title={t('Raumluft')}>{children}</Panel> : null;
+  if (!enabled || (temp == null && !cur)) return children ? <Panel title={t('nexus.roomAir')}>{children}</Panel> : null;
   const cond = describeCode(cur?.code);
   const today = web?.daily[0];
   const humidity = local.humidity ?? cur?.humidity ?? null;
@@ -50,7 +50,7 @@ export function Atmosphere({ weather, fallback, compact, children }: { weather: 
           return (
             <g key={k}>
               <text className="v" x={p[k][0]} y={p[k][1] - 6} textAnchor={anchor}>{num(vals[k], 0)}°</text>
-              <text x={p[k][0]} y={60} textAnchor={anchor}>{k === 0 ? t('JETZT') : fmtTime(hourly[k].t, web!.timezone)}</text>
+              <text x={p[k][0]} y={60} textAnchor={anchor}>{k === 0 ? t('nexus.now') : fmtTime(hourly[k].t, web!.timezone)}</text>
             </g>
           );
         })}
@@ -58,12 +58,12 @@ export function Atmosphere({ weather, fallback, compact, children }: { weather: 
     );
   }
   return (
-    <Panel title={t('Atmosphäre')} right={hourly.length >= 4 ? t('NÄCHSTE 12 H') : undefined} to="weather">
+    <Panel title={t('nexus.atmosphere')} right={hourly.length >= 4 ? t('nexus.next12H') : undefined} to="weather">
       <button className="nx-wx" onClick={() => setView('weather')}>
         {cur ? <WeatherIcon kind={cond.kind} isDay={cur.isDay} size={74} code={cur.code} wind={local.windSpeed ?? cur.wind} temp={temp} /> : <span />}
         <span className="min-w-0">
           <span className="t block">{temp == null ? '–' : num(temp, 1)}<small>°C</small></span>
-          {cur && <span className="d block">{t(cond.label)}{cur.feelsLike != null ? ` · ${t('gefühlt {value}°', { value: num(cur.feelsLike, 0) })}` : ''}</span>}
+          {cur && <span className="d block">{t(cond.label)}{cur.feelsLike != null ? ' · ' + t('nexus.feelsLikeValue', { value: num(cur.feelsLike, 0) }) : ''}</span>}
           <span className="m">
             {today?.tMax != null && today.tMin != null && <span>↑{num(today.tMax, 0)}° ↓{num(today.tMin, 0)}°</span>}
             {wind != null && <span><Wind size={12} /> {num(wind, 0)} km/h</span>}
@@ -107,22 +107,22 @@ export function AirChips({ o, uv, uvMax }: { o: Overview; uv: number | null; uvM
   return (
     <div className="nx-air">
       {co2 != null && (
-        <button className="nx-chip" style={tc(st.color)} onClick={() => setView(room ? 'rooms' : 'climate', room ?? undefined)} aria-label={`CO₂ ${num(co2, 0)} ppm, ${st.label}`}>
+        <button className="nx-chip" style={tc(st.color)} onClick={() => setView(room ? 'rooms' : 'climate', room ?? undefined)} aria-label={`CO₂ ${num(co2, 0)} ppm, ${t(st.label)}`}>
           <span className="nx-ampel" aria-hidden>{lamp('red', '#f43f5e')}{lamp('yellow', '#fbbf24')}{lamp('green', '#34d399')}</span>
           <span className="min-w-0">
             <span className="k">CO₂{where ? ` · ${where}` : ''}</span>
             <span className="v">{num(co2, 0)}<small>ppm</small></span>
-            <span className="s">{st.label}</span>
+            <span className="s">{t(st.label)}</span>
           </span>
         </button>
       )}
       {uv != null && (
-        <button className="nx-chip" style={tc(uvl.color)} onClick={() => setView('weather')} aria-label={`UV-Index ${num(uv, 0)}, ${uvl.label}`}>
+        <button className="nx-chip" style={tc(uvl.color)} onClick={() => setView('weather')} aria-label={t('common.uvIndexValueLevel', { value: num(uv, 0), level: t(uvl.label) })}>
           <span className="nx-uv" aria-hidden><i style={{ height: `${clamp(uv / 11, 0.06, 1) * 100}%` }} /></span>
           <span className="min-w-0">
-            <span className="k">UV-Index</span>
-            <span className="v">{num(uv, 0)}<small>{uvl.label}</small></span>
-            <span className="s">{uvMax != null ? `heute max. ${num(uvMax, 0)}` : uvl.advice}</span>
+            <span className="k">{t('common.uvIndex')}</span>
+            <span className="v">{num(uv, 0)}<small>{t(uvl.label)}</small></span>
+            <span className="s">{uvMax != null ? t('common.todayMaxValue', { value: num(uvMax, 0) }) : t(uvl.advice)}</span>
           </span>
         </button>
       )}

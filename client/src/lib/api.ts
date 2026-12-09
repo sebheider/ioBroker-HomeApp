@@ -33,7 +33,7 @@ async function request<T = unknown>(url: string, init?: RequestInit): Promise<T>
     },
   });
   if (!res.ok) {
-    let msg = t('Fehler {status}', { status: res.status });
+    let msg = t('app.errorStatus', { status: res.status });
     try {
       const body = (await res.json()) as { error?: unknown } | null;
       if (typeof body?.error === 'string' && body.error) msg = body.error;
@@ -76,15 +76,6 @@ export interface WastePreview {
   next: WasteDay[];
 }
 
-/** A config field whose default comes from an environment variable (`manual` = overridden in the app). */
-export interface EnvDefault {
-  env: string;
-  field: string;
-  manual: boolean;
-  value?: string | number | boolean;
-  secret?: boolean;
-}
-
 /** Live preview of the pop-up schedule rules. */
 export interface PopupPreview {
   /** Server time as text. */
@@ -106,7 +97,7 @@ export const api = {
     request<Record<string, Series>>(`/api/history?ids=${encodeURIComponent(ids.join(','))}&hours=${hours}`),
   /** Searches ioBroker objects by id and name (max. 25 hits). */
   search: (q: string) => request<ObjectHit[]>(`/api/iobroker/search?q=${encodeURIComponent(q)}&limit=25`),
-  getConfig: () => request<{ config: AppConfig; webhookToken: string; kioskToken?: string; envDefaults: EnvDefault[] }>('/api/config'),
+  getConfig: () => request<{ config: AppConfig; webhookToken: string; kioskToken?: string }>('/api/config'),
   /** Wall display agents that reported to the server. */
   kioskAgents: () => request<{ agents: KioskAgent[] }>('/api/kiosk'),
   waste: () => request<WasteData>('/api/waste'),
@@ -115,8 +106,8 @@ export const api = {
   pushoverStatus: () => request<PushoverStatus>('/api/pushover'),
   /** Sends a test message with the (unsaved) settings; empty keys = the stored ones. */
   pushoverTest: (cfg: PushoverConfig) => request<{ ok: boolean }>('/api/pushover/test', { method: 'POST', body: JSON.stringify(cfg) }),
-  /** `resetEnv`: fields (e.g. "iobroker.port") that go back to the default of the environment variable. */
-  saveConfig: (config: AppConfig, resetEnv: string[] = []) => request('/api/config', { method: 'PUT', body: JSON.stringify({ ...config, resetEnv }) }),
+  /** Saves the settings of all tabs (secrets sent empty keep their stored value). */
+  saveConfig: (config: AppConfig) => request('/api/config', { method: 'PUT', body: JSON.stringify(config) }),
   /** Saves the freely designable start page (pushed to every browser); returns the cleaned version. */
   saveDashboard: (dashboard: CustomDashboard) => request<{ ok: boolean; dashboard: CustomDashboard }>('/api/dashboard', { method: 'PUT', body: JSON.stringify(dashboard) }),
   /** Installed external modules incl. broken packages. */
@@ -130,7 +121,7 @@ export const api = {
   discover: () => request<Discovery>('/api/discovery', { method: 'POST' }),
   /** Which kinds of detection may pop up right now according to the saved rules (server time). */
   popupPreview: () => request<PopupPreview>('/api/popup-preview'),
-  /** Which controlled datapoints the ioBroker user may not write (object ACL), incl. a fix script. */
+  /** Which controlled datapoints the logged-in ioBroker user may not write (object ACL), incl. a fix script. */
   permissions: () => request<PermissionReport>('/api/iobroker/permissions'),
   /** Internet forecast for the configured location (`configured: false` until a location is set). */
   weather: () => request<WeatherData>('/api/weather'),
@@ -218,9 +209,8 @@ export interface WeatherData {
   nowcast: { t: number; precip: number }[];
 }
 
-/** Result of the write-permission check for the controlled datapoints. */
+/** Result of the write-permission check for the controlled datapoints (for the user logged in at web). */
 export interface PermissionReport {
-  anonymous?: boolean;
   user?: string;
   groups?: string[];
   groupsAllowWrite?: boolean;

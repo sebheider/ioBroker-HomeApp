@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { CameraOff } from 'lucide-react';
 import { snapshotPath, streamUrl, type SnapshotQuality } from '../../lib/api';
 import { useStore } from '../../lib/store';
+import { t } from '../../lib/i18n';
 
 /**
  * Picture that refreshes itself every `seconds` from `url` (an address without cache buster).
@@ -74,7 +75,7 @@ export function RefreshingImage({ url, seconds, className = '', fit = 'cover', i
       {failed && (
         <div className="absolute inset-0 grid place-items-center bg-black/60 text-white/80 text-xs gap-1">
           <CameraOff size={24} />
-          Verbindung verloren
+          {t('cameras.connectionLost')}
         </div>
       )}
     </div>

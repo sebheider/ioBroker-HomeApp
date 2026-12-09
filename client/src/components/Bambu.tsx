@@ -13,11 +13,14 @@ import { LevelBar, Panel } from './ui';
 import { toneStyle } from './Hud';
 
 const SPEEDS = [
-  { level: 1, label: 'Leise' },
-  { level: 2, label: 'Standard' },
+  { level: 1, label: 'common.low' },
+  { level: 2, label: 'common.standard' },
   { level: 3, label: 'Sport' },
   { level: 4, label: 'Ludicrous' },
 ];
+
+/** Catalog key of the nozzle side of a spool (printers with two nozzles). */
+const NOZZLE_SIDE = { left: 'printer.left', right: 'printer.right' } as const;
 
 /** Health messages of the printer with a link to the explanations in the Bambu wiki. */
 export function HmsCard({ hms }: { hms: BambuDetails['hms'] }) {
@@ -28,7 +31,7 @@ export function HmsCard({ hms }: { hms: BambuDetails['hms'] }) {
     <section className="glass p-4 sm:p-5" style={{ ...toneStyle(color), borderColor: `color-mix(in srgb, ${color} 55%, transparent)` }}>
       <div className="flex items-center gap-2 mb-2">
         <TriangleAlert size={18} style={{ color }} />
-        <h2 className="section-title flex-1">{translate('Meldungen des Druckers')}</h2>
+        <h2 className="section-title flex-1">{translate('printer.printerMessages')}</h2>
         <a className="text-xs text-muted inline-flex items-center gap-1 hover:underline" href={HMS_WIKI_URL} target="_blank" rel="noreferrer">
           HMS-Wiki <ExternalLink size={12} />
         </a>
@@ -80,14 +83,14 @@ function PrintControls({ p, run, busy }: { p: PrinterData; run: (c: PrinterComma
   return (
     <div className="flex flex-wrap gap-2">
       {paused ? (
-        <button type="button" className="btn primary" disabled={busy !== null} onClick={() => run({ action: 'resume' })}><Play size={16} /> {translate('Fortsetzen')}</button>
+        <button type="button" className="btn primary" disabled={busy !== null} onClick={() => run({ action: 'resume' })}><Play size={16} /> {translate('common.resume')}</button>
       ) : (
-        <button type="button" className="btn" disabled={busy !== null} onClick={() => run({ action: 'pause' })}><Pause size={16} /> {translate('Pausieren')}</button>
+        <button type="button" className="btn" disabled={busy !== null} onClick={() => run({ action: 'pause' })}><Pause size={16} /> {translate('printer.pause')}</button>
       )}
       {confirm ? (
-        <button type="button" className="btn ack" disabled={busy !== null} onClick={() => { setConfirm(false); run({ action: 'stop' }); }}><Square size={15} /> {translate('Wirklich abbrechen?')}</button>
+        <button type="button" className="btn ack" disabled={busy !== null} onClick={() => { setConfirm(false); run({ action: 'stop' }); }}><Square size={15} /> {translate('printer.reallyCancel')}</button>
       ) : (
-        <button type="button" className="btn danger" disabled={busy !== null} onClick={() => setConfirm(true)}><Square size={15} /> {translate('Abbrechen')}</button>
+        <button type="button" className="btn danger" disabled={busy !== null} onClick={() => setConfirm(true)}><Square size={15} /> {translate('common.cancel')}</button>
       )}
     </div>
   );
@@ -100,19 +103,19 @@ export function BambuStatusCard({ p }: { p: PrinterData }) {
   if (!b) return null;
   const controls = Boolean(p.controls && p.connected);
   const facts: { key: string; icon: ReactNode; label: string; value: string }[] = [];
-  if (b.stage) facts.push({ key: 'stage', icon: <Gauge size={12} />, label: translate('Schritt'), value: b.stage });
-  if (b.layer) facts.push({ key: 'layer', icon: <Layers size={12} />, label: translate('Schicht'), value: `${num(b.layer.current, 0)} / ${num(b.layer.total, 0)}` });
-  if (b.speed) facts.push({ key: 'speed', icon: <Gauge size={12} />, label: translate('Geschwindigkeit'), value: `${b.speed.label}${b.speed.percent ? ` (${b.speed.percent} %)` : ''}` });
+  if (b.stage) facts.push({ key: 'stage', icon: <Gauge size={12} />, label: translate('printer.step'), value: b.stage });
+  if (b.layer) facts.push({ key: 'layer', icon: <Layers size={12} />, label: translate('printer.layer'), value: `${num(b.layer.current, 0)} / ${num(b.layer.total, 0)}` });
+  if (b.speed) facts.push({ key: 'speed', icon: <Gauge size={12} />, label: translate('printer.speed'), value: `${b.speed.label}${b.speed.percent ? ` (${b.speed.percent} %)` : ''}` });
   return (
     <Panel
-      title={translate('Drucker')}
+      title={translate('printer.printer')}
       right={b.light != null && (
         controls ? (
           <button type="button" className={`chip ${b.light ? 'on' : ''}`} disabled={busy !== null} onClick={() => run({ action: 'light', on: !b.light })} aria-pressed={b.light}>
-            {b.light ? <Lightbulb size={14} /> : <LightbulbOff size={14} />} {b.light ? translate('Licht an') : translate('Licht aus')}
+            {b.light ? <Lightbulb size={14} /> : <LightbulbOff size={14} />} {b.light ? translate('printer.lightOn') : translate('printer.lightOff')}
           </button>
         ) : (
-          <span className="chip !cursor-default">{b.light ? <Lightbulb size={14} /> : <LightbulbOff size={14} />} {b.light ? translate('Licht an') : translate('Licht aus')}</span>
+          <span className="chip !cursor-default">{b.light ? <Lightbulb size={14} /> : <LightbulbOff size={14} />} {b.light ? translate('printer.lightOn') : translate('printer.lightOff')}</span>
         )
       )}
     >
@@ -143,7 +146,7 @@ export function BambuStatusCard({ p }: { p: PrinterData }) {
       {controls && p.active && (
         <div className="mt-4 pt-4 border-t border-line grid gap-3">
           <div>
-            <div className="text-xs font-semibold text-muted mb-1.5">{translate('Geschwindigkeit')}</div>
+            <div className="text-xs font-semibold text-muted mb-1.5">{translate('printer.speed')}</div>
             <div className="flex flex-wrap gap-2">
               {SPEEDS.map((s) => (
                 <button type="button" key={s.level} className={`chip ${b.speed?.level === s.level ? 'on' : ''}`} disabled={busy !== null} aria-pressed={b.speed?.level === s.level} onClick={() => run({ action: 'speed', level: s.level })}>
@@ -166,20 +169,20 @@ function Spool({ t, label }: { t: BambuTray; label: string }) {
     return (
       <div className="rounded-xl border border-dashed border-line p-2 text-center text-xs text-muted min-w-0">
         <div className="mx-auto mb-1.5 w-10 h-10 rounded-full border-2 border-dashed border-line" />
-        {label}<br />{translate('leer')}
+        {label}<br />{translate('printer.empty')}
       </div>
     );
   }
   const color = t.color ?? '#64748b';
-  const side = t.nozzle === 'left' ? 'links' : t.nozzle === 'right' ? 'rechts' : null;
+  const side = t.nozzle === 'left' || t.nozzle === 'right' ? translate(NOZZLE_SIDE[t.nozzle]) : null;
   return (
     <div
       className="rounded-xl border p-2 text-center min-w-0 relative"
       style={{ borderColor: t.active ? color : 'var(--line)', boxShadow: t.active ? `0 0 14px -4px ${color}` : undefined }}
-      title={[t.name, t.type, t.remain != null ? translate('{value} % übrig', { value: t.remain }) : null, side ? translate('Düse {side}', { side: translate(side) }) : null].filter(Boolean).join(' · ')}
+      title={[t.name, t.type, t.remain != null ? translate('printer.valueRemaining', { value: t.remain }) : null, side ? translate('printer.nozzleSide', { side }) : null].filter(Boolean).join(' · ')}
     >
-      {side && <span className="absolute top-1 left-1.5 text-[0.6rem] font-bold text-muted" aria-label={translate('Düse {side}', { side: translate(side) })}>{side === 'links' ? 'L' : 'R'}</span>}
-      {t.active && <span className="absolute top-1 right-1.5 w-2 h-2 rounded-full anim-breathe" style={{ background: color }} aria-label={translate('aktiv')} />}
+      {side && <span className="absolute top-1 left-1.5 text-[0.6rem] font-bold text-muted" aria-label={translate('printer.nozzleSide', { side })}>{t.nozzle === 'left' ? 'L' : 'R'}</span>}
+      {t.active && <span className="absolute top-1 right-1.5 w-2 h-2 rounded-full anim-breathe" style={{ background: color }} aria-label={translate('common.active')} />}
       <div
         className="mx-auto mb-1.5 w-10 h-10 rounded-full grid place-items-center text-[0.6rem] font-bold border border-white/20"
         style={{ background: color, color: isLightColor(color) ? '#0f172a' : '#fff' }}
@@ -202,7 +205,7 @@ export function AmsCard({ b }: { b: BambuDetails }) {
   const { units, external } = b.ams;
   if (!units.length && !external.length) return null;
   return (
-    <Panel title={units.length ? 'AMS' : 'Filament'}>
+    <Panel title={units.length ? 'AMS' : 'printer.filament'}>
       <div className="grid gap-4">
         {units.map((u) => {
           const humidity = amsHumidity(u);
@@ -214,14 +217,14 @@ export function AmsCard({ b }: { b: BambuDetails }) {
                 {u.temp != null && <span className="text-muted inline-flex items-center gap-1"><Thermometer size={13} /> {num(u.temp, 1)} °C</span>}
               </div>
               <div className="grid grid-cols-4 gap-2">
-                {u.trays.map((t, i) => <Spool key={t.id} t={t} label={`Slot ${Number(t.id) + 1 || i + 1}`} />)}
+                {u.trays.map((t, i) => <Spool key={t.id} t={t} label={translate('printer.slotNumber', { number: Number(t.id) + 1 || i + 1 })} />)}
               </div>
             </div>
           );
         })}
         {external.length > 0 && (
           <div>
-            <div className="text-sm font-semibold mb-2">{external.length > 1 ? translate('Externe Spulen') : translate('Externe Spule')}</div>
+            <div className="text-sm font-semibold mb-2">{external.length > 1 ? translate('printer.externalSpools') : translate('printer.externalSpool')}</div>
             <div className="grid grid-cols-4 gap-2">{external.map((t) => <Spool key={t.id} t={t} label={t.label} />)}</div>
           </div>
         )}

@@ -26,19 +26,19 @@ export function LightsView() {
 
   return (
     <div>
-      <PageHeader title="Licht & Steckdosen" subtitle={t('{on} von {total} eingeschaltet', { on: on.length, total: lights.length })}>
+      <PageHeader title="lights.lightsSockets" subtitle={t('lights.onOfTotalOn', { on: on.length, total: lights.length })}>
         <button className={`chip ${onlyOn ? 'on' : ''}`} onClick={() => setOnlyOn(!onlyOn)}>
-          <Lightbulb size={14} /> {t('Nur eingeschaltete')}
+          <Lightbulb size={14} /> {t('lights.onOnly')}
         </button>
-        <button className="btn" disabled={!on.length} onClick={() => switchAllOff(on, set)}><Power size={15} /> {t('Alle aus')}</button>
+        <button className="btn" disabled={!on.length} onClick={() => switchAllOff(on, set)}><Power size={15} /> {t('common.allOff')}</button>
       </PageHeader>
       {shown.length === 0 ? (
-        <Empty icon={<Lightbulb size={28} />} title={t(onlyOn ? 'Alles ist aus' : 'Keine Lichter vorhanden')} text={t(onlyOn ? 'Aktuell ist kein Licht eingeschaltet.' : 'Füge Lichter in den Einstellungen hinzu.')}>
+        <Empty icon={<Lightbulb size={28} />} title={t(onlyOn ? 'lights.everythingIsOff' : 'lights.noLightsFound')} text={t(onlyOn ? 'lights.noLightsAreCurrentlyOn' : 'lights.addLightsInSettings')}>
           {!onlyOn && <OpenSettingsButton />}
         </Empty>
       ) : (
         <div className="section-flow">
-          {shown.map((g) => <DeviceSection key={g.key} icon={<Icon name={g.icon} size={16} />} title={t(g.title)} devices={g.devices} />)}
+          {shown.map((g) => <DeviceSection key={g.key} icon={<Icon name={g.icon} size={16} />} title={g.title} devices={g.devices} />)}
         </div>
       )}
     </div>

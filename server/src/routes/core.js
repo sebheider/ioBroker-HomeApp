@@ -1,30 +1,63 @@
 /**
- * Core routes of the app: start-up data, configuration, start page, datapoints, scenes, history, search,
- * discovery, write permissions, notifications and the status of the integrations.
+ * Core routes of the app (all behind the login of the web adapter, see routes/index.js):
+ *
+ *   GET  /api/ws-token              one-time ticket for the WebSocket handshake (see app/live.js)
+ *   GET  /api/bootstrap             everything the app shows at start-up
+ *   GET  /api/status                connection status of the integrations
+ *   GET  /api/config                configuration for the settings editor (secrets masked) and the tokens
+ *   PUT  /api/config                saves the settings (the integrations restart)
+ *   PUT  /api/dashboard             saves the custom start page
+ *   POST /api/state                 writes a datapoint `{id, value}` with the rights of the user
+ *   POST /api/scenes/:id/run        runs the actions of a scene
+ *   GET  /api/history               recorded series (`?ids=a,b&hours=24`)
+ *   GET  /api/iobroker/search       datapoint search (`?q=…&limit=30`)
+ *   POST /api/discovery             device suggestions from the ioBroker objects
+ *   GET  /api/iobroker/permissions  which controlled datapoints the user may not write, plus a fix script
+ *   GET  /api/alerts                current notifications
+ *   POST /api/alerts/ack            acknowledges every notification
+ *   POST /api/alerts/:id/ack        acknowledges one notification
+ *   GET  /api/popup-preview         which kinds of detection may pop up right now
+ *   GET  /api/kiosk                 the wall displays (kiosk agents)
  */
 import { computedText, intlTag } from '../i18n/index.js';
 import { isKioskId } from '../kiosk.js';
-import { fail, sendError } from './respond.js';
+import { clamp } from '../util/number.js';
+import { fail, httpError, jsonRoute } from './respond.js';
+
+/** Time range of `GET /api/history` in hours: default and limits (the history keeps 48 hours). */
+const HISTORY_HOURS = { default: 24, min: 1, max: 48 };
+/** Number of hits of `GET /api/iobroker/search`: default and limits. */
+const SEARCH_LIMIT = { default: 30, min: 1, max: 100 };
 
 /**
+ * Registers the core routes.
  * @param {import('express').Express} app
  * @param {import('./index.js').ApiDeps} deps
  */
 export function registerCoreRoutes(app, deps) {
-  const { store, getSource, demo, history, discover, controlIds, buildFixScript, alerts, motion, printer, spotify, statusPayload, cameraList, kindPopupAllowed } = deps;
-  const { kiosk, waste, ventilation, wsToken, userOf, extensionManifests, allAlerts } = deps;
+  registerStartupRoutes(app, deps);
+  registerConfigRoutes(app, deps);
+  registerStateRoutes(app, deps);
+  registerIoBrokerRoutes(app, deps);
+  registerAlertRoutes(app, deps);
+}
 
-  /** Every datapoint value the browser may show: the active source plus the local kiosk sensors. */
-  const stateSnapshot = () => ({ ...Object.fromEntries(getSource().states), ...(kiosk ? Object.fromEntries(kiosk.states) : {}) });
-  /** Configured ids and the local kiosk datapoints. */
-  const knownId = (id) => store.stateIds().has(id) || Boolean(kiosk?.states.has(id));
+/** Every datapoint value the browser may show: the active source plus the local kiosk sensors. */
+const stateSnapshot = ({ getSource, kiosk }) => ({
+  ...Object.fromEntries(getSource().states),
+  ...(kiosk ? Object.fromEntries(kiosk.states) : {}),
+});
+
+/** Start-up data, status, WebSocket ticket and the list of the wall displays. */
+function registerStartupRoutes(app, deps) {
+  const { store, statusPayload, cameraList, motion, allAlerts, printer, spotify, waste, ventilation, kiosk, wsToken, extensionManifests } = deps;
 
   if (wsToken) app.get('/api/ws-token', (_req, res) => res.json({ token: wsToken() }));
 
   app.get('/api/bootstrap', (_req, res) => {
     res.json({
       config: store.publicConfig(),
-      states: stateSnapshot(),
+      states: stateSnapshot(deps),
       status: statusPayload(),
       cameras: cameraList(),
       recentMotion: motion.recent,
@@ -39,40 +72,44 @@ export function registerCoreRoutes(app, deps) {
 
   app.get('/api/status', (_req, res) => res.json(statusPayload()));
 
-  /* ---------------------------------------------------------------- configuration */
+  app.get('/api/kiosk', (_req, res) => res.json({ agents: kiosk ? kiosk.list() : [] }));
+}
 
+/** Settings editor and custom start page. */
+function registerConfigRoutes(app, { store }) {
   app.get('/api/config', (_req, res) => {
     res.json({ config: store.editableConfig(), webhookToken: store.raw.webhookToken, kioskToken: store.raw.kioskToken });
   });
 
-  app.put('/api/config', (req, res) => {
-    try {
+  app.put(
+    '/api/config',
+    jsonRoute((req) => {
       store.update(req.body);
-      res.json({ ok: true });
-    } catch (err) {
-      sendError(res, err, 400);
-    }
-  });
+      return { ok: true };
+    }, 400),
+  );
 
   app.put('/api/dashboard', (req, res) => {
     if (!req.body || typeof req.body !== 'object' || !Array.isArray(req.body.widgets)) return fail(res, 400, 'api.invalidDashboard');
     res.json({ ok: true, dashboard: store.setDashboard(req.body) });
   });
+}
 
-  /* ---------------------------------------------------------------- datapoints and scenes */
+/** Writing datapoints, scenes and the recorded history. Writes run with the rights of the user of the request. */
+function registerStateRoutes(app, { store, getSource, userOf, demo, history, kiosk }) {
+  /** Configured ids and the local kiosk datapoints. */
+  const knownId = (id) => store.stateIds().has(id) || Boolean(kiosk?.states.has(id));
 
-  // writes happen with the rights of the user logged in at the web adapter (see iobroker.js)
-  app.post('/api/state', async (req, res) => {
-    const { id, value } = req.body || {};
-    if (typeof id !== 'string' || !store.stateIds().has(id)) return fail(res, 400, 'api.unknownDatapoint');
-    if (isKioskId(id)) return fail(res, 400, 'api.kioskSensorsReadOnly');
-    try {
+  app.post(
+    '/api/state',
+    jsonRoute(async (req) => {
+      const { id, value } = req.body || {};
+      if (typeof id !== 'string' || !store.stateIds().has(id)) throw httpError(400, 'api.unknownDatapoint');
+      if (isKioskId(id)) throw httpError(400, 'api.kioskSensorsReadOnly');
       await getSource().set(id, value, { user: userOf(req) });
-      res.json({ ok: true });
-    } catch (err) {
-      sendError(res, err);
-    }
-  });
+      return { ok: true };
+    }),
+  );
 
   app.post('/api/scenes/:id/run', async (req, res) => {
     const scene = store.effective.scenes.find((s) => s.id === req.params.id);
@@ -85,60 +122,63 @@ export function registerCoreRoutes(app, deps) {
   });
 
   app.get('/api/history', (req, res) => {
-    const ids = String(req.query.ids || '').split(',').filter((id) => id && knownId(id));
-    const hours = Math.min(48, Math.max(1, Number(req.query.hours) || 24));
-    // the kiosk sensors are real even in demo mode, so their recorded history is used
-    const recorded = store.isDemo ? ids.filter(isKioskId) : ids;
+    const ids = String(req.query.ids || '')
+      .split(',')
+      .filter((id) => id && knownId(id));
+    const hours = clamp(Number(req.query.hours) || HISTORY_HOURS.default, HISTORY_HOURS.min, HISTORY_HOURS.max);
+    // the demo source simulates its history; the kiosk sensors are real even in demo mode and recorded
     const simulated = store.isDemo ? ids.filter((id) => !isKioskId(id)) : [];
+    const recorded = store.isDemo ? ids.filter(isKioskId) : ids;
     res.json({ ...Object.fromEntries(simulated.map((id) => [id, demo.history(id, hours)])), ...history.query(recorded, hours) });
   });
+}
 
-  /* ---------------------------------------------------------------- ioBroker objects */
-
+/** Datapoint search, device discovery and the write-permission check. */
+function registerIoBrokerRoutes(app, { store, getSource, userOf, kiosk, discover, controlIds, buildFixScript }) {
   app.get('/api/iobroker/search', (req, res) => {
-    const max = Math.max(1, Math.min(100, Math.floor(Number(req.query.limit)) || 30));
+    const max = clamp(Math.floor(Number(req.query.limit)) || SEARCH_LIMIT.default, SEARCH_LIMIT.min, SEARCH_LIMIT.max);
     // the local kiosk datapoints first, the source fills the rest
     const local = kiosk ? kiosk.search(req.query.q, max) : [];
     res.json(local.length >= max ? local.slice(0, max) : [...local, ...getSource().search(req.query.q, max - local.length)]);
   });
 
-  app.post('/api/discovery', async (_req, res) => {
-    const source = getSource();
-    if (store.isDemo || !source.connected) return fail(res, 409, 'api.discoveryNotInDemo');
-    try {
+  app.post(
+    '/api/discovery',
+    jsonRoute(async () => {
+      const source = getSource();
+      if (store.isDemo || !source.connected) throw httpError(409, 'api.discoveryNotInDemo');
       await source.refreshObjects?.();
       await source.discoveryReady;
-      res.json(await discover(source.discoveryObjects?.size ? source.discoveryObjects : source.objects, (id) => source.read(id)));
-    } catch (err) {
-      sendError(res, err, 500);
-    }
-  });
+      // the full objects (with channels, devices and enums) when the source has them
+      const objects = source.discoveryObjects?.size ? source.discoveryObjects : source.objects;
+      return discover(objects, (id) => source.read(id));
+    }, 500),
+  );
 
-  // which controlled datapoints the logged-in user may not write, plus a script that fixes the object rights
-  app.get('/api/iobroker/permissions', async (req, res) => {
-    const source = getSource();
-    if (store.isDemo) return fail(res, 409, 'api.notInDemo');
-    if (!source.connected) return fail(res, 409, 'iobroker.notAvailable');
-    try {
+  app.get(
+    '/api/iobroker/permissions',
+    jsonRoute(async (req) => {
+      const source = getSource();
+      if (store.isDemo) throw httpError(409, 'api.notInDemo');
+      if (!source.connected) throw httpError(409, 'iobroker.notAvailable');
       const ids = controlIds(store.effective);
       const check = await source.checkWriteAccess(ids, userOf(req));
-      const blocked = check.items.filter((i) => i.found && !i.writable);
-      res.json({
+      const blocked = check.items.filter((item) => item.found && !item.writable);
+      return {
         user: check.userId,
         groups: check.groups,
         groupsAllowWrite: check.groupsAllowWrite,
         total: ids.length,
-        missing: check.items.filter((i) => !i.found).map((i) => i.id),
+        missing: check.items.filter((item) => !item.found).map((item) => item.id),
         blocked: blocked.map(({ id, owner, ownerGroup, state }) => ({ id, owner, ownerGroup, state })),
-        script: blocked.length ? buildFixScript(blocked.map((b) => b.id)) : '',
-      });
-    } catch (err) {
-      sendError(res, err, 500);
-    }
-  });
+        script: blocked.length ? buildFixScript(blocked.map((item) => item.id)) : '',
+      };
+    }, 500),
+  );
+}
 
-  /* ---------------------------------------------------------------- notifications */
-
+/** Notifications and the preview of the pop-up schedule rules. */
+function registerAlertRoutes(app, { store, alerts, allAlerts, cameraList, kindPopupAllowed }) {
   app.get('/api/alerts', (_req, res) => res.json(allAlerts()));
   app.post('/api/alerts/ack', (_req, res) => res.json({ ok: true, acknowledged: alerts.ackAll() }));
   app.post('/api/alerts/:id/ack', (req, res) => {
@@ -150,18 +190,16 @@ export function registerCoreRoutes(app, deps) {
   app.get('/api/popup-preview', (_req, res) => {
     const cfg = store.effective;
     const now = new Date();
-    const allowed = (kind, id) => kindPopupAllowed(cfg.app, kind, id, now);
-    const cams = cameraList();
+    const cameras = cameraList();
+    // with cameras: allowed on at least one of them; without: the rules that name no camera decide
+    const allowedSomewhere = (kind) =>
+      cameras.length ? cameras.some((c) => kindPopupAllowed(cfg.app, kind, c.id, now)) : kindPopupAllowed(cfg.app, kind, '', now);
     res.json({
       // server time, in the clock format of the requesting browser's language
       now: computedText((locale) => now.toLocaleTimeString(intlTag(locale), { hour: '2-digit', minute: '2-digit' })),
       rules: (cfg.app.popupRules || []).filter((r) => r.enabled !== false).length,
-      motion: cams.length ? cams.some((c) => allowed('motion', c.id)) : allowed('motion', ''),
-      people: cams.length ? cams.some((c) => allowed('people', c.id)) : allowed('people', ''),
+      motion: allowedSomewhere('motion'),
+      people: allowedSomewhere('people'),
     });
   });
-
-  /* ---------------------------------------------------------------- wall displays */
-
-  app.get('/api/kiosk', (_req, res) => res.json({ agents: kiosk ? kiosk.list() : [] }));
 }

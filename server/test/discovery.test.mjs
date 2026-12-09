@@ -145,6 +145,46 @@ test('"all lights off" scene, sorting and room list', () => {
   assert.deepEqual(ids, [...ids].sort((a, b) => a.localeCompare(b)), 'devices are grouped by room');
 });
 
+test('an English run names rooms, devices, modes and scenes in English; device ids stay the same', async () => {
+  const en = await discover(objects, read, { locale: 'en' });
+  const byId = (id) => en.devices.find((d) => d.id === id);
+  assert.deepEqual(en.devices.map((d) => d.id).sort(), result.devices.map((d) => d.id).sort());
+  assert.deepEqual(en.rooms.find((r) => r.id === 'other'), { id: 'other', name: 'Other', icon: 'home' });
+  assert.equal(byId('hm_hm_rpc_0_temp1_1_temp').room, 'other');
+  assert.deepEqual([byId('hm_hm_rpc_0_temp1_1_temp').name, byId('hm_hm_rpc_0_temp1_1_hum').name], ['Temperature', 'Humidity']);
+  assert.equal(byId('hm_hm_rpc_0_lux1_1_lux').room, 'outdoor');
+  assert.equal(byId('hm_hm_rpc_0_therm1_1').name, 'Heating');
+  const ac = byId('daikin_12345678_1234_1234_1234_123456789abc');
+  assert.equal(ac.name, 'AC Büro');
+  assert.deepEqual(ac.options.modes.map((m) => m.label), ['Heat', 'Cool', 'Fan', 'special']);
+  assert.deepEqual(ac.options.fanModes.map((m) => m.label), ['Auto', 'Quiet', 'turbo']);
+  assert.deepEqual(en.rooms.find((r) => r.id === 'garden'), { id: 'garden', name: 'Garden', icon: 'trees' });
+  assert.equal(byId('weather_temperatur').name, 'Outdoor temperature');
+  assert.deepEqual([en.scenes[0].id, en.scenes[0].name], ['alle_lichter_aus', 'All lights off']);
+});
+
+test('English object names: rooms are guessed, translated names follow the language of the run', async () => {
+  const list = new Map([
+    ['hue.0.Coffee.on', { id: 'hue.0.Coffee.on', name: 'Coffee machine.on', role: 'switch.light', type: 'boolean', write: true }],
+    ['hue.0.Coffee.reachable', { id: 'hue.0.Coffee.reachable', name: 'Coffee machine.reachable', role: 'indicator.reachable', type: 'boolean' }],
+    ['hue.0.Lamp.on', { id: 'hue.0.Lamp.on', name: 'Living room lamp.on', role: 'switch.light', type: 'boolean', write: true }],
+    ['hue.0.Lamp.reachable', { id: 'hue.0.Lamp.reachable', name: 'Living room lamp.reachable', role: 'indicator.reachable', type: 'boolean' }],
+    ['hue.0.Lamp.level', { id: 'hue.0.Lamp.level', name: 'Living room lamp.level', role: 'level.dimmer', type: 'number', write: true }],
+    ['hue.0.Bridge.Office.scene_Cinema', { id: 'hue.0.Bridge.Office.scene_Cinema', name: 'Scene Cinema', role: 'button', type: 'boolean', write: true }],
+    ['enum.rooms.office', { type: 'enum', common: { name: { de: 'Arbeitszimmer', en: 'Study' }, members: ['hue.0.Lamp'] } }],
+  ]);
+  const en = await discover(list, async () => undefined, { locale: 'en' });
+  const coffee = en.devices.find((d) => d.id === 'hue_coffee');
+  assert.deepEqual([coffee.type, coffee.icon, coffee.room], ['switch', 'coffee', 'kitchen']);
+  assert.equal(en.devices.find((d) => d.id === 'hue_lamp').room, 'study');
+  assert.deepEqual(en.rooms.map((r) => [r.name, r.icon]), [['Kitchen', 'cooking'], ['Study', 'desk']]);
+  assert.equal(en.scenes.find((s) => s.name === 'Office: Cinema').icon, 'clapperboard');
+  assert.deepEqual(en.scenes[0].actions, [{ state: 'hue.0.Lamp.on', value: false }], 'the coffee machine is not a light');
+  const de = await discover(list, async () => undefined, { locale: 'de' });
+  assert.equal(de.devices.find((d) => d.id === 'hue_lamp').room, 'arbeitszimmer');
+  assert.equal(de.rooms.find((r) => r.id === 'kueche').name, 'Küche');
+});
+
 const installation = (list) => new Map(list.map((o) => [o._id, o]));
 const state = (_id, role, type, write, extra = {}) => ({
   _id, type: 'state', common: { name: _id.split('.').pop(), role, type, read: true, write, ...extra },

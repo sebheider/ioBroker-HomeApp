@@ -27,6 +27,8 @@ jobs:
             client/package-lock.json
       - name: Install adapter dependencies and build
         run: npm ci
+      - name: Formatting
+        run: npm run format:check
       - name: Server tests
         run: npm --prefix server test
       - name: Client tests

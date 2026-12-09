@@ -2,6 +2,7 @@
 import { FLOORS, type RoomSummary } from '../../lib/overview';
 import { W, D, RH, K, P, pts, rect, type V3, type Tile } from './geometry';
 import { NX, tempColor } from './colors';
+import { t } from '../../lib/i18n';
 
 /** A glass box (used for heat pump and battery). */
 export function Box({ x0, y0, x1, y1, z0, z1, color, top = 0.22 }: { x0: number; y0: number; x1: number; y1: number; z0: number; z1: number; color: string; top?: number }) {
@@ -89,7 +90,7 @@ export function Slab({ z, floor }: { z: number; floor: number }) {
         const [c2, e] = P([k, D + 0.45, z - d]);
         return <line key={k} x1={a} y1={b} x2={c2} y2={e} stroke={C} strokeOpacity={0.5} />;
       })}
-      <text className="nx-tag" x={tx} y={ty} textAnchor="end">{FLOORS.find((f) => f.value === floor)?.short ?? ''}</text>
+      <text className="nx-tag" x={tx} y={ty} textAnchor="end">{t(FLOORS.find((f) => f.value === floor)?.short ?? '')}</text>
     </g>
   );
 }

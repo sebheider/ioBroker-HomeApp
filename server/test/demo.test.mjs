@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DemoSource } from '../src/demo.js';
+import { demoContent } from '../src/demo-content.js';
+import { getServerLocale, setServerLocale } from '../src/i18n/index.js';
 
 test('mower module can be disabled and re-enabled in demo mode', () => {
   const demo = new DemoSource();
@@ -48,4 +50,33 @@ test('blinds stop at their target, also for out-of-range values', async (t) => {
   t.mock.timers.tick(400 * 5);
   assert.equal(demo.val(id), 100);
   assert.equal(demo.travel.size, 0);
+});
+
+test('the installation is worded in the server language of each start; ids and datapoints stay the same', () => {
+  const before = getServerLocale();
+  const demo = new DemoSource();
+  try {
+    setServerLocale('en');
+    demo.start();
+    const en = demo.content;
+    const enObjects = [...demo.objects.keys()];
+    assert.equal(en.rooms.find((r) => r.id === 'wohnzimmer').name, 'Living room');
+    assert.equal(demo.objects.get('demo.0.wz_decke.power').name, 'Ceiling light power');
+    setServerLocale('de');
+    demo.start();
+    assert.equal(demo.content.rooms.find((r) => r.id === 'wohnzimmer').name, 'Wohnzimmer');
+    assert.deepEqual(demo.content.devices.map((d) => [d.id, d.states]), en.devices.map((d) => [d.id, d.states]));
+    assert.deepEqual([...demo.objects.keys()], enObjects);
+  } finally {
+    demo.stop();
+    setServerLocale(before);
+  }
+});
+
+test('sample notifications keep the {value} placeholder of the alert rules in every language', () => {
+  for (const locale of ['de', 'en']) {
+    const co2 = demoContent(locale).alerts.find((a) => a.id === 'co2_buero');
+    assert.match(co2.message, /\{value\} ppm/, locale);
+  }
+  assert.equal(demoContent('en').alerts.find((a) => a.id === 'frost').message, 'Risk of frost: {value} °C outside');
 });

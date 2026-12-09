@@ -1,8 +1,15 @@
 /**
  * Camera routes: the camera list, single pictures (snapshots) and the MJPEG live streams of the Synology
- * Surveillance Station (simulated pictures in demo mode).
+ * Surveillance Station (see synology.js; simulated pictures in demo mode).
+ *
+ *   GET /api/cameras               cameras as shown in the app (see cameras.js)
+ *   GET /api/cameras/:id/snapshot  current picture; `?q=high|balanced|low` selects the stream profile
+ *   GET /api/cameras/:id/stream    MJPEG live stream, shared by all viewers of a camera (see mjpeg.js)
  */
 import { fail, sendError } from './respond.js';
+
+/** Stream profile of a snapshot when the request names none. */
+const DEFAULT_QUALITY = 'balanced';
 
 /**
  * @param {import('express').Express} app
@@ -20,8 +27,8 @@ export function registerCameraRoutes(app, { store, demo, surveillance, streams, 
         if (!svg) return res.status(404).end();
         return res.type('image/svg+xml').send(svg);
       }
-      const snap = await surveillance.snapshot(id, String(req.query.q || 'balanced'));
-      res.type(snap.type).send(snap.body);
+      const snapshot = await surveillance.snapshot(id, String(req.query.q || DEFAULT_QUALITY));
+      res.type(snapshot.type).send(snapshot.body);
     } catch (err) {
       sendError(res, err);
     }

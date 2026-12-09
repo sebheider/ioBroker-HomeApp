@@ -1,9 +1,12 @@
 /**
- * Helpers for plain objects (configuration sections, JSON from outside): type check, deep merge with the
- * defaults and access to nested fields by dotted path (used by the environment overrides of the config).
+ * Helpers for plain objects (configuration sections, JSON from outside): type check and deep merge with
+ * the defaults.
  */
 
-/** Truthy for plain objects: not null, not an array. */
+/**
+ * Truthy for plain objects: not null, not an array.
+ * @param {unknown} v
+ */
 export const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 
 /**
@@ -20,13 +23,3 @@ export function merge(base, extra) {
   }
   return out;
 }
-
-/** Reads a nested field by dotted path, e.g. getPath(cfg, 'iobroker.host'). */
-export const getPath = (obj, p) => p.split('.').reduce((o, k) => o?.[k], obj);
-
-/** Writes a nested field by dotted path, creating missing intermediate objects. */
-export const setPath = (obj, p, v) => {
-  const keys = p.split('.');
-  const last = keys.pop();
-  keys.reduce((o, k) => (o[k] ??= {}), obj)[last] = v;
-};

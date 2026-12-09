@@ -8,7 +8,8 @@ import type { Series } from '../../lib/types';
 import { IDLE_W, type EnergyValues } from '../../components/Energy';
 import { useHistory } from '../../components/Charts';
 import { NX } from '../../components/HomeTwin';
-import { Panel } from './Panel';
+import { Panel, upper } from './Panel';
+import { t } from '../../lib/i18n';
 
 /** Averages of a series in `n` equal time slots over the last `h` hours (null = no data). */
 function bins(series: Series | undefined, n: number, h: number, now: number) {
@@ -36,10 +37,10 @@ function FlowStrip({ e }: { e: EnergyValues }) {
   const effects = useStore((s) => s.display.effects);
   const hasBat = e.soc != null || e.hasBattery;
   const nodes = [
-    { key: 'pv', label: 'SOLAR', value: powerText(e.pv), color: NX.amber, path: 'M12 4v2M12 18v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4 12h2M18 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z' },
-    ...(hasBat ? [{ key: 'bat', label: 'BATTERIE', value: `${e.soc != null ? `${num(e.soc, 0)} %` : ''}${Math.abs(e.battery) > IDLE_W ? ` · ${e.battery < 0 ? '+' : '−'}${powerText(Math.abs(e.battery))}` : ''}`, color: NX.green, path: 'M4 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM22 11v2M6 10v4M10 10v4' }] : []),
-    { key: 'home', label: 'HAUS', value: powerText(e.home), color: '#a78bfa', path: 'M3 10.5 12 3l9 7.5V21H3zM9 21v-6h6v6' },
-    ...(e.hasGrid ? [{ key: 'grid', label: e.grid < -IDLE_W ? 'EINSPEISUNG' : 'NETZ', value: powerText(Math.abs(e.grid)), color: NX.muted, path: 'M12 2v20M6 6h12M7.5 11h9M9 6 6 22M15 6l3 16' }] : []),
+    { key: 'pv', label: upper(t('common.solar')), value: powerText(e.pv), color: NX.amber, path: 'M12 4v2M12 18v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4 12h2M18 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z' },
+    ...(hasBat ? [{ key: 'bat', label: upper(t('common.battery')), value: `${e.soc != null ? `${num(e.soc, 0)} %` : ''}${Math.abs(e.battery) > IDLE_W ? ` · ${e.battery < 0 ? '+' : '−'}${powerText(Math.abs(e.battery))}` : ''}`, color: NX.green, path: 'M4 7h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM22 11v2M6 10v4M10 10v4' }] : []),
+    { key: 'home', label: upper(t('energy.home')), value: powerText(e.home), color: '#a78bfa', path: 'M3 10.5 12 3l9 7.5V21H3zM9 21v-6h6v6' },
+    ...(e.hasGrid ? [{ key: 'grid', label: upper(t(e.grid < -IDLE_W ? 'common.gridExport' : 'common.grid')), value: powerText(Math.abs(e.grid)), color: NX.muted, path: 'M12 2v20M6 6h12M7.5 11h9M9 6 6 22M15 6l3 16' }] : []),
   ];
   const y = 34;
   const step = nodes.length > 1 ? 330 / (nodes.length - 1) : 0;
@@ -109,13 +110,13 @@ function Waveform({ prod, cons, now }: { prod: (number | null)[]; cons: (number 
   for (let t = first.getTime() + 3600e3; t < now; t += 3600e3) {
     const h = new Date(t).getHours();
     const x = ((t - from) / (24 * 3600e3)) * 100;
-    // keep the right end free for "JETZT"
+    // keep the right end free for "now"
     if (h % 4 === 0 && x < 82) labels.push({ x, text: `${pad2(h)}:00` });
   }
   return (
     <div className="nx-wave">
       {labels.map((l) => <span key={l.text} className="lb" style={{ left: `${l.x}%` }}>{l.text}</span>)}
-      <span className="lb now">JETZT</span>
+      <span className="lb now">{t('nexus.now')}</span>
       <svg viewBox={`0 0 ${W} 100`} preserveAspectRatio="none" aria-hidden>
         <defs>
           <linearGradient id="nxWp" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor={NX.orange} /><stop offset="1" stopColor="#ffe066" /></linearGradient>
@@ -150,13 +151,13 @@ export function EnergyStrip({ energy }: { energy: EnergyValues }) {
   const autarky = energy.autarky ?? (energy.home > 0 ? clamp((1 - Math.max(0, energy.grid) / energy.home) * 100, 0, 100) : 100);
   return (
     <Panel
-      title="Energie"
+      title={t('common.energy')}
       to="energy"
       right={
         <span className="nx-kpis">
-          {prod.some((v) => v != null) && <span>ERZEUGT 24 H<b style={{ color: NX.amber }}>{num(kwh(prod), 1)} kWh</b></span>}
-          {cons.some((v) => v != null) && <span>VERBRAUCHT<b style={{ color: '#c4a6ff' }}>{num(kwh(cons), 1)} kWh</b></span>}
-          <span>AUTARKIE<b style={{ color: NX.cyan }}>{num(autarky, 0)} %</b></span>
+          {prod.some((v) => v != null) && <span>{t('nexus.produced24H')}<b style={{ color: NX.amber }}>{num(kwh(prod), 1)} kWh</b></span>}
+          {cons.some((v) => v != null) && <span>{t('nexus.consumed')}<b style={{ color: '#c4a6ff' }}>{num(kwh(cons), 1)} kWh</b></span>}
+          <span>{t('common.energyIndependence')}<b style={{ color: NX.cyan }}>{num(autarky, 0)} %</b></span>
         </span>
       }
     >

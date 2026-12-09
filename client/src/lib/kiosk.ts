@@ -18,12 +18,12 @@ export function co2Limits(v?: Partial<Pick<VentilationConfig, 'co2Max' | 'co2War
   return { yellow, red: Math.max(yellow, warn) };
 }
 
-/** Label, colour and traffic light level of a CO₂ value (ppm); missing / implausible values have no level. */
+/** Label (catalog key), colour and traffic light level of a CO₂ value (ppm); missing / implausible values have no level. */
 export function co2Status(value: number | null, limits = co2Limits()) {
-  if (value === null || !Number.isFinite(value) || value <= 0) return { label: 'Keine Messwerte', color: '#94a3b8', level: null };
-  if (value >= limits.red) return { label: 'Lüften erforderlich', color: '#f43f5e', level: 'red' };
-  if (value >= limits.yellow) return { label: 'Lüften empfohlen', color: '#fbbf24', level: 'yellow' };
-  return { label: 'Luftqualität gut', color: '#34d399', level: 'green' };
+  if (value === null || !Number.isFinite(value) || value <= 0) return { label: 'kiosk.noReadings', color: '#94a3b8', level: null };
+  if (value >= limits.red) return { label: 'kiosk.ventilationRequired', color: '#f43f5e', level: 'red' };
+  if (value >= limits.yellow) return { label: 'kiosk.ventilationRecommended', color: '#fbbf24', level: 'yellow' };
+  return { label: 'kiosk.airQualityGood', color: '#34d399', level: 'green' };
 }
 
 /**

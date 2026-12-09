@@ -21,10 +21,10 @@ function HeroUv({ web, large, detail = 0 }: { web: WeatherData; large: boolean; 
   const { now, shown, tomorrow, peak } = outlook;
   const level = uvLevel(now);
   const max = Math.max(3, peak?.uv ?? 0);
-  const peakText = peak && (peak.uv ?? 0) >= 0.5 ? `${tomorrow ? 'morgen ' : ''}max. ${num(peak.uv ?? 0, 0)}` : null;
+  const peakText = peak && (peak.uv ?? 0) >= 0.5 ? t(tomorrow ? 'common.tomorrowMaxValue' : 'common.maxValue', { value: num(peak.uv ?? 0, 0) }) : null;
   const title = [
-    `UV-Index ${num(now, 1)} (${level.label})`,
-    peak && (peak.uv ?? 0) >= 0.5 ? `${tomorrow ? 'morgen' : 'heute'} max. ${num(peak.uv ?? 0, 1)} um ${fmtTime(peak.t, web.timezone)} Uhr` : null,
+    t('common.uvIndexValueLevel', { value: num(now, 1), level: t(level.label) }),
+    peak && (peak.uv ?? 0) >= 0.5 ? t(tomorrow ? 'dashboard.tomorrowMaxValueAtTime' : 'dashboard.todayMaxValueAtTime', { value: num(peak.uv ?? 0, 1), time: fmtTime(peak.t, web.timezone) }) : null,
   ].filter(Boolean).join(' · ');
   return (
     <span className="hero-uv inline-flex items-center gap-1.5 whitespace-nowrap" title={title} aria-label={title}>
@@ -101,7 +101,7 @@ export function HeroWeather({ fallback, compact = false, large = false, uv = fal
       </div>
       <div className="min-w-0">
         <div ref={labelRow} className={`${large ? 'text-sm mt-3' : compact ? 'text-[0.68rem] mt-2' : 'text-sm mt-3'} text-muted flex items-center gap-3`}>
-          <span className="uppercase tracking-[0.22em]">{t('Außen')}</span>
+          <span className="uppercase tracking-[0.22em]">{t('common.outside')}</span>
           {web && uv && uvStep >= 3 && uvStep < 6 && <HeroUv web={web} large={false} detail={uvStep - 3} />}
         </div>
         {cur && <div className={`${large ? 'text-xl mt-1' : compact ? 'text-sm mt-0.5' : 'text-lg sm:text-xl mt-0.5'} font-semibold`}>{cond.label}</div>}

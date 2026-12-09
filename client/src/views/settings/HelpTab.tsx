@@ -6,59 +6,42 @@ import { Card } from './shared';
 
 const REPO = 'https://github.com/sebheider/ioBroker-HomeApp';
 
-/** Questions and answers of the troubleshooting list. */
+/** Questions and answers of the troubleshooting list (catalog keys). */
 const FAQ: { q: string; a: string }[] = [
-  {
-    q: 'Die App zeigt nur Beispieldaten (Demo-Modus).',
-    a: 'Unter „Verbindungen & Zugriff“ Benutzer und Passwort eines ioBroker-Benutzers eintragen und speichern. Läuft der web-Adapter ohne Anmeldung, bleiben die Felder leer.',
-  },
-  {
-    q: 'Werte aktualisieren sich nicht oder Schalten funktioniert nicht.',
-    a: 'Prüfen, ob der eingetragene ioBroker-Benutzer die Datenpunkte lesen und schreiben darf. Im Gerät unter „Geräte“ kontrollieren, ob die richtigen Datenpunkte zugeordnet sind.',
-  },
-  {
-    q: 'Ein Gerät fehlt.',
-    a: 'Unter „Geräte“ die Gerätesuche starten oder das Gerät von Hand anlegen und Datenpunkte zuordnen. Danach unter „Seiten & Reihenfolge“ prüfen, ob es ausgeblendet ist.',
-  },
-  {
-    q: 'Wo finde ich Fehlermeldungen?',
-    a: 'HomeApp läuft im Prozess des ioBroker-Adapters web. Meldungen stehen deshalb im ioBroker-Log der web-Instanz.',
-  },
-  {
-    q: 'Wie installiere ich HomeApp als App auf dem Tablet?',
-    a: 'Über HTTPS im Browsermenü „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen. Details stehen unter „Allgemein & App“.',
-  },
-  {
-    q: 'Werden meine Einstellungen gesichert?',
-    a: 'Einstellungen, Verlauf und Module liegen im Datenordner der Adapterinstanz (iobroker-data/homeapp.0) und sind im ioBroker-Backup enthalten.',
-  },
+  { q: 'settings.help.theAppOnlyShowsSample', a: 'settings.help.underSettingsConnectionsAccessChoose' },
+  { q: 'settings.help.valuesDoNotUpdateOr', a: 'settings.help.devicesAreSwitchedWithThe' },
+  { q: 'settings.help.aDeviceIsMissing', a: 'settings.help.underSettingsDevicesStartThe' },
+  { q: 'settings.help.whereCanIFindError', a: 'settings.help.homeappRunsInTheProcess' },
+  { q: 'settings.help.howDoIChangeThe', a: 'settings.help.chooseTheLanguageOfThis' },
+  { q: 'settings.help.howDoIInstallHomeapp', a: 'settings.help.openTheAppOverHttps' },
+  { q: 'settings.help.areMySettingsBackedUp', a: 'settings.help.settingsHistoryAndModulesAre' },
 ];
 
 /** Built-in help: first steps, where to find which setting and answers to common problems. */
 export function HelpTab() {
   return (
     <>
-      <Card title={t("Erste Schritte")}>
+      <Card title={t("settings.help.gettingStarted")}>
         <ol className="list-decimal pl-5 space-y-2 text-sm">
-          <li><b>{t("Verbindungen & Zugriff")}</b>{t(": ioBroker-Benutzer eintragen, damit echte Werte statt Demodaten erscheinen.")}</li>
-          <li><b>{t("Räume")}</b>{t(": Räume anlegen und Etagen zuordnen.")}</li>
-          <li><b>{t("Geräte")}</b>{t(": Geräte suchen lassen, Datenpunkte prüfen und Räumen zuordnen.")}</li>
-          <li><b>{t("Szenen")}</b>{t(": häufige Abläufe auf einen Tipp legen.")}</li>
-          <li><b>{t("Anzeige & Bedienung")}</b>{t(": Design, Menü und Kioskmodus für dieses Gerät festlegen.")}</li>
+          <li><b>{t("common.connectionsAccess")}</b>{t("settings.help.chooseTheDataSourceLive")}</li>
+          <li><b>{t("common.rooms")}</b>{t("settings.help.createRoomsAndAssignFloors")}</li>
+          <li><b>{t("common.devices")}</b>{t("settings.help.discoverDevicesCheckTheirDatapoints")}</li>
+          <li><b>{t("common.scenes")}</b>{t("settings.help.makeCommonRoutinesAvailableWith")}</li>
+          <li><b>{t("common.displayControls")}</b>{t("settings.help.configureTheDesignMenuAnd")}</li>
         </ol>
-        <p className="text-xs text-muted mt-3">{t("Änderungen gelten für alle Geräte und werden mit „Speichern“ übernommen. Ausnahme: „Anzeige & Bedienung“ wirkt sofort und nur auf diesem Gerät.")}</p>
+        <p className="text-xs text-muted mt-3">{t("settings.help.changesApplyToAllDevices")}</p>
       </Card>
 
-      <Card title={t("Tipps")}>
+      <Card title={t("settings.help.tips")}>
         <ul className="list-disc pl-5 space-y-2 text-sm">
-          <li>{t("Mit dem Suchfeld „Bereich finden …“ springst du schnell zu jedem Einstellungsbereich.")}</li>
-          <li>{t("Funktionen wie Kameras, Wetter, Spotify oder 3D-Drucker sind optional und lassen sich unter")}{' '}<b>{t("Module")}</b>{' '}{t("ausblenden.")}</li>
-          <li>{t("Für ein Wandtablet: Kioskmodus, Nachtabdunkelung und Bildschirmschoner unter")}{' '}<b>{t("Anzeige & Bedienung")}</b>{t("; Präsenz- und Lichtsensoren am Raspberry Pi unter")}{' '}<b>{t("Kiosk-Sensoren")}</b>.</li>
-          <li>{t("Für den Zugriff von unterwegs im web-Adapter HTTPS und die Anmeldung aktivieren.")}</li>
+          <li>{t("settings.help.useTheFindASetting")}</li>
+          <li>{t("settings.help.featuresSuchAsCamerasWeather")}{' '}<b>{t("common.modules")}</b>{' '}{t("settings.help.toDisableThem")}</li>
+          <li>{t("settings.help.forAWallTabletConfigure")}{' '}<b>{t("common.displayControls")}</b>{t("settings.help.findPresenceAndLightSensors")}{' '}<b>{t("common.kioskSensors")}</b>.</li>
+          <li>{t("settings.help.toAccessTheAppRemotely")}</li>
         </ul>
       </Card>
 
-      <Card title={t("Häufige Fragen")}>
+      <Card title={t("settings.help.frequentlyAskedQuestions")}>
         <div className="space-y-2">
           {FAQ.map(({ q, a }) => (
             <details key={q} className="rounded-lg border border-white/10 px-3 py-2">
@@ -69,13 +52,13 @@ export function HelpTab() {
         </div>
       </Card>
 
-      <Card title={t("Weitere Hilfe")}>
+      <Card title={t("settings.help.moreHelp")}>
         <div className="flex flex-wrap gap-2">
-          <a className="btn" href={`${REPO}/blob/main/docs/de/README.md`} target="_blank" rel="noreferrer"><BookOpen size={15} />{' '}{t("Anleitung")}</a>
-          <a className="btn" href={`${REPO}/blob/main/docs/MODULES.md`} target="_blank" rel="noreferrer"><ExternalLink size={15} />{' '}{t("Eigene Module")}</a>
-          <a className="btn" href={`${REPO}/issues`} target="_blank" rel="noreferrer"><Bug size={15} />{' '}{t("Problem melden")}</a>
+          <a className="btn" href={`${REPO}/blob/main/docs/de/README.md`} target="_blank" rel="noreferrer"><BookOpen size={15} />{' '}{t("settings.help.guide")}</a>
+          <a className="btn" href={`${REPO}/blob/main/docs/MODULES.md`} target="_blank" rel="noreferrer"><ExternalLink size={15} />{' '}{t("settings.help.customModules")}</a>
+          <a className="btn" href={`${REPO}/issues`} target="_blank" rel="noreferrer"><Bug size={15} />{' '}{t("settings.help.reportAProblem")}</a>
         </div>
-        <p className="text-xs text-muted mt-3">{t("HomeApp Version")}{' '}{VERSION}</p>
+        <p className="text-xs text-muted mt-3">{t("settings.help.homeappVersion")}{' '}{VERSION}</p>
       </Card>
     </>
   );

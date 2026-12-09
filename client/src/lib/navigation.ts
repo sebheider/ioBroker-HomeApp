@@ -3,20 +3,21 @@
  * Pure helpers (tested with node:test); the actual navigation entries incl. module pages are built by
  * components/Navigation.tsx.
  */
+import { t } from './i18n.ts';
 
-/** Built-in pages in navigation order (the settings are not part of it). */
+/** Built-in pages in navigation order (the settings are not part of it); `label` is a catalog key. */
 export const PAGES = [
-  { id: 'home', label: 'Übersicht' },
-  { id: 'weather', label: 'Wetter' },
-  { id: 'rooms', label: 'Räume' },
-  { id: 'lights', label: 'Licht' },
-  { id: 'climate', label: 'Klima' },
-  { id: 'energy', label: 'Energie' },
-  { id: 'cameras', label: 'Kameras' },
-  { id: 'spotify', label: 'Spotify' },
-  { id: 'printer', label: '3D-Drucker' },
-  { id: 'mower', label: 'Mähroboter' },
-  { id: 'radar', label: 'Radar' },
+  { id: 'home', label: 'common.overview' },
+  { id: 'weather', label: 'common.weather' },
+  { id: 'rooms', label: 'common.rooms' },
+  { id: 'lights', label: 'common.lights' },
+  { id: 'climate', label: 'common.climate' },
+  { id: 'energy', label: 'common.energy' },
+  { id: 'cameras', label: 'common.cameras' },
+  { id: 'spotify', label: 'common.spotify' },
+  { id: 'printer', label: 'common.n3dPrinter' },
+  { id: 'mower', label: 'common.lawnMower' },
+  { id: 'radar', label: 'common.radar' },
 ] as const;
 
 /**
@@ -43,9 +44,13 @@ export function navigationDirection(pages: readonly Page[], from: string, to: st
   return a < 0 || b < 0 ? 0 : Math.sign(b - a) as -1 | 0 | 1;
 }
 
-/** Label and position ("3 of 8") of `view` for the page indicator; pages outside the list have no ordinal. */
+/**
+ * Label and position ("3 of 8") of `view` for the page indicator; pages outside the list have no ordinal.
+ * Pages of the list keep the label they carry (the navigation entries are already translated); pages outside
+ * it (the settings, a built-in page opened through the URL hash) are named in the current language.
+ */
 export function pagePosition(pages: readonly Page[], view: string) {
   const index = pages.findIndex((p) => p.id === view);
-  return { label: index < 0 ? (view === 'settings' ? 'Einstellungen' : PAGES.find((p) => p.id === view)?.label ?? view) : pages[index].label,
-    ordinal: index < 0 ? null : index + 1, total: pages.length };
+  const outsideLabel = () => (view === 'settings' ? t('common.settings') : t(PAGES.find((p) => p.id === view)?.label ?? view));
+  return { label: index < 0 ? outsideLabel() : pages[index].label, ordinal: index < 0 ? null : index + 1, total: pages.length };
 }

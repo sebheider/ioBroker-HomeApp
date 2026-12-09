@@ -7,8 +7,12 @@ import {
   DemoPrinterSource, OctoPrintSource, PrinterService, connectionMessage, finishReason, normalizeStatus, printerState, readTemps, sanitizeOctoPrint,
   tempHistory, webcamSettings, webcamUrls,
 } from '../src/octoprint.js';
+import { stringifyLocalized } from '../src/i18n/index.js';
 
 const MIN = 60000;
+
+/** `value` as a browser in `locale` receives it (localized texts rendered). */
+const render = (value, locale = 'de') => JSON.parse(stringifyLocalized(value, locale).json);
 
 // answers of a real OctoPrint 1.8.7 (Prusa MK3S) while printing
 const JOB = {
@@ -80,7 +84,7 @@ test('normalizeStatus: job, progress and temperatures of a real answer', () => {
   assert.equal(s.progress.completion, 76.25795387878514);
   assert.equal(s.progress.printTimeLeft, 4810);
   // other sensors of the firmware (ambient, PINDA probe) are left out
-  assert.deepEqual(s.temps, [{ key: 'tool0', label: 'Düse', actual: 249.5, target: 250 }, { key: 'bed', label: 'Bett', actual: 90, target: 90 }]);
+  assert.deepEqual(render(s.temps), [{ key: 'tool0', label: 'Düse', actual: 249.5, target: 250 }, { key: 'bed', label: 'Bett', actual: 90, target: 90 }]);
 
   const offline = normalizeStatus({ job: { job: { file: { name: null } }, progress: { completion: null }, state: 'Offline', error: 'Serial port gone' }, printer: null });
   assert.equal(offline.state, 'offline');
@@ -91,7 +95,9 @@ test('normalizeStatus: job, progress and temperatures of a real answer', () => {
 
   const filament = normalizeStatus({ job: { ...JOB, job: { ...JOB.job, filament: { tool0: { length: 1200.4, volume: 2.9 }, tool1: { length: 300 } } } } });
   assert.equal(filament.job.filament, 1500);
-  assert.deepEqual(readTemps({ tool1: { actual: 30 }, tool0: { actual: 20, target: 0 }, chamber: { actual: 25, target: null } }).map((t) => t.label), ['Düse 1', 'Düse 2', 'Kammer']);
+  const labels = readTemps({ tool1: { actual: 30 }, tool0: { actual: 20, target: 0 }, chamber: { actual: 25, target: null } }).map((t) => t.label);
+  assert.deepEqual(render(labels), ['Düse 1', 'Düse 2', 'Kammer']);
+  assert.deepEqual(render(labels, 'en'), ['Nozzle 1', 'Nozzle 2', 'Chamber']);
 });
 
 test('webcamUrls: OctoPi loopback address is not used as is, own addresses win', () => {
@@ -120,7 +126,7 @@ test('tempHistory: curves per sensor, thinned out, newest point kept', () => {
   const history = Array.from({ length: 900 }, (_, i) => ({ time: 1000 + i * 2, tool0: { actual: 200 + i / 100, target: 210 }, bed: { actual: 60, target: 60 }, P: { actual: 40 } }));
   const h = tempHistory(history);
   assert.deepEqual(Object.keys(h), ['tool0', 'bed']);
-  assert.equal(h.tool0.label, 'Düse');
+  assert.equal(render(h.tool0.label), 'Düse');
   assert.equal(h.tool0.actual.length, 300);
   assert.deepEqual(h.tool0.actual.at(-1), [(1000 + 899 * 2) * 1000, 209]);
   assert.deepEqual(h.bed.target.at(-1), [(1000 + 899 * 2) * 1000, 60]);
@@ -135,10 +141,14 @@ test('finishReason and connection messages', () => {
   assert.equal(finishReason('printing', 40, { state: 'idle', progress: { completion: 40 } }), 'cancelled');
   assert.equal(finishReason('printing', 40, { state: 'error' }), 'error');
   assert.equal(finishReason('printing', 40, { state: 'offline', progress: null }), 'error');
-  assert.match(connectionMessage({ status: 403 }), /API-Key/);
-  assert.match(connectionMessage({ code: 'ECONNREFUSED' }), /abgelehnt/);
-  assert.match(connectionMessage({ code: 'DEPTH_ZERO_SELF_SIGNED_CERT' }), /Zertifikat/);
-  assert.match(connectionMessage({ code: 'ETIMEDOUT', message: 'timed out' }), /nicht erreichbar/);
+  assert.match(connectionMessage({ status: 403 }).format('de'), /API-Key/);
+  assert.match(connectionMessage({ code: 'ECONNREFUSED' }).format('de'), /abgelehnt/);
+  assert.match(connectionMessage({ code: 'DEPTH_ZERO_SELF_SIGNED_CERT' }).format('de'), /Zertifikat/);
+  assert.match(connectionMessage({ code: 'ETIMEDOUT', message: 'timed out' }).format('de'), /nicht erreichbar/);
+  // the same explanation in the language of another receiver; unknown technical errors pass through
+  assert.equal(connectionMessage({ code: 'ENOTFOUND' }).format('en'), 'Host not found – check the address');
+  assert.equal(connectionMessage(new Error('socket hang up')).format('de'), 'socket hang up');
+  assert.equal(connectionMessage({}).format('en'), 'Unknown error');
 });
 
 /** Service whose source is replaced by `read` (no timers). */
@@ -231,7 +241,9 @@ test('PrinterService: OctoPrint unreachable during a print is no end of the prin
   await s.poll(5 * MIN);
   assert.equal(s.data.connected, false);
   assert.equal(s.data.active, false);
-  assert.match(s.data.error, /nicht erreichbar/);
+  assert.match(render(s.data.error), /nicht erreichbar/);
+  assert.match(render(s.data.error, 'en'), /OctoPrint not reachable/);
+  await s.poll(6 * MIN); // the same failure again: no new status event
   assert.equal(popups.length, 0);
   fail = false;
   await s.poll(16 * MIN);
@@ -355,7 +367,8 @@ test('OctoPrintSource: reads OctoPrint with the key, proxies the webcam and expl
   await wrong.poll();
   wrong.source.close();
   assert.equal(wrong.data.connected, false);
-  assert.match(wrong.data.error, /API-Key/);
+  assert.match(render(wrong.data.error), /API-Key/);
+  assert.match(render(wrong.status().error, 'en'), /API key invalid/);
 });
 
 test('OctoPrintSource: a stream given as snapshot address is closed, not left running', async (t) => {

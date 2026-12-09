@@ -1,30 +1,43 @@
 /**
  * Camera list as shown in the app.
  *
- * The cameras themselves come from the Surveillance Station (or the demo content); entries in the
- * configuration only override name, room, visibility, pop-up behaviour and the optional ioBroker
- * motion datapoints.
+ * The cameras themselves come from the Surveillance Station (synology.js) or, in demo mode, from the demo
+ * content; entries of the configuration (`cameras[]`) only override name, room, visibility, pop-up behaviour
+ * and the optional ioBroker motion datapoints. app/context.js builds the list on demand with
+ * {@link buildCameraList}; it is sent to the browsers (GET /api/cameras), names the motion events (motion.js)
+ * and resolves the cameras of the motion webhook.
  */
+import { getServerLocale, translate } from './i18n/index.js';
+
+/**
+ * Name of a camera that has none ("Kamera 7" / "Camera 7").
+ *
+ * Camera names are identifiers as well (the motion webhook accepts them), so this is a plain string in the
+ * server language rather than a text rendered per receiver.
+ * @param {string|number} id camera id
+ * @returns {string}
+ */
+export const defaultCameraName = (id) => translate(getServerLocale(), 'cameras.defaultName', { id });
 
 /**
  * One camera as the browser sees it: base data + the user's overrides.
  * @param {string|number} id camera id
  * @param {string} name name reported by the source
  * @param {boolean} enabled
- * @param {object} [o] override from the configuration (`cameras[]` entry)
+ * @param {object} [override] entry of the configuration (`cameras[]`)
  */
-function cameraInfo(id, name, enabled, o = {}) {
+function cameraInfo(id, name, enabled, override = {}) {
   return {
     id: String(id),
-    name: o.name || name,
-    room: o.room || null,
+    name: override.name || name,
+    room: override.room || null,
     enabled,
-    hidden: Boolean(o.hidden),
-    popup: o.popup !== false, // master switch
-    popupMotion: o.popupMotion !== false, // pop-up for normal motion
-    popupPeople: o.popupPeople !== false, // pop-up for advanced detection (people)
-    motionState: o.motionState || null,
-    peopleState: o.peopleState || null,
+    hidden: Boolean(override.hidden),
+    popup: override.popup !== false, // master switch
+    popupMotion: override.popupMotion !== false, // pop-up for normal motion
+    popupPeople: override.popupPeople !== false, // pop-up for advanced detection (people)
+    motionState: override.motionState || null,
+    peopleState: override.peopleState || null,
   };
 }
 
@@ -35,6 +48,7 @@ function cameraInfo(id, name, enabled, o = {}) {
  * @param {boolean} p.isDemo demo mode: the configured cameras are the complete list
  * @param {{id: string, name: string, enabled?: boolean}[]} p.reported cameras reported by the Surveillance Station
  * @param {{cameraId: string, name: string}[]} p.recentMotion recent motion events
+ * @returns {ReturnType<typeof cameraInfo>[]} the cameras that are not hidden
  */
 export function buildCameraList({ configured, isDemo, reported, recentMotion }) {
   const overrides = new Map(configured.map((c) => [String(c.id), c]));
@@ -45,9 +59,9 @@ export function buildCameraList({ configured, isDemo, reported, recentMotion }) 
     const known = (id) => list.some((c) => c.id === String(id));
     // cameras that are configured but not (yet) reported by the Surveillance Station
     for (const o of configured) {
-      if (!known(o.id)) list.push(info(o.id, o.name || `Kamera ${o.id}`));
+      if (!known(o.id)) list.push(info(o.id, o.name || defaultCameraName(o.id)));
     }
-    // Fallback: a camera that reported motion is usable even if the camera list is empty
+    // fallback: a camera that reported motion is usable even if the camera list is empty
     for (const e of recentMotion) {
       if (!known(e.cameraId)) list.push(info(e.cameraId, e.name));
     }

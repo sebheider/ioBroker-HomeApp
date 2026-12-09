@@ -7,14 +7,14 @@ import { num, NO_VALUE } from '../../lib/format';
 import { LevelBar, Ticker } from '../ui';
 import { useVals, Head } from './shared';
 
-/** State texts `[active, inactive]` of boolean sensor kinds. */
+/** State texts `[active, inactive]` (catalog keys) of boolean sensor kinds. */
 const BOOLEAN_SENSOR_LABELS: Record<string, [string, string]> = {
-  motion: ['Bewegung erkannt', 'Keine Bewegung'],
-  presence: ['Anwesend', 'Abwesend'],
-  door: ['Offen', 'Geschlossen'],
-  window: ['Offen', 'Geschlossen'],
-  smoke: ['ALARM', 'OK'],
-  water: ['Wasser erkannt', 'Trocken'],
+  motion: ['devices.motionDetected', 'devices.noMotion'],
+  presence: ['devices.present', 'devices.absent'],
+  door: ['devices.open', 'devices.closed'],
+  window: ['devices.open', 'devices.closed'],
+  smoke: ['devices.alarm', 'devices.ok'],
+  water: ['devices.waterDetected', 'devices.dry'],
 };
 
 /** Units whose values are shown without decimals. */
@@ -33,7 +33,7 @@ export function SensorCard({ d }: { d: Device }) {
     const iconClass = !active ? '' : key === 'motion' ? 'anim-bob' : key === 'door' || key === 'window' ? 'anim-swing-open' : alarm ? 'anim-alarm' : key === 'presence' ? 'anim-breathe' : '';
     return (
       <div className={`glass tile tone-${kind.tone} p-4 ${active ? 'active' : ''}`}>
-        <Head d={d} icon={icon} on={active} iconClass={iconClass} bubbleClass={alarm ? 'anim-ring' : ''} sub={t((BOOLEAN_SENSOR_LABELS[key] || ['An', 'Aus'])[active ? 0 : 1])} />
+        <Head d={d} icon={icon} on={active} iconClass={iconClass} bubbleClass={alarm ? 'anim-ring' : ''} sub={t((BOOLEAN_SENSOR_LABELS[key] || ['devices.on', 'devices.off'])[active ? 0 : 1])} />
       </div>
     );
   }

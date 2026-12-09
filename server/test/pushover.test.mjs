@@ -1,8 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { getServerLocale, setServerLocale, tr } from '../src/i18n/index.js';
 import { AlertTracker, PrintProgressTimer, PushoverService, alertEvent, effectivePriority, inQuietHours, printerMessage, printerProgressMessage, sanitizePushover } from '../src/pushover.js';
 
 const at = (h, m = 0) => new Date(2026, 10, 15, h, m);
+
+/** Runs `fn` (sync or async) with a temporary server language. */
+async function withServerLocale(locale, fn) {
+  const before = getServerLocale();
+  setServerLocale(locale);
+  try {
+    return await fn();
+  } finally {
+    setServerLocale(before);
+  }
+}
 
 test('sanitizePushover: defaults, invalid values and per-event settings', () => {
   const d = sanitizePushover();
@@ -81,7 +93,19 @@ test('PushoverService: nothing in demo mode or without keys; errors are reported
 
   const bad = service({}, { status: 0, errors: ['user identifier is invalid'] });
   assert.equal(await bad.s.notify('alarm', { title: 'x', message: 'y' }), false);
-  assert.match(bad.s.status().lastError.message, /user identifier is invalid/);
+  const { message } = bad.s.status().lastError;
+  assert.equal(message.format('en'), 'Pushover refused the message: user identifier is invalid');
+  assert.equal(message.format('de'), 'Pushover lehnt ab: user identifier is invalid');
+});
+
+test('PushoverService: localized texts are sent in the server language', async () => {
+  const { s, calls } = service({});
+  const title = printerMessage({ phase: 'done', file: null, ts: 0 }).title;
+  const message = tr('pushover.printDone', { file: tr('pushover.thePrint') });
+  await withServerLocale('en', () => s.notify('warning', { title, message, view: 'printer', image: async () => ({ type: 'image/png', body: Buffer.from('png') }) }));
+  assert.deepEqual([calls[0].form.title, calls[0].form.message, calls[0].form.url_title], ['3D printer', 'The print is finished.', 'Open in HomeApp']);
+  assert.equal(s.status().lastSent.title.format('de'), '3D-Drucker', 'the status follows the browser');
+  await assert.rejects(s.send({ title: 'x', message: 'y' }, { user: '', token: '' }), { message: 'User key and API token are missing' });
 });
 
 test('PushoverService: at most 30 notifications in ten minutes', async () => {
@@ -92,9 +116,17 @@ test('PushoverService: at most 30 notifications in ten minutes', async () => {
 
 test('printerMessage: texts for the end and the pause of a print', () => {
   const MIN = 60000;
-  assert.deepEqual(printerMessage({ phase: 'done', file: 'benchy.gcode', startedAt: 0, ts: 85 * MIN }, 'P1S'), { event: 'printerDone', title: 'P1S', message: '„benchy.gcode“ ist fertig nach 1 h 25 min.' });
-  assert.equal(printerMessage({ phase: 'paused', file: null, completion: 41.6, error: 'Filament leer', ts: 0 }).message, 'Der Druck ist pausiert: Filament leer (42 %).');
+  const done = printerMessage({ phase: 'done', file: 'benchy.gcode', startedAt: 0, ts: 85 * MIN }, 'P1S');
+  assert.deepEqual([done.event, done.title], ['printerDone', 'P1S']);
+  assert.equal(done.message.format('de'), '„benchy.gcode“ ist fertig nach 1 h 25 min.');
+  assert.equal(done.message.format('en'), '“benchy.gcode” finished after 1 h 25 min.');
+  const paused = printerMessage({ phase: 'paused', file: null, completion: 41.6, error: 'Filament leer', ts: 0 });
+  assert.equal(paused.message.format('de'), 'Der Druck ist pausiert: Filament leer (42 %).');
+  assert.equal(paused.message.format('en'), 'The print is paused: Filament leer (42%).');
+  assert.equal(paused.title.format('en'), '3D printer');
+  assert.equal(printerMessage({ phase: 'cancelled', file: 'x', startedAt: 0, ts: 12 * MIN }).message.format('en'), '“x” was cancelled after 12 min.');
   assert.equal(printerMessage({ phase: 'error', ts: 0 }).event, 'printerError');
+  assert.equal(printerMessage({ phase: 'error', ts: 0 }).message.format('de'), 'Der Druck wurde mit einem Fehler beendet.');
   assert.equal(printerMessage({ phase: 'interval', ts: 0 }), null);
 });
 
@@ -126,10 +158,17 @@ test('PrintProgressTimer: every interval while printing, the first one an interv
 
 test('printerProgressMessage: progress, layer, remaining time and end', () => {
   const now = at(14, 20).getTime();
+  const render = (m, locale) => ({ title: String(m.title.format?.(locale) ?? m.title), message: m.message.format(locale) });
   const m = printerProgressMessage({ name: 'P1S', job: { file: 'benchy' }, progress: { completion: 44.6, printTime: 3900, printTimeLeft: 4800 }, bambu: { layer: { current: 112, total: 250 } } }, now);
-  assert.deepEqual(m, { title: 'P1S – 45 %', message: '„benchy“ läuft seit 1 h 5 min.\nSchicht 112 von 250 · noch 1 h 20 min, fertig gegen 15:40 Uhr' });
-  assert.equal(printerProgressMessage({ progress: { printTimeLeft: 12 * 3600 } }, now).message, 'Der Druck läuft.\nnoch 12 h 0 min, fertig morgen gegen 02:20 Uhr');
-  assert.deepEqual(printerProgressMessage({ name: '', progress: null }, now), { title: '3D-Drucker', message: 'Der Druck läuft.' });
+  assert.deepEqual(render(m, 'de'), { title: 'P1S – 45 %', message: '„benchy“ läuft seit 1 h 5 min.\nSchicht 112 von 250 · noch 1 h 20 min, fertig gegen 15:40 Uhr' });
+  assert.deepEqual(render(m, 'en'), { title: 'P1S – 45%', message: '“benchy” has been running for 1 h 5 min.\nLayer 112 of 250 · 1 h 20 min left, done at about 15:40' });
+  const overnight = printerProgressMessage({ progress: { printTimeLeft: 12 * 3600 } }, now).message;
+  assert.equal(overnight.format('de'), 'Der Druck läuft.\nnoch 12 h 0 min, fertig morgen gegen 02:20 Uhr');
+  assert.equal(overnight.format('en'), 'The print is in progress.\n12 h 0 min left, done tomorrow at about 02:20');
+  const days = printerProgressMessage({ progress: { printTimeLeft: 40 * 3600 } }, now).message;
+  assert.match(days.format('de'), /fertig am 17\.11\. gegen 06:20 Uhr$/);
+  assert.match(days.format('en'), /done on 17\/11 at about 06:20$/);
+  assert.deepEqual(render(printerProgressMessage({ name: '', progress: null }, now), 'de'), { title: '3D-Drucker', message: 'Der Druck läuft.' });
 });
 
 test('PushoverService: forceImage attaches the picture even when pictures are switched off', async () => {

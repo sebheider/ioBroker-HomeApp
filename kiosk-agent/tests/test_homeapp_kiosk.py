@@ -1,4 +1,4 @@
-"""Unittests des Kiosk-Agenten (ohne Hardware): python3 -m unittest discover -s tests"""
+"""Unit tests of the kiosk agent (no hardware needed): python3 -m unittest discover -s tests"""
 import datetime
 import http.server
 import io
@@ -18,6 +18,46 @@ import homeapp_kiosk as k  # noqa: E402
 def ld_frame(state, mov_d=0, mov_e=0, still_d=0, still_e=0, det_d=0, kind=0x02):
     payload = bytes([kind, 0xAA]) + struct.pack('<BHBHBH', state, mov_d, mov_e, still_d, still_e, det_d) + b'\x55\x00'
     return k.LD_HEAD + struct.pack('<H', len(payload)) + payload + k.LD_TAIL
+
+
+def offline_agent(**config):
+    """An Agent without hardware: no display control, no touch watcher, sensors disabled unless `config` enables them."""
+    base = {
+        'display': {'method': 'none'}, 'touch_wake': False,
+        'ld2410': {'enabled': False}, 'bh1750': {'enabled': False}, 'scd41': {'enabled': False},
+    }
+    with mock.patch.object(k, 'log'):
+        return k.Agent(k.merge(k.merge(k.DEFAULT_CONFIG, base), config))
+
+
+def serve_json(test, answer):
+    """
+    Local keep-alive HTTP server for `test`: records every POST as (path, body) and answers it with the JSON of
+    answer(posts). Returns the base URL, the posts and the set of client ports (one per connection).
+    """
+    posts, ports = [], set()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'  # keep-alive
+
+        def do_POST(self):
+            posts.append((self.path, json.loads(self.rfile.read(int(self.headers['Content-Length'])))))
+            ports.add(self.client_address[1])
+            body = json.dumps(answer(posts)).encode()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    test.addCleanup(server.server_close)
+    test.addCleanup(server.shutdown)
+    return f'http://127.0.0.1:{server.server_port}', posts, ports
 
 
 class Crc(unittest.TestCase):
@@ -103,7 +143,7 @@ class Scd41Startup(unittest.TestCase):
         self.sleep(20)
         self.assertEqual(sensor.read(0)['co2'], 600)
         self.sleep(11)
-        with self.assertRaisesRegex(RuntimeError, 'keine Messwerte'):
+        with self.assertRaisesRegex(RuntimeError, 'no readings'):
             sensor.read(0)
 
     def test_missing_first_measurement_times_out(self):
@@ -112,7 +152,7 @@ class Scd41Startup(unittest.TestCase):
         self.sleep(29)
         self.assertIsNone(sensor.read(0))
         self.sleep(2)
-        with self.assertRaisesRegex(RuntimeError, 'keine Messwerte'):
+        with self.assertRaisesRegex(RuntimeError, 'no readings'):
             sensor.read(0)
 
     def test_io_errors_are_not_hidden_during_startup(self):
@@ -142,19 +182,19 @@ class Scd41Startup(unittest.TestCase):
         agent = k.Agent(self.config())
         self.ready = False
         agent.measure()
-        self.assertEqual(agent.sensor_errors, {})
+        self.assertEqual(agent.sensors.errors, {})
         self.sleep(31)
         agent.measure()
-        self.assertIn('keine Messwerte', agent.sensor_errors['scd41'])
-        self.assertNotIn('scd41', agent.sensors)
+        self.assertIn('no readings', agent.sensors.errors['scd41'])
+        self.assertNotIn('scd41', agent.sensors.devices)
         self.device.close.assert_called_once()
         self.sleep(61)
         self.ready = True
         agent.measure()
-        self.assertEqual(agent.sensor_errors, {})
+        self.assertEqual(agent.sensors.errors, {})
         self.sleep(5)
         agent.measure()
-        self.assertEqual(agent.values['co2'], 600)
+        self.assertEqual(agent.sensors.values['co2'], 600)
 
 
 class Brightness(unittest.TestCase):
@@ -173,6 +213,13 @@ class Brightness(unittest.TestCase):
         steps = [sm.update(20) for _ in range(30)]
         self.assertTrue(80 > steps[0] > 20)
         self.assertEqual(steps[-1], 20)
+
+    def test_target_uses_the_light_curve_only_with_a_reading_and_auto_brightness(self):
+        s = dict(self.s, dimTimes=[{'days': [], 'from': '21:00', 'to': '07:00'}])
+        night = datetime.datetime(2026, 11, 2, 22)
+        self.assertEqual(k.target_brightness(50, s, night), 55)
+        self.assertEqual(k.target_brightness(None, s, night), 10)  # no light sensor: dim time
+        self.assertEqual(k.target_brightness(1000, dict(s, autoBrightness=False), night), 10)
 
 
 class Presence(unittest.TestCase):
@@ -199,7 +246,7 @@ class Presence(unittest.TestCase):
         self.assertTrue(timer.screen_on(False, dict(k.DEFAULT_SETTINGS, screenOff=False)))
 
 
-# Montag, 2. November 2026 (JavaScript-Wochentag 1)
+# Monday, 2 November 2026 (JavaScript weekday 1)
 MONDAY = datetime.datetime(2026, 11, 2)
 
 
@@ -212,8 +259,8 @@ class Windows(unittest.TestCase):
         work = {'days': [1, 2, 3, 4, 5], 'from': '06:30', 'to': '08:00'}
         self.assertTrue(k.in_window(work, at(0, 6, 30)))
         self.assertFalse(k.in_window(work, at(0, 8, 0)))  # the end time itself is no longer inside the window
-        self.assertFalse(k.in_window(work, at(6, 7)))  # Sonntag
-        night = {'days': [5], 'from': '22:00', 'to': '06:00'}  # Freitagnacht
+        self.assertFalse(k.in_window(work, at(6, 7)))  # Sunday
+        night = {'days': [5], 'from': '22:00', 'to': '06:00'}  # Friday night
         self.assertTrue(k.in_window(night, at(4, 23)))
         self.assertTrue(k.in_window(night, at(5, 5, 59)))  # Saturday morning belongs to Friday's overnight window
         self.assertFalse(k.in_window(night, at(0, 5)))
@@ -229,7 +276,7 @@ class Windows(unittest.TestCase):
         alarm = {'reason': 'alert', 'severity': 'alarm'}
         self.assertTrue(k.should_wake(cam, s, at(0, 12)))
         self.assertTrue(k.should_wake(info, s, at(0, 12)))
-        self.assertFalse(k.should_wake(alarm, s, at(0, 23)))  # Standard-Ruhezeit 22–6 Uhr
+        self.assertFalse(k.should_wake(alarm, s, at(0, 23)))  # default quiet hours 22:00–06:00
         self.assertFalse(k.should_wake(cam, s, at(1, 3)))
         self.assertFalse(k.should_wake(cam, dict(s, wakeOnCamera=False), at(0, 12)))
         self.assertFalse(k.should_wake(info, dict(s, wakeSeverity='warning'), at(0, 12)))
@@ -270,7 +317,7 @@ class Schedule(unittest.TestCase):
         self.assertTrue(timer.screen_on(None, s))
         t[0] += 61
         self.assertFalse(timer.screen_on(None, s))
-        timer.wake(30)  # Weck-Ereignis
+        timer.wake(30)  # wake event
         self.assertTrue(timer.screen_on(None, s))
         t[0] += 31
         self.assertFalse(timer.screen_on(None, s))
@@ -291,36 +338,65 @@ class Schedule(unittest.TestCase):
         self.assertEqual(k.scheduled_brightness(own, at(0, 22)), 5)
 
     def test_agent_wakes_once_per_event_and_not_in_quiet_hours(self):
-        agent = k.Agent.__new__(k.Agent)  # without hardware
+        agent = offline_agent()
         t = [0.0]
         clock = [at(0, 12)]
         agent.settings = dict(k.DEFAULT_SETTINGS, wakeSeconds=100)
         agent.timer = k.PresenceTimer(now=lambda: t[0], clock=lambda: clock[0])
         agent.timer.last_active = -1000
-        agent.wake_lock = k.threading.Lock()
-        agent.wake_seen = k.collections.deque(maxlen=50)
-        agent.on_wake({'id': 'a', 'reason': 'camera'}, 30)
-        self.assertEqual(agent.timer.wake_until, 70)  # Restzeit
-        agent.on_wake({'id': 'b', 'reason': 'alert', 'severity': 'info'}, 150)  # already expired
-        self.assertEqual(agent.timer.wake_until, 70)
-        clock[0] = at(0, 23)
-        agent.on_wake({'id': 'c', 'reason': 'camera'}, 0)  # Ruhezeit
-        self.assertEqual(agent.timer.wake_until, 70)
-        clock[0] = at(0, 12)
-        agent.on_wake({'id': 'c', 'reason': 'camera'}, 0)  # already seen (stream and notification)
-        self.assertEqual(agent.timer.wake_until, 70)
+        with mock.patch.object(k, 'log'):
+            agent.on_wake({'id': 'a', 'reason': 'camera'}, 30)
+            self.assertEqual(agent.timer.wake_until, 70)  # remaining time
+            agent.on_wake({'id': 'b', 'reason': 'alert', 'severity': 'info'}, 150)  # already expired
+            self.assertEqual(agent.timer.wake_until, 70)
+            clock[0] = at(0, 23)
+            agent.on_wake({'id': 'c', 'reason': 'camera'}, 0)  # quiet hours
+            self.assertEqual(agent.timer.wake_until, 70)
+            clock[0] = at(0, 12)
+            agent.on_wake({'id': 'c', 'reason': 'camera'}, 0)  # already seen (stream and report answer)
+            self.assertEqual(agent.timer.wake_until, 70)
 
 
 class Events(unittest.TestCase):
     def test_events_url(self):
         self.assertEqual(k.events_url('https://h:8443/api/kiosk/report?token=abc'), 'https://h:8443/api/kiosk/events?token=abc')
         self.assertEqual(k.radar_url('https://h:8443/api/kiosk/report?token=abc'), 'https://h:8443/api/kiosk/radar?token=abc')
-        self.assertEqual(k.events_url('https://h/sonstwas'), '')
+        self.assertEqual(k.events_url('https://h/other'), '')
         self.assertEqual(k.radar_url(''), '')
+
+    def test_urls_keep_the_web_adapter_path(self):
+        report = 'http://192.168.1.10:8082/homeapp/api/kiosk/report?token=abc'
+        self.assertEqual(k.events_url(report), 'http://192.168.1.10:8082/homeapp/api/kiosk/events?token=abc')
+        self.assertEqual(k.radar_url(report), 'http://192.168.1.10:8082/homeapp/api/kiosk/radar?token=abc')
 
     def test_parse_sse(self):
         lines = [b'retry: 5000\n', b'\n', b': ping\n', b'\n', b'data: {"id": "a"}\r\n', b'\n', b'data:x\n', b'data: y\n', b'\n']
         self.assertEqual(list(k.parse_sse(lines)), ['{"id": "a"}', 'x\ny'])
+
+
+class Report(unittest.TestCase):
+    def test_report_sends_the_payload_and_applies_the_answer(self):
+        answer = {
+            'ok': True,
+            'settings': {'screenOffSeconds': 30, 'wakeSeconds': 60},
+            'wake': {'id': 'w1', 'reason': 'camera', 'title': 'Door', 'ageMs': 10000},
+            'radar': True,
+        }
+        base, posts, _ = serve_json(self, lambda posts: answer)
+        agent = offline_agent(url=f'{base}/homeapp/api/kiosk/report?token=abc', id='hall', ld2410={'enabled': True})
+        agent.timer = k.PresenceTimer(now=lambda: 0.0, clock=lambda: at(0, 12))
+        agent.radar_stream = mock.Mock()
+        with mock.patch.object(k, 'log'):
+            agent.report()
+        ((path, body),) = posts
+        self.assertEqual(path, '/homeapp/api/kiosk/report?token=abc')
+        self.assertEqual((body['id'], body['name'], body['version']), ('hall', 'hall', k.VERSION))
+        self.assertEqual(body['features'], ['radar'])
+        self.assertEqual(body['display'], {'method': 'none'})
+        self.assertEqual(agent.settings['screenOffSeconds'], 30)
+        self.assertEqual(agent.settings['luxBright'], 400)  # defaults for keys the server didn't send
+        self.assertEqual(agent.timer.wake_until, 50)  # 60 s wake minus 10 s age
+        agent.radar_stream.request.assert_called_once()
 
 
 # Engineering frame from the LD2410 protocol (V1.02): moving 30 cm, stationary 0 cm, gates 0 … 8, light and OUT
@@ -357,12 +433,11 @@ class LiveRadar(unittest.TestCase):
         json.dumps(p)
 
     def agent(self, radar):
-        agent = k.Agent.__new__(k.Agent)  # without hardware
-        agent.config = {'id': 'flur', 'ld2410': {'enabled': True, 'gate_cm': 20}}
-        agent.settings = dict(k.DEFAULT_SETTINGS)
-        agent.sensors = {'ld2410': radar} if radar else {}
-        agent.sensor_errors = {} if radar else {'ld2410': 'LD2410: keine Daten'}
-        agent.engineering = False
+        agent = offline_agent(id='hall', ld2410={'enabled': True, 'gate_cm': 20})
+        if radar:
+            agent.sensors.devices['ld2410'] = radar
+        else:
+            agent.sensors.errors['ld2410'] = 'LD2410: no data'
         agent.radar_stream = mock.Mock()
         return agent
 
@@ -383,41 +458,20 @@ class LiveRadar(unittest.TestCase):
 
     def test_frame_without_radar_carries_the_error(self):
         agent = self.agent(None)
-        self.assertEqual(agent.radar_frame(), {'mode': 'none', 'error': 'LD2410: keine Daten'})
+        self.assertEqual(agent.radar_frame(), {'mode': 'none', 'error': 'LD2410: no data'})
         agent.config['ld2410']['enabled'] = False
         agent.request_radar()
         agent.radar_stream.request.assert_not_called()
 
     def radar_server(self, live_posts: int):
-        """Kleiner HTTP-Server mit keep-alive: die ersten `live_posts` Antworten sagen live."""
-        posts, ports = [], set()
-
-        class Handler(http.server.BaseHTTPRequestHandler):
-            protocol_version = 'HTTP/1.1'  # keep-alive
-
-            def do_POST(self):
-                posts.append((self.path, json.loads(self.rfile.read(int(self.headers['Content-Length'])))))
-                ports.add(self.client_address[1])
-                body = json.dumps({'ok': True, 'live': len(posts) <= live_posts}).encode()
-                self.send_response(200)
-                self.send_header('Content-Type', 'application/json')
-                self.send_header('Content-Length', str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def log_message(self, *args):
-                pass
-
-        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
-        return f'http://127.0.0.1:{server.server_port}/api/kiosk/radar?token=abc', posts, ports
+        """Radar endpoint whose first `live_posts` answers say that someone is still watching."""
+        base, posts, ports = serve_json(self, lambda posts: {'ok': True, 'live': len(posts) <= live_posts})
+        return f'{base}/api/kiosk/radar?token=abc', posts, ports
 
     def run_stream(self, url, frame):
         idle = threading.Event()
         with mock.patch.object(k, 'log'):
-            stream = k.RadarStream(url, False, 'flur', lambda: frame(stream), idle.set, interval=0.01, linger=5)
+            stream = k.RadarStream(url, False, 'hall', lambda: frame(stream), idle.set, interval=0.01, linger=5)
             stream.request()
             self.assertTrue(idle.wait(5))
         return stream
@@ -426,7 +480,7 @@ class LiveRadar(unittest.TestCase):
         url, posts, ports = self.radar_server(3)
         stream = self.run_stream(url, lambda s: {'mode': 'basic', 'presence': True})
         self.assertEqual(len(posts), 4)
-        self.assertEqual(posts[0], ('/api/kiosk/radar?token=abc', {'id': 'flur', 'radar': {'mode': 'basic', 'presence': True}}))
+        self.assertEqual(posts[0], ('/api/kiosk/radar?token=abc', {'id': 'hall', 'radar': {'mode': 'basic', 'presence': True}}))
         self.assertEqual(len(ports), 1)
         self.assertIsNone(stream.conn)
 
@@ -443,7 +497,7 @@ class LiveRadar(unittest.TestCase):
 
 
 class SensorRetry(unittest.TestCase):
-    """Ein fehlender I²C-Sensor wird jede Minute neu versucht und darf dabei keine Dateideskriptoren verlieren."""
+    """A missing I²C sensor is retried every minute and must not leak file descriptors doing so."""
 
     def setUp(self):
         self.open_fds = set()
@@ -470,18 +524,16 @@ class SensorRetry(unittest.TestCase):
             self.addCleanup(p.stop)
 
     def test_missing_sensors_do_not_leak_descriptors(self):
-        agent = k.Agent.__new__(k.Agent)  # without hardware
-        agent.config = {'bh1750': {'enabled': True}, 'scd41': {'enabled': True}}
-        agent.settings = dict(k.DEFAULT_SETTINGS)
-        agent.sensors, agent.sensor_errors, agent.retry_at = {}, {}, {}
+        hub = k.SensorHub({'bh1750': {'enabled': True}, 'scd41': {'enabled': True}})
+        settings = dict(k.DEFAULT_SETTINGS)
         for _ in range(5):
-            agent.retry_at.clear()  # as if one minute had passed each time
-            self.assertIsNone(agent.sensor('bh1750'))
-            self.assertIsNone(agent.sensor('scd41'))
+            hub.retry_at.clear()  # as if one minute had passed each time
+            self.assertIsNone(hub.open('bh1750', settings))
+            self.assertIsNone(hub.open('scd41', settings))
         self.assertEqual(self.opened, 10)
         self.assertEqual(self.open_fds, set())
-        self.assertIn('Remote I/O error', agent.sensor_errors['bh1750'])
-        self.assertIn('Remote I/O error', agent.sensor_errors['scd41'])
+        self.assertIn('Remote I/O error', hub.errors['bh1750'])
+        self.assertIn('Remote I/O error', hub.errors['scd41'])
 
     def test_busy_address_closes_the_bus(self):
         self.fcntl.ioctl = mock.Mock(side_effect=OSError(16, 'Device or resource busy'))
@@ -503,7 +555,7 @@ class FdWatch(unittest.TestCase):
         self.assertTrue(self.exhausted(mock.Mock(side_effect=OSError(k.errno.EMFILE, 'Too many open files'))))
 
     def test_never_triggers_without_linux(self):
-        self.assertFalse(self.exhausted(mock.Mock(side_effect=FileNotFoundError(2, 'kein /proc'))))
+        self.assertFalse(self.exhausted(mock.Mock(side_effect=FileNotFoundError(2, 'no /proc'))))
         self.assertFalse(self.exhausted(lambda p: ['x'] * 1000, resource=None))  # no resource module (Windows)
         unlimited = types.SimpleNamespace(RLIMIT_NOFILE=7, RLIM_INFINITY=-1, getrlimit=lambda r: (-1, -1))
         self.assertFalse(self.exhausted(lambda p: ['x'] * 1000, resource=unlimited))
@@ -516,7 +568,7 @@ class Robustness(unittest.TestCase):
         self.assertIn('timed out', k.describe_error(k.subprocess.TimeoutExpired(['xset'], 10, stderr=b'partial')))
 
     def test_short_scd41_answer_is_a_sensor_error(self):
-        with self.assertRaisesRegex(RuntimeError, 'unvollständig'):
+        with self.assertRaisesRegex(RuntimeError, 'incomplete'):
             k.scd41_words(b'\x02\x58')
 
     def test_wlr_randr_without_outputs_is_retried(self):

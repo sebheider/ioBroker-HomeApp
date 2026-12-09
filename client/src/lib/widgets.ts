@@ -47,12 +47,12 @@ export interface CustomDashboard {
 
 /** Gauges a "Messinstrument" widget can show. */
 const GAUGE_KINDS = [
-  { id: 'solar', label: 'Solar' },
-  { id: 'battery', label: 'Batterie' },
-  { id: 'autarky', label: 'Autarkie' },
-  { id: 'climate', label: 'Raumklima' },
-  { id: 'lights', label: 'Licht' },
-  { id: 'heatpump', label: 'Wärmepumpe' },
+  { id: 'solar', label: 'common.solar' },
+  { id: 'battery', label: 'common.battery' },
+  { id: 'autarky', label: 'common.energyIndependence' },
+  { id: 'climate', label: 'common.roomClimate' },
+  { id: 'lights', label: 'common.lights' },
+  { id: 'heatpump', label: 'common.heatPump' },
 ] as const;
 
 /** A single part of a category (weather page, energy page) that can be placed as its own widget; `size` of a new widget. */
@@ -64,34 +64,34 @@ export interface WidgetPart {
 
 /** Parts of the weather page for the "Wetter-Detail" widget. */
 const WEATHER_PARTS: readonly WidgetPart[] = [
-  { id: 'now', label: 'Aktuelle Werte', size: [6, 4] },
-  { id: 'hourly', label: 'Stundenprognose', size: [6, 3] },
-  { id: 'temperature', label: 'Temperaturverlauf', size: [6, 4] },
-  { id: 'sun', label: 'Sonne', size: [4, 5] },
-  { id: 'uv', label: 'UV-Index', size: [4, 5] },
-  { id: 'forecast', label: 'Nächste 3 Tage', size: [4, 6] },
-  { id: 'rain', label: 'Regen', size: [4, 4] },
-  { id: 'radar', label: 'Regenradar', size: [5, 6] },
+  { id: 'now', label: 'customDashboard.currentValues', size: [6, 4] },
+  { id: 'hourly', label: 'customDashboard.hourlyForecast', size: [6, 3] },
+  { id: 'temperature', label: 'common.temperatureHistory', size: [6, 4] },
+  { id: 'sun', label: 'common.sun', size: [4, 5] },
+  { id: 'uv', label: 'common.uvIndex', size: [4, 5] },
+  { id: 'forecast', label: 'common.next3Days', size: [4, 6] },
+  { id: 'rain', label: 'common.rain', size: [4, 4] },
+  { id: 'radar', label: 'customDashboard.rainRadar', size: [5, 6] },
 ];
 
 /** Parts of the energy page for the "Energie-Detail" widget. */
 const ENERGY_PARTS: readonly WidgetPart[] = [
-  { id: 'production', label: 'Erzeugung', size: [2, 3] },
-  { id: 'consumption', label: 'Verbrauch', size: [2, 3] },
-  { id: 'grid', label: 'Netz', size: [2, 3] },
-  { id: 'battery', label: 'Batterie', size: [3, 3] },
-  { id: 'autarky', label: 'Autarkie', size: [2, 3] },
-  { id: 'selfConsumption', label: 'Eigenverbrauch', size: [2, 3] },
-  { id: 'chartPower', label: 'Verlauf Erzeugung & Verbrauch', size: [6, 4] },
-  { id: 'chartFlow', label: 'Verlauf Netz & Batterie', size: [6, 4] },
-  { id: 'chartSoc', label: 'Verlauf Batterie-Ladestand', size: [6, 4] },
+  { id: 'production', label: 'common.generation', size: [2, 3] },
+  { id: 'consumption', label: 'common.consumption', size: [2, 3] },
+  { id: 'grid', label: 'common.grid', size: [2, 3] },
+  { id: 'battery', label: 'common.battery', size: [3, 3] },
+  { id: 'autarky', label: 'common.energyIndependence', size: [2, 3] },
+  { id: 'selfConsumption', label: 'common.selfConsumption', size: [2, 3] },
+  { id: 'chartPower', label: 'customDashboard.productionConsumptionHistory', size: [6, 4] },
+  { id: 'chartFlow', label: 'customDashboard.gridBatteryHistory', size: [6, 4] },
+  { id: 'chartSoc', label: 'customDashboard.batteryChargeHistory', size: [6, 4] },
 ];
 
 /** Widgets that show one of several parts: the option that holds the chosen part and the list of parts. */
 export const WIDGET_PARTS: Partial<Record<WidgetType, { option: string; label: string; parts: readonly WidgetPart[] }>> = {
-  gauge: { option: 'kind', label: 'Messinstrument', parts: GAUGE_KINDS },
-  weatherPart: { option: 'part', label: 'Anzeige', parts: WEATHER_PARTS },
-  energyPart: { option: 'part', label: 'Anzeige', parts: ENERGY_PARTS },
+  gauge: { option: 'kind', label: 'customDashboard.gauge', parts: GAUGE_KINDS },
+  weatherPart: { option: 'part', label: 'common.display2', parts: WEATHER_PARTS },
+  energyPart: { option: 'part', label: 'common.display2', parts: ENERGY_PARTS },
 };
 
 /** The chosen part of a widget (undefined for widgets without parts or an unknown part). */
@@ -112,27 +112,27 @@ export interface WidgetInfo {
 
 /** Catalogue of all widget kinds (label, description, default and smallest size, default options). */
 export const WIDGETS: Record<WidgetType, WidgetInfo> = {
-  clock: { label: 'Uhr & Begrüßung', text: 'Digitaluhr, Datum, Begrüßung und auf Wunsch die wichtigsten Statusmeldungen.', size: [4, 3], min: [2, 2], options: { chips: true } },
-  status: { label: 'Hausstatus', text: 'Der „Home Core“: zeigt, ob alles in Ordnung ist, und öffnet die Benachrichtigungen.', size: [3, 4], min: [2, 2] },
-  weather: { label: 'Wetter', text: 'Außentemperatur, Wetterlage, Wind, Luftfeuchte und Sonnenzeiten.', size: [4, 3], min: [2, 2] },
-  weatherPart: { label: 'Wetter-Detail', text: 'Ein Teil der Wetterseite, z. B. UV-Index, Regenradar, Sonne oder Prognose.', size: [4, 5], min: [2, 2], options: { part: 'uv' } },
-  gauge: { label: 'Messinstrument', text: 'Ein Rundinstrument: Solar, Batterie, Autarkie, Raumklima, Licht oder Wärmepumpe.', size: [2, 3], min: [2, 2], options: { kind: 'climate' } },
-  energy: { label: 'Energiefluss', text: 'Live-Energiefluss mit Erzeugung, Verbrauch und Netz, optional mit 24-h-Verlauf.', size: [5, 6], min: [3, 4], options: { chart: false } },
-  energyPart: { label: 'Energie-Detail', text: 'Ein Wert oder Verlauf der Energieseite, z. B. Erzeugung, Batterie oder Netz.', size: [2, 3], min: [2, 2], options: { part: 'production' } },
-  security: { label: 'Sicherheit', text: 'Kameras, Bewegungs-Zeitleiste und Türen / Fenster.', size: [5, 6], min: [3, 3] },
-  camera: { label: 'Kamera', text: 'Live-Bild einer Kamera; ein Tipp öffnet sie groß.', size: [4, 4], min: [2, 2] },
-  rooms: { label: 'Räume im Blick', text: 'Alle Räume mit Temperatur, Heizung, Licht und offenen Fenstern.', size: [12, 4], min: [3, 3] },
-  room: { label: 'Raum', text: 'Ein einzelner Raum als Kachel; ein Tipp öffnet den Raum.', size: [2, 2], min: [2, 2] },
-  scenes: { label: 'Szenen', text: 'Knöpfe für alle Szenen.', size: [4, 2], min: [2, 2] },
-  lights: { label: 'Eingeschaltete Lichter', text: 'Alle Lichter, die gerade an sind, mit „Alle aus“.', size: [6, 4], min: [3, 3], options: { compact: false } },
-  devices: { label: 'Geräte', text: 'Ausgewählte Geräte zum direkten Bedienen, auf Wunsch als kleine Schalter.', size: [4, 4], min: [2, 2], options: { title: '', devices: [], compact: false } },
-  text: { label: 'Text', text: 'Überschrift und freier Text, z. B. als Notiz oder zum Gliedern.', size: [4, 2], min: [1, 1], options: { title: 'Notiz', text: '' } },
-  printer: { label: '3D-Drucker', text: 'Zustand, Fortschritt, Restzeit, Temperaturen und Webcam-Bild des 3D-Druckers (OctoPrint oder Bambu Lab).', size: [6, 4], min: [3, 3], options: { webcam: true } },
-  spotify: { label: 'Spotify', text: 'Mini-Player mit Titel, Fortschritt, Steuerung und Lautstärke – erscheint nur, solange Musik läuft.', size: [6, 3], min: [3, 3] },
-  waste: { label: 'Müllabfuhr', text: 'Die nächsten Abholtermine aus dem Abfuhrkalender (ICS), farbig nach Tonne.', size: [4, 3], min: [2, 2], options: { count: 4 } },
-  ventilation: { label: 'Lüften', text: 'Lüftungsempfehlung je Raum aus Luftfeuchte, CO₂ und Außenluft.', size: [4, 4], min: [2, 2] },
-  kiosk: { label: 'Kiosk-Sensoren', text: 'CO₂-Ampel, Temperatur, Luftfeuchte, Helligkeit und Präsenz der Wanddisplays.', size: [6, 4], min: [3, 3] },
-  extension: { label: 'Externes Modul', text: 'Das Widget eines installierten externen Moduls (Einstellungen → Module).', size: [4, 3], min: [1, 1], options: { extension: '' } },
+  clock: { label: 'customDashboard.clockGreeting', text: 'customDashboard.digitalClockDateGreetingAnd', size: [4, 3], min: [2, 2], options: { chips: true } },
+  status: { label: 'customDashboard.homeStatus', text: 'customDashboard.theHomeCoreShowsWhether', size: [3, 4], min: [2, 2] },
+  weather: { label: 'common.weather', text: 'customDashboard.outsideTemperatureConditionsWindHumidity', size: [4, 3], min: [2, 2] },
+  weatherPart: { label: 'customDashboard.weatherDetail', text: 'customDashboard.aSectionOfTheWeather', size: [4, 5], min: [2, 2], options: { part: 'uv' } },
+  gauge: { label: 'customDashboard.gauge', text: 'customDashboard.aGaugeForSolarBattery', size: [2, 3], min: [2, 2], options: { kind: 'climate' } },
+  energy: { label: 'common.energyFlow', text: 'customDashboard.liveEnergyFlowShowingProduction', size: [5, 6], min: [3, 4], options: { chart: false } },
+  energyPart: { label: 'customDashboard.energyDetail', text: 'customDashboard.aValueOrHistoryFrom', size: [2, 3], min: [2, 2], options: { part: 'production' } },
+  security: { label: 'common.security', text: 'customDashboard.camerasMotionTimelineAndDoors', size: [5, 6], min: [3, 3] },
+  camera: { label: 'common.camera', text: 'customDashboard.liveCameraImageTapTo', size: [4, 4], min: [2, 2] },
+  rooms: { label: 'common.roomOverview', text: 'customDashboard.allRoomsWithTemperatureHeating', size: [12, 4], min: [3, 3] },
+  room: { label: 'common.room', text: 'customDashboard.aSingleRoomAsA', size: [2, 2], min: [2, 2] },
+  scenes: { label: 'common.scenes', text: 'customDashboard.buttonsForAllScenes', size: [4, 2], min: [2, 2] },
+  lights: { label: 'customDashboard.lightsThatAreOn', text: 'customDashboard.allLightsThatAreCurrently', size: [6, 4], min: [3, 3], options: { compact: false } },
+  devices: { label: 'common.devices', text: 'customDashboard.selectedDevicesForDirectControl', size: [4, 4], min: [2, 2], options: { title: '', devices: [], compact: false } },
+  text: { label: 'common.text', text: 'customDashboard.aHeadingAndFreeText', size: [4, 2], min: [1, 1], options: { title: '', text: '' } },
+  printer: { label: 'common.n3dPrinter', text: 'customDashboard.statusProgressTimeRemainingTemperatures', size: [6, 4], min: [3, 3], options: { webcam: true } },
+  spotify: { label: 'common.spotify', text: 'customDashboard.miniPlayerWithTrackProgress', size: [6, 3], min: [3, 3] },
+  waste: { label: 'common.wasteCollection', text: 'customDashboard.upcomingCollectionDatesFromThe', size: [4, 3], min: [2, 2], options: { count: 4 } },
+  ventilation: { label: 'common.ventilation2', text: 'customDashboard.roomByRoomVentilationRecommendations', size: [4, 4], min: [2, 2] },
+  kiosk: { label: 'common.kioskSensors', text: 'customDashboard.coIndicatorTemperatureHumidityBrightness', size: [6, 4], min: [3, 3] },
+  extension: { label: 'customDashboard.externalModule', text: 'customDashboard.aWidgetProvidedByAn', size: [4, 3], min: [1, 1], options: { extension: '' } },
 };
 
 /** All widget kinds in catalogue order. */

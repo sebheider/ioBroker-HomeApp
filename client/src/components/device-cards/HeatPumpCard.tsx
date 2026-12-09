@@ -28,7 +28,7 @@ export function HeatPumpCard({ d }: { d: Device }) {
   const has = (k: string) => Boolean(d.states[k]);
   const running = heatPumpRunning(d, v);
   const on = has('power') ? isOn(v.power) : true;
-  const t = (k: string) => (v[k] == null ? NO_VALUE : temp(v[k]));
+  const tempOf = (k: string) => (v[k] == null ? NO_VALUE : temp(v[k]));
   const dhwMin = toNum(d.options.dhwMin, 35);
   const dhwMax = toNum(d.options.dhwMax, 65);
   const modes: ModeOption[] = Array.isArray(d.options.modes) ? d.options.modes : [];
@@ -40,32 +40,32 @@ export function HeatPumpCard({ d }: { d: Device }) {
         icon="heater"
         on={running}
         glow={running ? 0.85 : undefined}
-        sub={!on ? translate('Aus') : running ? translate('Verdichter läuft') : translate('Bereit')}
+        sub={!on ? translate('devices.off') : running ? translate('devices.compressorRunning') : translate('common.ready')}
         right={has('power') ? <Toggle checked={on} onChange={(x) => set(d.states.power, x)} label={d.name} /> : undefined}
       />
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-        {has('flowTemp') && <Metric label={translate('Vorlauf')} value={t('flowTemp')} unit="°C" icon={<Waves size={12} />} />}
-        {has('returnTemp') && <Metric label={translate('Rücklauf')} value={t('returnTemp')} unit="°C" icon={<Waves size={12} />} />}
-        {has('outsideTemp') && <Metric label={translate('Außen')} value={t('outsideTemp')} unit="°C" />}
-        {has('electricPower') && <Metric label={translate('Strom')} value={powerText(heatPumpWatts(d, v.electricPower))} icon={<Zap size={12} />} />}
-        {has('heatPower') && <Metric label={translate('Wärme')} value={powerText(heatPumpWatts(d, v.heatPower))} icon={<Flame size={12} />} />}
-        {has('cop') && <Metric label="COP" value={t('cop')} />}
+        {has('flowTemp') && <Metric label={translate('common.flow')} value={tempOf('flowTemp')} unit="°C" icon={<Waves size={12} />} />}
+        {has('returnTemp') && <Metric label={translate('devices.return')} value={tempOf('returnTemp')} unit="°C" icon={<Waves size={12} />} />}
+        {has('outsideTemp') && <Metric label={translate('common.outside')} value={tempOf('outsideTemp')} unit="°C" />}
+        {has('electricPower') && <Metric label={translate('devices.power')} value={powerText(heatPumpWatts(d, v.electricPower))} icon={<Zap size={12} />} />}
+        {has('heatPower') && <Metric label={translate('devices.heat')} value={powerText(heatPumpWatts(d, v.heatPower))} icon={<Flame size={12} />} />}
+        {has('cop') && <Metric label="COP" value={tempOf('cop')} />}
       </div>
       {has('mode') && modes.length > 0 && <ChipGroup options={modes} current={String(v.mode)} onSelect={(x) => set(d.states.mode, x)} />}
       {has('dhwTemp') && (
         <div className="rounded-2xl p-3 border border-line flex items-center gap-3 bg-[color-mix(in_srgb,var(--fg)_5%,transparent)]">
           <div className="icon-bubble on !w-10 !h-10"><Droplets size={18} /></div>
           <div className="flex-1">
-            <div className="text-xs text-muted">{translate('Warmwasser')}</div>
+            <div className="text-xs text-muted">{translate('devices.hotWater')}</div>
             <div className="font-bold tabular-nums text-lg">
-              {t('dhwTemp')} °C
-              {has('dhwTarget') && <span className="text-sm text-muted font-medium"> / Soll {t('dhwTarget')} °C</span>}
+              {tempOf('dhwTemp')} °C
+              {has('dhwTarget') && <span className="text-sm text-muted font-medium"> {translate('devices.targetValueC', { value: tempOf('dhwTarget') })}</span>}
             </div>
           </div>
           {has('dhwTarget') && (
             <div className="flex items-center gap-1.5">
-              <button type="button" className="btn btn-icon" onClick={() => bumpDhw(-1)} aria-label={translate('Weniger')}><Minus size={16} /></button>
-              <button type="button" className="btn btn-icon" onClick={() => bumpDhw(1)} aria-label={translate('Mehr')}><Plus size={16} /></button>
+              <button type="button" className="btn btn-icon" onClick={() => bumpDhw(-1)} aria-label={translate('common.less')}><Minus size={16} /></button>
+              <button type="button" className="btn btn-icon" onClick={() => bumpDhw(1)} aria-label={translate('common.more')}><Plus size={16} /></button>
             </div>
           )}
         </div>

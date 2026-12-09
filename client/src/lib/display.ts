@@ -286,7 +286,7 @@ export function screenHint(i: Pick<ScreenInfo, 'w' | 'h' | 'dpr' | 'kioskFits'>)
   const h = i.h * i.dpr;
   if (i.dpr > 1 && ((h > w && w >= 768 && h >= 1100) || (w >= h && w >= 900 && h >= 560))) {
     const zoom = Math.round(100 / i.dpr);
-    return t('Der Browser vergrößert um {scale} %, dadurch ist das Fenster zu klein für die Kiosk-Übersicht. Stelle im Kiosk-Browser einen Zoom von {zoom} % (Pixelverhältnis 1) ein – die App skaliert danach selbst.', { scale: Math.round(i.dpr * 100), zoom });
+    return t('display.theBrowserZoomsToScale', { scale: Math.round(i.dpr * 100), zoom });
   }
-  return t('Das Fenster ist kleiner als 900×560 (quer) bzw. 768×1100 (hoch) – die Kiosk-Übersicht braucht mehr Platz, es wird die normale Ansicht gezeigt.');
+  return t('display.theWindowIsSmallerThan');
 }

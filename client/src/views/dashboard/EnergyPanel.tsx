@@ -10,6 +10,7 @@ import { AreaChart, useHistory, type ChartSeries } from '../../components/Charts
 import { FitBox, HudPanel } from '../../components/Hud';
 import { C } from './colors';
 import { Kpi } from './Kpi';
+import { t } from '../../lib/i18n';
 
 /**
  * Whether the flow of the compact energy panel gets more room with the figures beside it (a column of
@@ -38,20 +39,20 @@ export function EnergyPanel({ energy, compact = false, side = false }: { energy:
   const flowH = energyFlowHeight(energy.wallbox !== null);
   const beside = compact && (side || kpisBeside(area.w, area.h, flowH));
   const series: ChartSeries[] = [];
-  if (ids.production) series.push({ id: 'pv', label: 'Erzeugung', color: C.solar, data: data[ids.production] ?? [] });
-  if (ids.consumption) series.push({ id: 'home', label: 'Verbrauch', color: C.violet, data: data[ids.consumption] ?? [], line: true });
+  if (ids.production) series.push({ id: 'pv', label: t('common.generation'), color: C.solar, data: data[ids.production] ?? [] });
+  if (ids.consumption) series.push({ id: 'home', label: t('common.consumption'), color: C.violet, data: data[ids.consumption] ?? [], line: true });
   const kpis = (
     <div className={beside ? 'kiosk-kpis grid grid-rows-3 gap-2 w-[6.5rem] shrink-0 content-center' : 'grid grid-cols-3 gap-2 mt-2'}>
-      <Kpi label="Erzeugung" value={powerText(energy.pv)} color={C.solar} />
-      <Kpi label="Verbrauch" value={powerText(energy.home)} color={C.violet} />
-      <Kpi label={energy.grid >= 0 ? 'Netzbezug' : 'Einspeisung'} value={powerText(Math.abs(energy.grid))} color={C.cyan} />
+      <Kpi label={t('common.generation')} value={powerText(energy.pv)} color={C.solar} />
+      <Kpi label={t('common.consumption')} value={powerText(energy.home)} color={C.violet} />
+      <Kpi label={t(energy.grid >= 0 ? 'common.gridImport' : 'common.gridExport')} value={powerText(Math.abs(energy.grid))} color={C.cyan} />
     </div>
   );
   return (
     <HudPanel
-      title="Energiefluss"
+      title={t('common.energyFlow')}
       color={C.cyan}
-      right={<span className="inline-flex items-center gap-1"><Activity size={12} /> live</span>}
+      right={<span className="inline-flex items-center gap-1"><Activity size={12} /> {t('common.live')}</span>}
       onClick={() => setView('energy')}
       className={compact ? 'h-full min-h-0 flex flex-col' : 'h-full'}
       bodyClassName={compact ? 'flex-1 min-h-0 flex flex-col' : ''}
@@ -72,7 +73,7 @@ export function EnergyPanel({ energy, compact = false, side = false }: { energy:
       )}
       {!compact && series.some((s) => s.data.length > 1) && (
         <div className="mt-3">
-          <div className="text-[0.65rem] text-muted uppercase tracking-[0.18em] mb-1">Letzte 24 Stunden</div>
+          <div className="text-[0.65rem] text-muted uppercase tracking-[0.18em] mb-1">{t('dashboard.last24Hours')}</div>
           <AreaChart series={series} compact unit="W" />
         </div>
       )}

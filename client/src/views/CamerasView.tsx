@@ -24,9 +24,9 @@ export function CamerasView() {
 
   return (
     <div>
-      <PageHeader title={t('Kameras')} subtitle={survError ?? t('{count} Kameras · Bewegungen werden automatisch eingeblendet', { count: cameras.length })} />
+      <PageHeader title={t('common.cameras')} subtitle={survError ?? t('cameras.countCamerasMotionEventsAppear', { count: cameras.length })} />
       {cameras.length === 0 ? (
-        <Empty icon={<Camera size={28} />} title={t('Keine Kameras gefunden')} text={t('Verbinde die Synology Surveillance Station in den Einstellungen, damit deine Kameras hier erscheinen.')}>
+        <Empty icon={<Camera size={28} />} title={t('cameras.noCamerasFound')} text={t('cameras.connectSynologySurveillanceStationIn')}>
           <OpenSettingsButton />
         </Empty>
       ) : (
@@ -34,9 +34,9 @@ export function CamerasView() {
           <Stagger className="grid-wide">
             {cameras.map((c) => <Rise key={c.id}><CameraTile cam={c} onOpen={() => open(c.id)} /></Rise>)}
           </Stagger>
-          <h2 className="section-title mt-8 mb-3">{t('Letzte Bewegungen')}</h2>
+          <h2 className="section-title mt-8 mb-3">{t('cameras.recentMotion')}</h2>
           {motion.length === 0 ? (
-            <div className="glass p-6 text-sm text-muted text-center">{t('Noch keine Bewegung erkannt.')}</div>
+            <div className="glass p-6 text-sm text-muted text-center">{t('cameras.noMotionDetectedYet')}</div>
           ) : (
             <div className="glass divide-y divide-[var(--line)]">
               {motion.slice(0, 12).map((e) => (
@@ -44,7 +44,7 @@ export function CamerasView() {
                   <ColoredKindIcon kind={e.kind} size={16} />
                   <span className="font-medium">{e.name}</span>
                   <span className="text-xs font-semibold" style={{ color: KIND_STYLE[e.kind].color }}>{t(MOTION_LABEL[e.kind])}</span>
-                  <span className="text-xs text-muted hidden sm:inline">{e.source}{e.reason !== null && e.reason !== '' ? ` · ${t('Art {reason}', { reason: e.reason })}` : ''}</span>
+                  <span className="text-xs text-muted hidden sm:inline">{e.source}{e.reason !== null && e.reason !== '' ? ' · ' + t('cameras.typeReason', { reason: e.reason }) : ''}</span>
                   <span className="ml-auto text-xs text-muted whitespace-nowrap">{new Date(e.ts).toLocaleTimeString(intlLocale())} · {timeAgo(e.ts)}</span>
                 </button>
               ))}

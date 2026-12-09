@@ -6,6 +6,7 @@ import { Icon } from '../../lib/icons';
 import { HudPanel, toneStyle } from '../../components/Hud';
 import { useTimeouts } from '../hooks';
 import { C } from './colors';
+import { t } from '../../lib/i18n';
 
 /**
  * Scene buttons in neon style (the pressed one lights up briefly); compact: two columns that fill the
@@ -31,7 +32,7 @@ export function ScenePanel({ compact = false, row = false }: { compact?: boolean
     later(() => setRipple((p) => (p?.id === id ? null : p)), 750);
   };
   return (
-    <HudPanel title="Szenen" color={C.violet} className={compact ? 'h-full min-h-0 flex flex-col' : ''} bodyClassName={compact ? 'flex-1 min-h-0 overflow-y-auto no-scrollbar' : ''}>
+    <HudPanel title={t('common.scenes')} color={C.violet} className={compact ? 'h-full min-h-0 flex flex-col' : ''} bodyClassName={compact ? 'flex-1 min-h-0 overflow-y-auto no-scrollbar' : ''}>
       <div className={row ? 'grid gap-2' : compact ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap gap-2'} style={row ? { gridTemplateColumns: `repeat(${Math.min(4, Math.max(2, scenes.length))}, minmax(0, 1fr))` } : undefined}>
         {scenes.map((s) => (
           <motion.button

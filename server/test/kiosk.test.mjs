@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { KioskHub, agentId, sanitizeKiosk, sanitizeWindows, freshAlerts, isKioskId, registerKioskReport, demoKioskReport, cleanRadar, demoRadarFrame } from '../src/kiosk.js';
 import { registerApiRoutes } from '../src/routes/index.js';
+import { localizeResponses } from '../src/i18n/index.js';
 
 test('reports become local datapoints, invalid values are ignored', () => {
   let now = 1000;
@@ -16,6 +17,10 @@ test('reports become local datapoints, invalid values are ignored', () => {
   assert.equal(hub.states.get('homeapp.kiosk.flur.screen').val, true);
   assert.equal(hub.states.has('homeapp.kiosk.flur.co2'), false);
   assert.equal(hub.states.has('homeapp.kiosk.flur.humidity'), false);
+  // datapoint names: the agent's name plus the reading in the receiver's language
+  const lux = hub.objects.get('homeapp.kiosk.flur.lux');
+  assert.deepEqual([lux.name.format('de'), lux.name.format('en'), lux.unit, lux.role], ['Flur Helligkeit', 'Flur Brightness', 'lx', 'value.brightness']);
+  assert.deepEqual(hub.search('helligkeit').map((o) => o.id), ['homeapp.kiosk.flur.lux', 'homeapp.kiosk.flur.brightness']);
   // unchanged values are not emitted again
   const n = events.length;
   hub.report({ id: 'flur', sensors: { presence: true, lux: 12.3 } });
@@ -43,7 +48,7 @@ test('agent ids and settings are validated', () => {
   assert.equal(s.minBrightness, 1);
   assert.equal(sanitizeKiosk().screenOff, true);
   const hub = new KioskHub();
-  assert.throws(() => hub.report({ id: '../x' }), /Agent-ID/);
+  assert.throws(() => hub.report({ id: '../x' }), /agent ID/);
   hub.report(demoKioskReport(Date.UTC(2026, 5, 1, 12)));
   assert.equal(hub.list()[0].id, 'demo');
   hub.stop();
@@ -60,13 +65,16 @@ test('report route checks the token and answers with the agent settings', async 
   const hub = new KioskHub();
   t.after(() => hub.stop());
   const app = express();
+  app.use(localizeResponses());
   app.use(express.json());
   registerKioskReport(app, { hub, getToken: () => 'secret', getSettings: () => ({ screenOffSeconds: 60 }) });
   const base = await listen(t, app);
   const post = (q, body, headers = {}) => fetch(`${base}/api/kiosk/report${q}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
   assert.equal((await post('?token=wrong', { id: 'a' })).status, 403);
   assert.equal((await post('', { id: 'a' })).status, 403);
-  assert.equal((await post('?token=secret', { id: '!' })).status, 400);
+  const invalid = await post('?token=secret', { id: '!' }, { 'accept-language': 'en' });
+  assert.equal(invalid.status, 400);
+  assert.match((await invalid.json()).error, /^Invalid agent ID .*at most 32 characters/);
   const ok = await post('', { id: 'wand', sensors: { co2: 800 } }, { authorization: 'Bearer secret' });
   assert.equal(ok.status, 200);
   const body = await ok.json();

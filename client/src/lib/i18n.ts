@@ -3,12 +3,16 @@
  *
  * Model
  * -----
- * - German is the source language: components call `t('Übersicht')` with the German text, which doubles as
- *   the key of the catalogs of the other languages (gettext style, see lib/locales/). A text without a
- *   translation falls back to German, so a missing entry never breaks the UI. Placeholders are written as
- *   `{name}` and filled from the values object: `t('{count} Lichter an', { count })`.
- * - Labels in data tables (device types, widget catalog …) stay German and are translated where they are
- *   rendered; the settings building blocks (`Field`, `Card`, `Switch` …) call `t()` on their props.
+ * - The code contains no texts, only keys: `t('settings.kiosk.minimumBrightness')`. The texts live in the
+ *   central catalogs i18n/<language>/frontend.json (see lib/locales/). Placeholders are written as `{name}`
+ *   and filled from the values object: `t('nav.lightsOn', { count })`.
+ * - Labels in data tables (device types, widget catalog …) hold keys as well and are translated where they
+ *   are rendered; the settings building blocks (`Field`, `Card`, `Switch` …) and the UI primitives
+ *   (`PageHeader`, `Empty`, `StatTile` …) call `t()` on their text props themselves.
+ * - Lookup order: the shown language -> English -> German -> the key itself (a missing entry stays visible
+ *   instead of breaking the UI; the tests make sure no catalog lacks a key).
+ * - Values that reach `t()` as German text instead of a key – defaults stored by older versions (a widget
+ *   titled "Notiz") or texts of older servers – are still translated through the German catalog.
  *
  * Which language is shown
  * -----------------------
@@ -22,7 +26,7 @@
  * changes, lib/store.ts reloads the server data and tells the push channel.
  */
 import { useSyncExternalStore } from 'react';
-import { FALLBACK_LOCALE, LOCALES, isLocale, localeOfTag, type Locale } from './locales/index.ts';
+import { FALLBACK_LOCALE, LOCALES, SOURCE_LOCALE, isLocale, localeOfTag, type Locale } from './locales/index.ts';
 
 export { LOCALES, LOCALE_CODES, SOURCE_LOCALE, isLocale, type Locale } from './locales/index.ts';
 
@@ -174,12 +178,34 @@ export function intlLocale(locale: Locale = state.locale): string {
   return LOCALES[locale].intl;
 }
 
+/** Key of each German text (built on first use): translates German values of older versions, see the module comment. */
+let keyOfGermanText: Map<string, string> | null = null;
+
+function legacyKey(text: string): string | undefined {
+  if (!keyOfGermanText) keyOfGermanText = new Map(Object.entries(LOCALES[SOURCE_LOCALE].catalog).map(([key, value]) => [value, key]));
+  return keyOfGermanText.get(text);
+}
+
+/** Text of `key` in `locale`, following the lookup order of the module comment; undefined if no catalog knows it. */
+function lookup(locale: Locale, key: string): string | undefined {
+  const own: Readonly<Record<string, string>> = LOCALES[locale].catalog;
+  if (Object.hasOwn(own, key)) return own[key];
+  for (const fallback of [FALLBACK_LOCALE, SOURCE_LOCALE]) {
+    const catalog: Readonly<Record<string, string>> = LOCALES[fallback].catalog;
+    if (Object.hasOwn(catalog, key)) return catalog[key];
+  }
+  const legacy = legacyKey(key);
+  return legacy === undefined ? undefined : lookup(locale, legacy);
+}
+
+/** True if a catalog knows `key` (e.g. to tell keys from free text of the user). */
+export const hasText = (key: string): boolean => lookup(state.locale, key) !== undefined;
+
 /**
- * Translates a German source text into the current language and fills its `{placeholders}`.
- * Placeholders without a value stay visible as `{name}`.
+ * The text of `key` in the current language with its `{placeholders}` filled in. Placeholders without a
+ * value stay visible as `{name}`; an unknown key is returned as it is.
  */
-export function t(source: string, values: Record<string, string | number> = {}): string {
-  const catalog: Readonly<Record<string, string>> | null = LOCALES[state.locale].catalog;
-  const message = catalog?.[source] ?? source;
-  return message.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));
+export function t(key: string, values: Record<string, string | number> = {}): string {
+  const message = lookup(state.locale, key) ?? key;
+  return message.replace(/\{(\w+)\}/g, (match, name: string) => String(values[name] ?? match));
 }

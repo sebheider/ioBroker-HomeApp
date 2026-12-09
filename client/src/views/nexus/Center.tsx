@@ -30,41 +30,41 @@ export function Center({ o, energy, framed = false }: { o: Overview; energy: Ene
   const cop = hp.cop != null ? toNum(hp.cop) : null;
   const flow = hp.flowTemp != null ? toNum(hp.flowTemp) : null;
   const running = o.heatpump ? heatPumpRunning(o.heatpump, hp) : false;
-  const hpState = t(running ? 'läuft' : isOn(hp.power) ? 'bereit' : 'aus');
+  const hpState = t(running ? 'common.running' : isOn(hp.power) ? 'nexus.ready' : 'common.off');
   const hpWatts = o.heatpump?.states.electricPower ? heatPumpWatts(o.heatpump, hp.electricPower) : null;
-  const hpSub = [hpState, running && hpWatts != null ? powerText(hpWatts) : null, cop != null && flow != null ? t('VL {temperature} °C', { temperature: num(flow, 0) }) : null].filter(Boolean).join(' · ');
+  const hpSub = [hpState, running && hpWatts != null ? powerText(hpWatts) : null, cop != null && flow != null ? t('nexus.flowTemperatureC', { temperature: num(flow, 0) }) : null].filter(Boolean).join(' · ');
 
   const state = open.length || top === 'alarm' ? 'alarm' : top === 'warning' ? 'warning' : 'ok';
   const color = state === 'alarm' ? NX.red : state === 'warning' ? NX.amber : NX.cyan;
   const parts: { label: string; value: string; color?: string }[] = [];
-  if (energy.enabled) parts.push({ label: 'Energie', value: energy.grid > IDLE_W ? t('Netz {power}', { power: powerText(energy.grid) }) : energy.grid < -IDLE_W ? t('Einspeisung {power}', { power: powerText(-energy.grid) }) : t('autark') });
-  if (o.contacts.length) parts.push({ label: 'Sicherheit', value: o.openContacts.length ? t('{count} offen', { count: o.openContacts.length }) : t('alles zu'), color: o.openContacts.length ? NX.amber : undefined });
-  if (o.avgTemp != null) parts.push({ label: 'Klima', value: t('Ø {temperature} °C', { temperature: num(o.avgTemp, 1) }) });
-  if (visible.length) parts.push({ label: 'Meldungen', value: String(visible.length), color });
+  if (energy.enabled) parts.push({ label: 'common.energy', value: energy.grid > IDLE_W ? t('nexus.gridPower', { power: powerText(energy.grid) }) : energy.grid < -IDLE_W ? t('common.exportPower', { power: powerText(-energy.grid) }) : t('nexus.selfSufficient') });
+  if (o.contacts.length) parts.push({ label: 'common.security', value: o.openContacts.length ? t('nexus.countOpen', { count: o.openContacts.length }) : t('nexus.allClosed'), color: o.openContacts.length ? NX.amber : undefined });
+  if (o.avgTemp != null) parts.push({ label: 'common.climate', value: t('nexus.averageTemperatureC', { temperature: num(o.avgTemp, 1) }) });
+  if (visible.length) parts.push({ label: 'common.reports', value: String(visible.length), color });
 
-  const live = <span className="nx-live" style={{ ['--dot' as string]: ws ? NX.red : NX.muted }}>{t(ws ? 'Live' : 'Offline')}</span>;
+  const live = <span className="nx-live" style={{ ['--dot' as string]: ws ? NX.red : NX.muted }}>{t(ws ? 'common.live' : 'common.offline')}</span>;
   const twin = (
         <HomeTwin
           rail={framed}
           rooms={indoor}
           alertColors={alertColors}
           onRoom={(id) => setView('rooms', id)}
-          solar={energy.enabled ? { name: t('Solar'), value: powerText(energy.pv), sub: energy.dailyYield != null ? t('heute {yield} kWh', { yield: num(energy.dailyYield, 1) }) : t('Photovoltaik'), color: NX.amber, onClick: () => setView('energy') } : null}
+          solar={energy.enabled ? { name: t('common.solar'), value: powerText(energy.pv), sub: energy.dailyYield != null ? t('common.yieldKwhToday', { yield: num(energy.dailyYield, 1) }) : t('nexus.photovoltaics'), color: NX.amber, onClick: () => setView('energy') } : null}
           battery={
             energy.enabled && energy.soc != null
-              ? { name: t('Batterie'), value: `${num(energy.soc, 0)} %`, sub: charging ? t('lädt {power}', { power: powerText(-energy.battery) }) : discharging ? t('liefert {power}', { power: powerText(energy.battery) }) : t('Ruhezustand'), color: NX.green, soc: energy.soc, onClick: () => setView('energy') }
+              ? { name: t('common.battery'), value: `${num(energy.soc, 0)} %`, sub: charging ? t('common.chargingPower', { power: powerText(-energy.battery) }) : discharging ? t('common.supplyingPower', { power: powerText(energy.battery) }) : t('common.idle'), color: NX.green, soc: energy.soc, onClick: () => setView('energy') }
               : null
           }
           heatpump={
             o.heatpump
-              ? { name: t('Wärmepumpe'), value: cop != null ? `COP ${num(cop, 1)}` : flow != null ? `${num(flow, 0)} °C` : hpState, sub: hpSub, color: NX.orange, onClick: () => setView('climate') }
+              ? { name: t('common.heatPump'), value: cop != null ? `COP ${num(cop, 1)}` : flow != null ? `${num(flow, 0)} °C` : hpState, sub: hpSub, color: NX.orange, onClick: () => setView('climate') }
               : null
           }
         />
   );
   const status = (
-    <button className="nx-status" style={toneStyle(color)} onClick={() => show(true)} aria-label={t('Benachrichtigungen öffnen')}>
-      <div className="st">{t(state === 'alarm' ? 'Alarm' : state === 'warning' ? 'Warnung' : 'System optimal')}</div>
+    <button className="nx-status" style={toneStyle(color)} onClick={() => show(true)} aria-label={t('nexus.openNotifications')}>
+      <div className="st">{t(state === 'alarm' ? 'common.alarm' : state === 'warning' ? 'common.warning' : 'nexus.systemOptimal')}</div>
       {parts.length > 0 && (
         <div className="ss">
           {parts.map((p) => <span key={p.label}>{t(p.label)}<b style={p.color ? { color: p.color } : undefined}>{p.value}</b></span>)}
@@ -74,7 +74,7 @@ export function Center({ o, energy, framed = false }: { o: Overview; energy: Ene
   );
   if (framed) {
     return (
-      <Panel title="Digital Twin" right={<span className="nx-twin-r">{floors} {t(floors === 1 ? 'Etage' : 'Etagen')} · {indoor.length} {t('Räume')}{live}</span>} color={color} className="nx-twin">
+      <Panel title={t('nexus.digitalTwin')} right={<span className="nx-twin-r">{floors} {t(floors === 1 ? 'common.floor' : 'nexus.floors')} · {indoor.length} {t('common.rooms')}{live}</span>} color={color} className="nx-twin">
         <div className="nx-stage">{twin}</div>
         {status}
       </Panel>
@@ -83,8 +83,8 @@ export function Center({ o, energy, framed = false }: { o: Overview; energy: Ene
   return (
     <section className="nx-center">
       <div className="nx-chead">
-        <b>Digital Twin</b>
-        <span className="mid">{floors} {t(floors === 1 ? 'Etage' : 'Etagen')} · {indoor.length} {t('Räume')} · {o.devices.length} {t('Geräte')}</span>
+        <b>{t('nexus.digitalTwin')}</b>
+        <span className="mid">{floors} {t(floors === 1 ? 'common.floor' : 'nexus.floors')} · {indoor.length} {t('common.rooms')} · {o.devices.length} {t('common.devices')}</span>
         {live}
       </div>
       <div className="nx-stage">{twin}</div>

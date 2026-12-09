@@ -1,8 +1,18 @@
 /**
  * Names, ids, icons and rooms of discovered devices.
+ *
+ * Object names of an ioBroker installation are user data and may be German or English (or translated
+ * objects `{de, en, …}`); the keyword lists below therefore know both languages. Names the discovery
+ * invents itself (rooms such as "Other", device names such as "Heating") come from the catalogs and are
+ * worded in the language of the discovery run (see discovery.js); room ids are derived from the names.
  */
+import { getServerLocale, translate } from '../i18n/index.js';
 
-/** "Küche Süd" -> "kueche_sued" (ids for rooms and devices). */
+/**
+ * Id for rooms and devices: "Küche Süd" -> "kueche_sued".
+ * @param {unknown} s
+ * @returns {string}
+ */
 export const slug = (s) =>
   String(s)
     .toLowerCase()
@@ -13,56 +23,89 @@ export const slug = (s) =>
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
 
-/** Icon suggestion for a room, derived from its name. */
+/** Icon suggestion for a room, derived from its name (first match wins). */
 const ROOM_ICONS = [
-  [/wohn/i, 'sofa'],
-  [/küche|kueche/i, 'cooking'],
-  [/ess/i, 'utensils'],
-  [/schlaf/i, 'bed'],
-  [/büro|buero/i, 'desk'],
-  [/bad/i, 'bath'],
-  [/gäste|gaeste|wc/i, 'shower'],
-  [/garten|außen|aussen|terrasse|terasse|mauer|beet/i, 'trees'],
-  [/keller|garage/i, 'garage'],
-  [/technik|heiz/i, 'cpu'],
-  [/wetter/i, 'sun'],
-  [/flur|diele|treppe/i, 'home'],
+  [/wohn|living|lounge/i, 'sofa'],
+  [/küche|kueche|kitchen/i, 'cooking'],
+  [/ess|dining/i, 'utensils'],
+  [/schlaf|bedroom/i, 'bed'],
+  [/büro|buero|office|study/i, 'desk'],
+  [/bad|bath/i, 'bath'],
+  [/gäste|gaeste|wc|guest|toilet/i, 'shower'],
+  [/garten|außen|aussen|terrasse|terasse|mauer|beet|garden|outdoor|outside|terrace|patio/i, 'trees'],
+  [/keller|garage|basement|cellar/i, 'garage'],
+  [/technik|heiz|utility|boiler/i, 'cpu'],
+  [/wetter|weather/i, 'sun'],
+  [/flur|diele|treppe|hall|corridor|stair/i, 'home'],
 ];
 const roomIcon = (name) => ROOM_ICONS.find(([re]) => re.test(name))?.[1] || 'home';
 
-/** Room guess for names that do not carry an explicit room (e.g. Hue lamp names). */
+/** Room guess for names that do not carry an explicit room (e.g. Hue lamp names): catalog key of the room. */
 const ROOM_KEYWORDS = [
-  [/esstisch|esszimmer/i, 'Esszimmer'],
-  [/wohnzimmer|kugel|tv|stehlampe/i, 'Wohnzimmer'],
-  [/küche|kueche|schrank|milch|kaffee/i, 'Küche'],
-  [/keller/i, 'Keller'],
-  [/garten|mauer|terasse|terrasse|blumenbeet|trockenmauer|außen|aussen/i, 'Außen'],
-  [/schlaf/i, 'Schlafzimmer'],
-  [/büro|buero/i, 'Büro'],
-  [/bad/i, 'Badezimmer'],
+  [/esstisch|esszimmer|dining/i, 'names.diningRoom'],
+  [/wohnzimmer|kugel|tv|stehlampe|living|floor lamp/i, 'names.livingRoom'],
+  [/küche|kueche|schrank|milch|kaffee|kitchen|cupboard|coffee/i, 'names.kitchen'],
+  [/keller|basement|cellar/i, 'names.basement'],
+  [/garten|mauer|terasse|terrasse|blumenbeet|trockenmauer|außen|aussen|garden|outdoor|outside|terrace|patio/i, 'names.outdoor'],
+  [/schlaf|bedroom/i, 'names.bedroom'],
+  [/büro|buero|office/i, 'names.office'],
+  [/bad|bath/i, 'names.bathroom'],
 ];
-export const guessRoom = (text) => ROOM_KEYWORDS.find(([re]) => re.test(text))?.[1] || 'Sonstiges';
+
+/**
+ * Catalog key of the room a device name suggests.
+ * @param {string} text device name
+ * @returns {string} `names.*` key; `names.otherRoom` if nothing matches
+ */
+export const guessRoomKey = (text) => ROOM_KEYWORDS.find(([re]) => re.test(text))?.[1] || 'names.otherRoom';
 
 /** Icon suggestion for a Hue scene, derived from its label. */
 const SCENE_ICONS = [
-  [/nacht/i, 'moon'],
-  [/film|honolulu/i, 'clapperboard'],
-  [/lesen|konzentr/i, 'desk'],
+  [/nacht|night/i, 'moon'],
+  [/film|honolulu|movie|cinema/i, 'clapperboard'],
+  [/lesen|konzentr|read|concentrat/i, 'desk'],
 ];
+
+/**
+ * Icon of a scene.
+ * @param {string} label scene name
+ * @returns {string}
+ */
 export const sceneIcon = (label) => SCENE_ICONS.find(([re]) => re.test(label))?.[1] || 'light';
+
+/** Coffee machines are switched like lamps but are no light (German and English names). */
+export const COFFEE = /kaffee|coffee/i;
+/** Heating actuators switch relays like lights but are none. */
+export const HEATING_ACTUATOR = /heizaktor|heizung|heating/i;
+/** Hue entertainment areas are no lamps. */
+export const ENTERTAINMENT = /entertainment/i;
 
 /** Parent of an ioBroker id (everything before the last dot). */
 export const parentOf = (id) => id.slice(0, id.lastIndexOf('.'));
 
-export const objectName = (name) => (name && typeof name === 'object' ? name.de || name.en || Object.values(name)[0] : name) || '';
+/**
+ * Display name of an ioBroker object: a plain name, or the best translation of a name object
+ * (the requested language, then English, then German, then any).
+ * @param {unknown} name `common.name`
+ * @param {string} [locale]
+ * @returns {string}
+ */
+export const objectName = (name, locale = getServerLocale()) =>
+  (name && typeof name === 'object' ? name[locale] || name.en || name.de || Object.values(name)[0] : name) || '';
 
-/** Explicit room membership, with state assignments taking precedence over channel/device assignments. */
-export function enumRoomLookup(objects) {
+/**
+ * Explicit room membership from the room enums (`enum.rooms.*`); a state's own membership takes
+ * precedence over that of its channel or device.
+ * @param {Map<string, object>} objects
+ * @param {string} [locale] language of translated room names
+ * @returns {(ids: string[]) => string|null} room name of the first of `ids` (or their parents) that is a member
+ */
+export function enumRoomLookup(objects, locale) {
   const members = new Map();
   for (const [id, o] of [...objects].sort(([a], [b]) => a.localeCompare(b))) {
     if (!id.startsWith('enum.rooms.')) continue;
     for (const member of o.common?.members || []) {
-      if (!members.has(member)) members.set(member, objectName(o.common.name) || id.slice('enum.rooms.'.length));
+      if (!members.has(member)) members.set(member, objectName(o.common.name, locale) || id.slice('enum.rooms.'.length));
     }
   }
   return (ids) => {
@@ -78,7 +121,12 @@ export function enumRoomLookup(objects) {
 /** The first three segments of an id: adapter, instance and device ("hm-rpc.0.ABC123"). */
 export const deviceOf = (id) => id.split('.').slice(0, 3).join('.');
 
-/** "EG - Küche - Rollade:4.LEVEL" -> { floor: 'EG', room: 'Küche', device: 'Rollade' } */
+/**
+ * Splits the Homematic naming convention "floor - room - device":
+ * "EG - Küche - Rollade:4.LEVEL" -> { floor: 'EG', room: 'Küche', device: 'Rollade' }.
+ * @param {unknown} name
+ * @returns {{floor: string|null, room: string|null, device: string}}
+ */
 export function parseHmName(name) {
   const clean = String(name || '').replace(/:\d+\..*$/, '');
   const m = clean.match(/^(EG|OG|KG|DG)\s*-\s*(.+?)\s*-\s*(.+)$/);
@@ -87,24 +135,51 @@ export function parseHmName(name) {
 }
 
 /**
- * Collects rooms while devices are being added. A room name that exists on
- * several floors (e.g. "Flur" on EG and KG) is shown with its floor appended.
+ * Collects rooms while devices are being added. A room name that exists on several floors (e.g. "Flur"
+ * on EG and KG) is shown with its floor appended.
  */
 export class RoomBook {
-  constructor() {
+  /** @param {(key: string) => string} [t] translation of the discovery language */
+  constructor(t = (key) => translate(getServerLocale(), key)) {
+    this.t = t;
     this.floorsByRoom = new Map();
   }
 
-  /** Registers a room and returns a lazy key that is resolved in {@link resolve}. */
-  key(room, floor) {
-    room = room || 'Sonstiges';
-    const set = this.floorsByRoom.get(room) || new Set();
-    if (floor) set.add(floor);
-    this.floorsByRoom.set(room, set);
-    return { room, floor };
+  /**
+   * Registers a room and returns a lazy key that is resolved in {@link resolve}.
+   * @param {string|null} room room name (user data); empty: the room "Other"
+   * @param {string|null} [floor]
+   */
+  key(room, floor = null) {
+    const name = room || this.t('names.otherRoom');
+    const floors = this.floorsByRoom.get(name) || new Set();
+    if (floor) floors.add(floor);
+    this.floorsByRoom.set(name, floors);
+    return { room: name, floor };
   }
 
-  /** Final room ({ id, name, icon }) of a key, once all rooms are known. */
+  /**
+   * Registers a room the discovery names itself ("Weather", "Garden", …).
+   * @param {string} key catalog key of the room name
+   */
+  named(key) {
+    return this.key(this.t(key));
+  }
+
+  /**
+   * Registers the room a device name suggests (see {@link guessRoomKey}).
+   * @param {string} text device name
+   * @param {string|null} [floor]
+   */
+  guess(text, floor = null) {
+    return this.key(this.t(guessRoomKey(text)), floor);
+  }
+
+  /**
+   * Final room of a key, once all rooms are known.
+   * @param {{room: string, floor: string|null}} k
+   * @returns {{id: string, name: string, icon: string}}
+   */
   resolve(k) {
     const floors = this.floorsByRoom.get(k.room);
     const name = floors && floors.size > 1 && k.floor ? `${k.room} ${k.floor}` : k.room;

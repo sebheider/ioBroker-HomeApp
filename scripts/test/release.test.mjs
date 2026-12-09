@@ -17,7 +17,8 @@ import {
   updateIoPackage,
 } from '../lib/release.mjs';
 
-const CHANGELOG = '# Changelog\n\n## [Unreleased]\n\n- **Fix**: a [link](https://x.y) and `code`.\n- Second\n  wrapped line\n  - nested detail\n\n## [1.0.0] – 2026-12-03\n\n- First\n';
+const CHANGELOG =
+  '# Changelog\n\n## [Unreleased]\n\n- **Fix**: a [link](https://x.y) and `code`.\n- Second\n  wrapped line\n  - nested detail\n\n## [1.0.0] – 2026-12-03\n\n- First\n';
 
 test('bumps like semver and rejects versions that are not higher', () => {
   assert.equal(bumpVersion('1.2.3', 'patch'), '1.2.4');
@@ -25,8 +26,8 @@ test('bumps like semver and rejects versions that are not higher', () => {
   assert.equal(bumpVersion('1.2.3', 'major'), '2.0.0');
   assert.equal(bumpVersion('1.3.0-beta.2', 'minor'), '1.3.0');
   assert.equal(bumpVersion('1.2.3', 'v1.3.0-beta.1'), '1.3.0-beta.1');
-  assert.throws(() => bumpVersion('1.2.3', '1.2.3'), /größer/);
-  assert.throws(() => bumpVersion('1.2.3', '1.2'), /Ungültige Version/);
+  assert.throws(() => bumpVersion('1.2.3', '1.2.3'), /must be higher/);
+  assert.throws(() => bumpVersion('1.2.3', '1.2'), /Invalid version/);
   assert.ok(compareVersions('1.3.0-beta.10', '1.3.0-beta.2') > 0);
   assert.ok(compareVersions('1.3.0', '1.3.0-rc.1') > 0);
 });
@@ -37,9 +38,9 @@ test('releases the [Unreleased] section without adding an empty one', () => {
   assert.doesNotMatch(text, /Unreleased/);
   assert.match(text, /## \[1\.0\.0\] – 2026-12-03/);
   assert.ok(notes.startsWith('- **Fix**') && notes.endsWith('- nested detail'));
-  assert.throws(() => releaseChangelog(text, '1.2.0', '2026-12-05'), /keinen Abschnitt/);
-  assert.throws(() => releaseChangelog('## [Unreleased]\n\n## [1.0.0]\n', '1.1.0', 'd'), /leer/);
-  assert.throws(() => releaseChangelog(CHANGELOG, '1.0.0', 'd'), /bereits/);
+  assert.throws(() => releaseChangelog(text, '1.2.0', '2026-12-05'), /no "## \[Unreleased\]" section/);
+  assert.throws(() => releaseChangelog('## [Unreleased]\n\n## [1.0.0]\n', '1.1.0', 'd'), /is empty/);
+  assert.throws(() => releaseChangelog(CHANGELOG, '1.0.0', 'd'), /already contains/);
 });
 
 test('news are plain text, one line per top-level bullet, and limited in length', () => {
@@ -71,13 +72,15 @@ test('version check finds mismatching files, lock entries, news, changelog and t
   assert.equal(problems.length, 5);
   assert.match(problems.join('\n'), /package-lock\.json: packages/);
   assert.match(problems.join('\n'), /client\/package\.json/);
-  assert.match(problems.join('\n'), /keine news für 1\.1\.0/);
-  assert.match(problems.join('\n'), /CHANGELOG\.md: neueste Version ist 1\.0\.0/);
+  assert.match(problems.join('\n'), /no news for 1\.1\.0/);
+  assert.match(problems.join('\n'), /CHANGELOG\.md: newest version is 1\.0\.0/);
   assert.match(problems.join('\n'), /Tag v1\.2\.0/);
 });
 
 test('repository file lists the adapter for an npm install, pinned to the release tag', () => {
-  const ioPackage = { common: { name: 'homeapp', version: '1.1.0', title: 'T', icon: 'i.png', news: {}, dependencies: [{ 'js-controller': '>=6.0.11' }] } };
+  const ioPackage = {
+    common: { name: 'homeapp', version: '1.1.0', title: 'T', icon: 'i.png', news: {}, dependencies: [{ 'js-controller': '>=6.0.11' }] },
+  };
   const { json, hash } = buildRepository(ioPackage, { rawBase: 'https://raw/x/v1.1.0', published: '2026-12-04T00:00:00.000Z' });
   const repo = JSON.parse(json);
   const entry = repo['homeapp'];
@@ -105,7 +108,10 @@ test('release CLI updates all version files and CHANGELOG.md consistently', () =
       // the server package has no dependencies of its own and therefore no lock file
       if (p !== 'server/') writeFileSync(join(dir, `${p}package-lock.json`), `${JSON.stringify(lock, null, 2)}\n`);
     }
-    writeFileSync(join(dir, 'io-package.json'), JSON.stringify({ common: { name: 'homeapp', version: '1.0.0', news: { '1.0.0': { en: 'First' } } } }));
+    writeFileSync(
+      join(dir, 'io-package.json'),
+      JSON.stringify({ common: { name: 'homeapp', version: '1.0.0', news: { '1.0.0': { en: 'First' } } } }),
+    );
     writeFileSync(join(dir, 'CHANGELOG.md'), CHANGELOG);
 
     execFileSync(process.execPath, [join(dir, 'scripts/release.mjs'), 'bump', 'patch', '--no-git'], { encoding: 'utf8' });

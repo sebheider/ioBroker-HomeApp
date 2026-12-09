@@ -1,6 +1,15 @@
 /**
- * 3D printer routes (OctoPrint or Bambu Lab): state, temperature curves, webcam picture and stream and the
+ * 3D printer routes (OctoPrint or Bambu Lab): state, temperature curves, webcam picture and stream, and the
  * control commands of a Bambu Lab printer.
+ *
+ *   GET  /api/printer           printer state (the same object the WebSocket pushes)
+ *   GET  /api/printer/temps     temperature curves of the last ~30 minutes
+ *   GET  /api/printer/snapshot  current webcam picture (proxied, never cached by the browser)
+ *   GET  /api/printer/stream    MJPEG stream of the webcam, shared between browsers by the MjpegHub
+ *   POST /api/printer/command   `{ action, on?, level? }`, answers with the new printer state
+ *
+ * Everything goes through the PrinterService (octoprint/service.js). Errors are answered as `{ error }` with
+ * a text in the language of the request (routes/respond.js).
  */
 import { fail, jsonRoute, sendError } from './respond.js';
 
@@ -8,8 +17,9 @@ import { fail, jsonRoute, sendError } from './respond.js';
 const PRINTER_COMMANDS = ['pause', 'resume', 'stop', 'light', 'speed'];
 
 /**
+ * Registers the printer routes.
  * @param {import('express').Express} app
- * @param {import('./index.js').ApiDeps} deps
+ * @param {import('./index.js').ApiDeps} deps uses `printer` and `streams`
  */
 export function registerPrinterRoutes(app, { printer, streams }) {
   /** Routes below that need a configured printer answer 404 without one. */
@@ -44,6 +54,7 @@ export function registerPrinterRoutes(app, { printer, streams }) {
       await printer.command(action, { on: Boolean(on), level: Number(level) });
       res.json(printer.data);
     } catch (err) {
+      // a command the printer cannot carry out right now (not connected, no print running …) is a conflict
       sendError(res, err, 409);
     }
   });

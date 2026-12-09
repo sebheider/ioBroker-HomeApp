@@ -1,15 +1,102 @@
-// Token comparison, camera list and the small shared helpers.
+// Token comparison, camera list, the push and wake-up texts of the event wiring and the small shared helpers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { stopIntegrations } from '../src/app/context.js';
+import { wireEvents } from '../src/app/events.js';
+import { createAlertFanout } from '../src/app/notifications.js';
 import { safeEqual } from '../src/auth.js';
 import { buildCameraList } from '../src/cameras.js';
-import { searchObjects, round, clamp, isOn, escapeRegExp } from '../src/util.js';
+import { getServerLocale, setServerLocale } from '../src/i18n/index.js';
+import { AlertTracker } from '../src/pushover.js';
 import { writeFileAtomic } from '../src/util/fs.js';
-import { clampNumber, finiteOrNull, round1 } from '../src/util/number.js';
+import { clamp, clampNumber, finiteOrNull, round, round1 } from '../src/util/number.js';
+import { isOn, searchObjects } from '../src/util/states.js';
+import { escapeRegExp } from '../src/util/text.js';
 import { nextDelay } from '../src/util/timers.js';
+
+/** `texts` rendered as they reach a phone or a wall display, once with each server language. */
+function inServerLanguages(texts) {
+  const before = getServerLocale();
+  const rendered = {};
+  for (const locale of ['de', 'en']) {
+    setServerLocale(locale);
+    rendered[locale] = texts.map(String);
+  }
+  setServerLocale(before);
+  return rendered;
+}
+
+test('push notifications and wake-ups of camera and printer events are worded in the server language', () => {
+  const pushed = [];
+  const wakes = [];
+  const emitter = (extra = {}) => Object.assign(new EventEmitter(), extra);
+  const ctx = {
+    store: {},
+    iobroker: emitter(),
+    demo: emitter(),
+    kiosk: emitter({ wake: (wake) => wakes.push(wake) }),
+    surveillance: emitter({ snapshot: async () => null }),
+    motion: emitter(),
+    alerts: emitter(),
+    waste: emitter(),
+    ventilation: emitter(),
+    printer: emitter({ data: {} }),
+    spotify: emitter(),
+    pushover: { cfg: { cameraFollowPopup: true }, notify: (event, n) => pushed.push([event, n]), wants: () => false },
+    statusPayload: () => ({}),
+  };
+  const live = { broadcast: () => {}, queueState: () => {}, sendRadar: () => {} };
+  wireEvents(ctx, { live, alertFanout: { broadcastAlerts: () => {} }, demoKiosk: { syncRadar: () => {} } });
+
+  ctx.motion.emit('motion', { cameraId: '21', name: 'Terrasse', kind: 'people', popup: true });
+  // with `cameraFollowPopup` a detection without pop-up is not pushed
+  ctx.motion.emit('motion', { cameraId: '22', name: 'Garage', kind: 'motion', popup: false });
+  ctx.pushover.cfg.cameraFollowPopup = false;
+  ctx.motion.emit('motion', { cameraId: '22', name: 'Garage', kind: 'motion', popup: false });
+  ctx.printer.emit('popup', { reason: 'done' });
+
+  assert.deepEqual(pushed.map(([event, n]) => [event, n.title, n.view]), [['people', 'Terrasse', 'cameras'], ['motion', 'Garage', 'cameras']]);
+  assert.deepEqual(inServerLanguages(pushed.map(([, n]) => n.message)), {
+    de: ['Person erkannt (Terrasse)', 'Bewegung erkannt (Garage)'],
+    en: ['Person detected (Terrasse)', 'Motion detected (Garage)'],
+  });
+  assert.deepEqual(wakes.map((w) => [w.reason, w.severity]), [['camera', 'alarm'], ['printer', 'info']]);
+  assert.deepEqual(inServerLanguages([wakes[1].title]), { de: ['3D-Druck'], en: ['3D print'] });
+});
+
+test('an own notification that is over is pushed as an all-clear in the server language', () => {
+  const pushed = [];
+  let list = [{ id: 'frost', name: 'Frost', message: 'Garten bei -2 °C', severity: 'warning', since: 1 }];
+  const ctx = {
+    kiosk: { wake: () => {} },
+    pushover: { notify: (event, n) => pushed.push([event, n]), wants: () => true },
+    pushTracker: new AlertTracker(),
+    alertRules: [{ id: 'frost' }],
+    allAlerts: () => list,
+  };
+  const { broadcastAlerts } = createAlertFanout(ctx, () => {});
+  broadcastAlerts();
+  list = [];
+  broadcastAlerts();
+  assert.deepEqual(pushed.map(([event]) => event), ['warning', 'cleared']);
+  const [, cleared] = pushed[1];
+  assert.deepEqual(inServerLanguages([cleared.title, cleared.message]), {
+    de: ['Entwarnung: Frost', 'Vorbei: Garten bei -2 °C'],
+    en: ['All clear: Frost', 'Over: Garten bei -2 °C'],
+  });
+});
+
+test('stopIntegrations also stops the Surveillance Station client (its polling must not survive an unload)', () => {
+  const stopped = [];
+  const ctx = new Proxy({}, { get: (_target, name) => ({ stop: () => stopped.push(name) }) });
+  stopIntegrations(ctx);
+  assert.ok(stopped.includes('surveillance'), stopped.join(', '));
+  assert.ok(stopped.includes('history'), 'the history is persisted');
+});
 
 test('safeEqual: only identical tokens match', () => {
   assert.equal(safeEqual('token', 'token'), true);

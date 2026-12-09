@@ -157,14 +157,14 @@ export const useStore = create<Store>((set, get) => ({
         else delete states[id];
         return { states };
       });
-      get().toast(t('Befehl fehlgeschlagen: {error}', { error: errorText(err) }), 'error');
+      get().toast(t('app.commandFailedError', { error: errorText(err) }), 'error');
     });
   },
 
   async runScene(id, name) {
     try {
       const r = await api.runScene(id);
-      get().toast(r.ok ? t('Szene „{name}“ aktiviert', { name }) : t('Szene „{name}“ teilweise ausgeführt', { name }), r.ok ? 'success' : 'error');
+      get().toast(r.ok ? t('app.sceneNameActivated', { name }) : t('app.sceneNamePartiallyExecuted', { name }), r.ok ? 'success' : 'error');
     } catch (err) {
       get().toast(errorText(err), 'error');
     }
@@ -178,7 +178,7 @@ export const useStore = create<Store>((set, get) => ({
     const until = Date.now() + minutes * 60000;
     saveCameraPopupPause(until);
     set({ cameraPopupsSuppressedUntil: until, popup: null, popupOverride: null });
-    get().toast(t('Kamera-Popups vorübergehend unterdrückt'), 'success');
+    get().toast(t('app.cameraPopupsTemporarilySuppressed'), 'success');
   },
 
   resumeCameraPopups() {
@@ -191,7 +191,7 @@ export const useStore = create<Store>((set, get) => ({
     const cam = get().cameras[0];
     set({
       popupOverride: { position, size },
-      popup: { cameraId: cam?.id ?? '1', name: cam?.name ?? 'Kamera', ts: Date.now(), source: 'Vorschau', kind: 'motion', reason: null, popup: true },
+      popup: { cameraId: cam?.id ?? '1', name: cam?.name ?? t('common.camera'), ts: Date.now(), source: t('cameras.preview'), kind: 'motion', reason: null, popup: true },
     });
   },
 
@@ -214,7 +214,7 @@ export const useStore = create<Store>((set, get) => ({
     saveHiddenPrinterJob(jobId);
     set({ printerPopupHiddenJob: jobId });
     get().dismissPrinterPopup();
-    get().toast(t('Drucker-Popups bis zum Ende dieses Drucks ausgeblendet'), 'success');
+    get().toast(t('app.printerPopupsHiddenUntilThis'), 'success');
   },
 
   async spotifyCommand(cmd) {
@@ -253,7 +253,7 @@ export const useStore = create<Store>((set, get) => ({
       if (id) await api.ackAlert(id);
       else await api.ackAllAlerts();
     } catch (err) {
-      get().toast(t('Quittieren fehlgeschlagen: {error}', { error: errorText(err) }), 'error');
+      get().toast(t('app.couldNotAcknowledgeError', { error: errorText(err) }), 'error');
     }
   },
 
@@ -278,10 +278,10 @@ export const useStore = create<Store>((set, get) => ({
       const r = await api.saveDashboard(dashboard);
       const config = get().config;
       if (config) set({ config: { ...config, customDashboard: r.dashboard } });
-      get().toast(t('Startseite gespeichert'), 'success');
+      get().toast(t('app.homePageSaved'), 'success');
       return true;
     } catch (err) {
-      get().toast(t('Speichern fehlgeschlagen: {error}', { error: errorText(err) }), 'error');
+      get().toast(t('app.couldNotSaveError', { error: errorText(err) }), 'error');
       return false;
     }
   },

@@ -34,12 +34,12 @@ export function ClimateCard({ d }: { d: Device }) {
         on={on}
         glow={on ? 0.7 : undefined}
         iconClass={on ? runningIconClass(activeMode?.icon || 'snowflake') : ''}
-        sub={on ? `${activeMode?.label ?? t('An')}${current !== null ? ` · ${t('Ist {value} °C', { value: current })}` : ''}` : current !== null ? t('Aus · Raum {value} °C', { value: current }) : t('Aus')}
+        sub={on ? `${activeMode?.label ?? t('devices.on')}${current !== null ? ` · ${t('devices.currentValueC', { value: current })}` : ''}` : current !== null ? t('devices.offRoomValueC', { value: current }) : t('devices.off')}
         right={<Toggle checked={on} onChange={(x) => set(d.states.power, x)} label={d.name} />}
       />
       {targetKey && (
         <div className={`transition-opacity ${on ? '' : 'opacity-40 pointer-events-none'}`}>
-          <Dial value={toNum(v[targetKey], min)} min={min} max={max} step={step} onChange={(x) => set(d.states[targetKey], x)} sub="Soll" size={150} tone={isHeat ? HEAT_TONE : COOL_TONE} />
+          <Dial value={toNum(v[targetKey], min)} min={min} max={max} step={step} onChange={(x) => set(d.states[targetKey], x)} sub="common.target" size={150} tone={isHeat ? HEAT_TONE : COOL_TONE} />
         </div>
       )}
       {modes.length > 0 && d.states.mode && <ChipGroup options={modes} current={mode} onSelect={(x) => set(d.states.mode, x)} />}

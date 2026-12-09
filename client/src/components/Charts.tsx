@@ -120,7 +120,7 @@ export function AreaChart({ series, height = 220, unit = '', compact = false, fo
   }, [series, H, W, autoMin]);
 
   if (!geo) {
-    return <div ref={wrap} className="grid place-items-center text-sm text-muted" style={{ height: compact ? 56 : height }}>{t('Noch keine Verlaufsdaten')}</div>;
+    return <div ref={wrap} className="grid place-items-center text-sm text-muted" style={{ height: compact ? 56 : height }}>{t('charts.noHistoryDataYet')}</div>;
   }
   const { t0, t1, lo, hi, step, x, y } = geo;
   const fmt = format || ((v: number) => `${Math.round(v * 10) / 10}`);

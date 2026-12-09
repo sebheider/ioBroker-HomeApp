@@ -2,27 +2,29 @@
 
 # ioBroker HomeApp
 
-ioBroker HomeApp is an integrated smart-home app delivered as an **ioBroker.web extension**. Its interface, API and integrations run below the web adapter, so the browser uses the normal ioBroker web login and no separate Docker container or HTTP port is needed.
+ioBroker HomeApp is an integrated smart-home app delivered as an **ioBroker.web extension**. Its interface, API and integrations run inside the web adapter: the browser uses the normal ioBroker web login, and HomeApp reads, subscribes and writes the ioBroker states directly through the web adapter. There is no separate server, HTTP port, Docker container or ioBroker login to configure.
 
-The project is based on [HomeApp Generic](https://github.com/sebheider/homeapp-generic) and keeps its integrated backend for device control, discovery, history, alerts, cameras, weather, Spotify, printers, mower, kiosk sensors and external modules. The web extension connects to the configured ioBroker `web` instance over its local Socket.IO endpoint. All other integrations remain optional.
+The project is based on [HomeApp Generic](https://github.com/sebheider/homeapp-generic) and keeps its integrated backend for device control, discovery, history, alerts, cameras, weather, Spotify, printers, mower, kiosk sensors and external modules. All integrations besides ioBroker itself are optional.
 
 ## Features
 
 - Responsive overview, rooms, lights, climate, energy and custom dashboards
 - Live datapoint updates, scenes, device discovery, history charts and state-permission checks
+- German and English interface, chosen per device
 - Optional Surveillance Station cameras and motion pop-ups
 - Optional weather forecast and radar, waste collection calendar, ventilation advice and Pushover
 - Optional OctoPrint/Bambu Lab, Spotify Connect and Navimow pages
 - Kiosk display controls and the Raspberry Pi sensor agent
 - Installable external modules, themes, animations and kiosk layout
+- Demo mode with a simulated sample installation as an optional preview
 
 The UI is served at `http(s)://<ioBroker-host>:<web-port>/homeapp/`. A wall tablet or kiosk can be any device with a browser; ioBroker stays on its normal host. A Raspberry Pi is optional and is only needed for the separate sensor/display-control agent.
 
 ## Install
 
-Requirements: js-controller 6.0.11+, Admin 7+, web 9.4.0+.
+Requirements: js-controller 6.0.11+, Admin 7+, web 9.5.0+. HomeApp only runs as an extension of the web adapter.
 
-1. Install and start the ioBroker **web** adapter. This extension targets `web.0` by default.
+1. Install and start the ioBroker **web** adapter (9.5.0 or newer). This extension targets `web.0` by default.
 2. Add the HomeApp repository so that Admin lists the adapter and shows its updates. In Admin open **System settings → Repositories**, add a repository named `homeapp` with the URL below, mark it **active** and save. Then install **ioBroker HomeApp** from **Adapters**. Or on the ioBroker host:
 
    ```bash
@@ -34,13 +36,26 @@ Requirements: js-controller 6.0.11+, Admin 7+, web 9.4.0+.
    Without the repository you can still install from GitHub: in Admin enable expert mode, open **Adapters**, click the GitHub icon, choose **Custom**, enter `https://github.com/sebheider/ioBroker-HomeApp` and click **Install**, or run `npm install https://github.com/sebheider/ioBroker-HomeApp.git` and `iobroker add homeapp` in `/opt/iobroker`. Such an installation is not offered updates; adding the repository later fixes that.
 
 3. In the instance settings, set **Web adapter instance** to the web instance serving the page (default `web.0`) and save; web loads the extension without a restart. The extension is mounted at `/homeapp/`.
-4. Open the URL above. On first start, use **Settings → Connections** to enter an ioBroker user and password for the local web adapter connection. Give that account only the state access the dashboard needs. If web authentication is disabled, leave the credentials empty.
+4. Open the URL above (sign in at web if it requires authentication). There is nothing to enter on first start: HomeApp shows the live data of this ioBroker right away. Use **Settings → Devices** to discover devices and assign rooms. To look around with sample data first, switch **Settings → Connections & access → Data source** to **Demo (sample data)**.
 
-The user guide with setup, kiosk, security and troubleshooting notes is available in [English](docs/en/README.md). Short help is also shown on the **Help** tab of the instance settings and in the app under **Settings → Help**.
+Devices are switched with the rights of the user logged in at the web adapter; if web runs without authentication, web's **Default user** applies. **Settings → Connections & access → Check write permissions** lists controlled datapoints this user may not write and offers a fix script for the javascript adapter.
+
+The user guide with setup, permissions, languages, kiosk, security and troubleshooting notes is available in [English](docs/en/README.md) and [German](docs/de/README.md). Short help is also shown on the **Help** tab of the instance settings and in the app under **Settings → Help**.
 
 Installed as `homeapp-gui` before? See [Switching from `homeapp-gui`](docs/en/README.md#switching-from-homeapp-gui).
 
-The adapter instance's data directory stores the app settings, history and installed modules. Use the web adapter's HTTPS and access-control settings for browser access; the app API and webhook tokens are served under the adapter path.
+The instance data folder (`iobroker-data/homeapp.<n>`) stores the app settings, history and installed modules. Use the web adapter's HTTPS and access-control settings for browser access; the app API and webhook tokens are served under the adapter path.
+
+## Languages
+
+The interface is available in German and English. Each device chooses its language under **Settings → Display & controls → Interface language** (Automatic, Deutsch, English); the default for all devices without a choice of their own is set under **Settings → General & app → Default language** (“Automatic” = browser language). Server messages arrive in the language of each browser. Push notifications (Pushover) and other texts without a browser use the app's default language, or the ioBroker system language while it is set to “Automatic”. Log messages are in English.
+
+All texts live in central catalogs at the repository root, keyed semantically (e.g. `settings.connection.dataSource`, placeholders as `{name}`):
+
+- `i18n/<language>/frontend.json` – the interface (bundled into the client build)
+- `i18n/<language>/server.json` – server messages, optionally split into area files `server.<area>.json` (a key may appear in only one of them)
+
+To add a language, copy `i18n/en` to `i18n/<code>` and translate the values (keep keys and placeholders, files stay sorted by key), then register the code in `client/src/lib/locales/index.ts` (native name and Intl locale) and in `server/src/i18n/index.js` (`LOCALES` and `INTL_TAGS`). The tests check that all catalogs have the same keys and placeholders.
 
 ## Updates
 
@@ -50,21 +65,30 @@ Automatic updates use js-controller's auto-upgrade, which only reads the **first
 
 ## Development
 
-Requirements: Node.js 20.19+ (20.x) or 22.12+.
+Requirements: Node.js 20.19+ (20.x) or 22.12+; Python 3 for the kiosk agent tests.
 
 ```bash
-npm install
+npm install     # adapter dependencies, client dependencies and client build
 npm test
-npm run build
+npm run build   # production build of the client (client/dist)
 ```
 
-The frontend is built with base path `/homeapp/`; this matches the ioBroker web-extension route. Server unit tests run under `server/`, client tests under `client/`, and the kiosk agent tests under `kiosk-agent/`.
+`npm test` runs the server tests (`server/test`), the client tests (`client/test`), the kiosk agent tests (`kiosk-agent/tests`) and the release tooling tests (`scripts/test`); the server and client tests also check the language catalogs. The `server/` folder has no dependencies of its own; it uses those of the adapter package at the repository root.
 
-For frontend work, run the HomeApp server with `PORT=8099 node server/src/index.js` and the Vite dev server with `npm --prefix client run dev`. The production build must use `npm run build` at the repository root so asset and API URLs target the adapter mount.
+For frontend work without an ioBroker installation, start the development server and Vite in two terminals:
+
+```bash
+node scripts/dev-server.mjs        # API and WebSocket below /homeapp on http://localhost:8099, demo mode
+npm --prefix client run dev        # Vite on http://localhost:5173/homeapp/, proxies /homeapp/api and /homeapp/ws to :8099
+```
+
+The development server mounts the same express app as the web extension, always shows the demo installation and keeps its data in `./data` (change with `--port` and `--data`); it is not part of the adapter package. Live ioBroker data is only available when HomeApp runs inside the web adapter.
+
+The frontend is built with base path `/homeapp/`, which matches the ioBroker web-extension route. The production build must use `npm run build` at the repository root so asset and API URLs target the adapter mount.
 
 ### Versioning and releases
 
-The version is the same in `package.json`, `client/` and `server/` (including their lock files) and `io-package.json`; `npm run check:version` verifies this together with `CHANGELOG.md` and the io-package news. Changes go under `## [Unreleased]` at the top of `CHANGELOG.md`. To release them:
+The version is the same in `package.json`, `package-lock.json`, `client/package.json`, `client/package-lock.json`, `server/package.json` and `io-package.json`; `npm run check:version` verifies this together with `CHANGELOG.md` and the io-package news. Changes go under `## [Unreleased]` at the top of `CHANGELOG.md`. To release them:
 
 ```bash
 npm run release -- patch    # or minor, major, an explicit version like 1.2.0-beta.1; add --dry-run to preview
@@ -76,13 +100,14 @@ git push origin main v1.0.1 # the command prints the exact line
 ## Project layout
 
 - `client/` — React/TypeScript interface
-- `server/` — API and integrations hosted by the web extension
+- `server/` — server part of the web extension: API, ioBroker access through web's adapter object and integrations (ES modules, no dependencies of its own)
 - `lib/web.js` — ioBroker.web extension entry point
 - `io-package.json` — adapter metadata and web-extension configuration
-- `scripts/` — release and version tooling (`release.mjs`)
+- `i18n/` — language catalogs, one folder per language (`frontend.json`, `server.json`)
+- `scripts/` — release and version tooling (`release.mjs`) and the development server (`dev-server.mjs`)
 - `kiosk-agent/` — optional Raspberry Pi wall-display agent
 - `admin/` — adapter icon (`homeapp.svg` is the source) and instance settings page
-- `docs/en/` — English user guide (`docs/de/README.md` links to it)
+- `docs/en/`, `docs/de/` — user guide in English and German
 - `docs/MODULES.md` — external module format and SDK
 
 ## License and origin

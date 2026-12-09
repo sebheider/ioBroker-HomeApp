@@ -11,19 +11,19 @@ import { PrinterWebcam } from '../../components/Printer';
 import { Card, Field, LONG_MASK, NumInput, POPUP_SIZES, SecretInput, Switch, dimUnless, sectionSetter, type TabProps } from './shared';
 
 const POSITIONS: { value: PopupPosition; label: string }[] = [
-  { value: 'corner', label: 'Klein in der Ecke' },
-  { value: 'center', label: 'Mittig (über der App)' },
+  { value: 'corner', label: 'common.smallInTheCorner' },
+  { value: 'center', label: 'common.centeredOverTheApp' },
 ];
 const TYPES: { value: PrinterType; label: string }[] = [
-  { value: 'octoprint', label: 'OctoPrint (Prusa, Creality, Voron …)' },
-  { value: 'bambu', label: 'Bambu Lab (lokal, Entwicklermodus)' },
+  { value: 'octoprint', label: 'settings.printer.octoprintPrusaCrealityVoron' },
+  { value: 'bambu', label: 'settings.printer.bambuLabLocalDeveloperMode' },
 ];
 const BAMBU_CAMERAS: { value: BambuCamera; label: string }[] = [
-  { value: 'auto', label: 'Automatisch (nach Modell)' },
-  { value: 'jpeg', label: 'Einzelbilder – A1, A1 mini, P1P, P1S' },
-  { value: 'rtsp', label: 'RTSP-Video über ffmpeg – X1, H2, P2S' },
-  { value: 'url', label: 'Eigene MJPEG-Adresse (z. B. go2rtc)' },
-  { value: 'off', label: 'Keine Kamera' },
+  { value: 'auto', label: 'settings.printer.automaticByModel' },
+  { value: 'jpeg', label: 'settings.printer.stillImagesA1A1Mini' },
+  { value: 'rtsp', label: 'settings.printer.rtspVideoViaFfmpegX1' },
+  { value: 'url', label: 'settings.printer.customMjpegAddressEG' },
+  { value: 'off', label: 'settings.printer.noCamera' },
 ];
 const BAMBU_DEFAULTS: BambuConfig = { host: '', serial: '', camera: 'auto', streamUrl: '', controls: true };
 
@@ -43,116 +43,116 @@ export function PrinterTab({ draft, setDraft }: TabProps) {
 
   return (
     <>
-      <Card title={t("3D-Drucker")} right={<Toggle checked={op.enabled} onChange={(v) => set({ enabled: v })} label={t("3D-Drucker")} />}>
+      <Card title={t("common.n3dPrinter")} right={<Toggle checked={op.enabled} onChange={(v) => set({ enabled: v })} label={t("common.n3dPrinter")} />}>
         {live && (
           status.connected ? (
-            <p className="text-sm text-emerald-400 mb-3">{printer?.user ? t('✓ Verbunden als {account}', { account: printer.user }) : t('✓ Verbunden')}{printer?.version ? ` · ${printer.version}` : ''}{printer?.name ? ` · ${printer.name}` : ''}
+            <p className="text-sm text-emerald-400 mb-3">{printer?.user ? t('common.connectedAsAccount', { account: printer.user }) : t('common.connected')}{printer?.version ? ` · ${printer.version}` : ''}{printer?.name ? ` · ${printer.name}` : ''}
             </p>
           ) : (
-            <p className="text-sm text-rose-400 mb-3">{status.error ?? t('Verbindet …')}</p>
+            <p className="text-sm text-rose-400 mb-3">{status.error ?? t('common.connecting')}</p>
           )
         )}
-        {status?.demo && <p className="text-sm text-muted mb-3">{t("Im Demo-Modus zeigt die App einen simulierten Drucker, solange keiner eingerichtet ist.")}</p>}
+        {status?.demo && <p className="text-sm text-muted mb-3">{t("settings.printer.inDemoModeTheApp")}</p>}
         <div className={`grid sm:grid-cols-2 gap-4 mb-4 ${dimUnless(op.enabled)}`}>
-          <Field label={t("Druckertyp")} hint={bambu ? t('Verbindet sich direkt mit dem Drucker im lokalen Netz – ohne Bambu-Cloud.') : t('Verbindet sich mit OctoPrint (OctoPi) über dessen REST-API.')}>
+          <Field label={t("settings.printer.printerType")} hint={bambu ? t('settings.printer.connectsDirectlyToThePrinter') : t('settings.printer.connectsToOctoprintOctopiThrough')}>
             <select className="field" value={type} onChange={(e) => set({ type: e.target.value as PrinterType })}>
               {TYPES.map((type) => <option key={type.value} value={type.value}>{t(type.label)}</option>)}
             </select>
           </Field>
-          <Field label={t("Anzeigename")} hint={bambu ? t('Leer = Modell des Druckers (z. B. Bambu Lab P1S).') : t('Leer = Name aus OctoPrint (Einstellungen → Darstellung).')}>
-            <input className="field" value={op.name} maxLength={80} placeholder={printer?.name && printer.name !== 'OctoPrint' ? printer.name : bambu ? t('z. B. Bambu Lab P1S') : t('z. B. Prusa MK4')} onChange={(e) => set({ name: e.target.value })} />
+          <Field label={t("common.displayName")} hint={bambu ? t('settings.printer.blankPrinterModelEG') : t('settings.printer.blankNameFromOctoprintSettings')}>
+            <input className="field" value={op.name} maxLength={80} placeholder={printer?.name && printer.name !== 'OctoPrint' ? printer.name : bambu ? t('settings.printer.eGBambuLabP1s') : t('settings.printer.eGPrusaMk4')} onChange={(e) => set({ name: e.target.value })} />
           </Field>
         </div>
         {bambu ? <BambuFields bb={bb} set={setBambu} enabled={op.enabled} /> : (
         <>
         <div className={`grid sm:grid-cols-2 gap-4 ${dimUnless(op.enabled)}`}>
-          <Field label={t("Host / IP von OctoPrint")} hint={t("Eine kopierte Adresse wie http://octopi.local:5000 wird automatisch zerlegt.")}>
+          <Field label={t("settings.printer.octoprintHostIp")} hint={t("settings.printer.aPastedAddressSuchAs")}>
             <input className="field" value={op.host} placeholder="192.168.1.20" onChange={(e) => set({ host: e.target.value })} />
           </Field>
-          <Field label={t("Port")} hint={t("OctoPi: 80 (HTTP) oder 443 (HTTPS); OctoPrint ohne Proxy: 5000")}>
+          <Field label={t("common.port")} hint={t("settings.printer.octopi80HttpOr443")}>
             <NumInput value={op.port} onChange={(v) => set({ port: v ?? 80 })} />
           </Field>
           {/* the stored key is never sent to the browser; an empty field keeps it */}
           <Field
-            label={t("API-Key (Application Key)")}
-            hint={`${op.apiKeySet ? `${t('Gespeichert – leer lassen, um ihn zu behalten.')} ` : ''}${t('In OctoPrint unter Einstellungen → Application Keys für einen Benutzer erzeugen. Benötigt mindestens die Rechte „Status“ und „Webcam“, für Name und Webcam-Adresse zusätzlich „Einstellungen lesen“.')}`}
+            label={t("settings.printer.apiKeyApplicationKey")}
+            hint={(op.apiKeySet ? t('common.savedLeaveBlankToKeep') + ' ' : '') + t('settings.printer.createThisForAUser')}
           >
             <SecretInput mono mask={LONG_MASK} value={op.apiKey} isSet={op.apiKeySet} onChange={(apiKey) => set({ apiKey })} />
           </Field>
-          <Field label={t("Abfrage-Intervall (Sekunden)")} hint={t("Wie oft Zustand, Fortschritt und Temperaturen gelesen werden (2–60).")}>
+          <Field label={t("common.pollingIntervalSeconds")} hint={t("settings.printer.howOftenToReadStatus")}>
             <NumInput value={op.pollSeconds} onChange={(v) => set({ pollSeconds: v ?? 5 })} />
           </Field>
         </div>
         <div className={`mt-2 grid sm:grid-cols-2 gap-x-8 ${dimUnless(op.enabled)}`}>
-          <Switch label={t("HTTPS verwenden")} checked={op.https} onChange={(v) => set({ https: v })} />
-          <Switch label={t("Zertifikat prüfen (aus bei selbstsigniert)")} checked={op.verifySsl} onChange={(v) => set({ verifySsl: v })} />
+          <Switch label={t("common.useHttps")} checked={op.https} onChange={(v) => set({ https: v })} />
+          <Switch label={t("settings.printer.verifyCertificateDisableForSelf")} checked={op.verifySsl} onChange={(v) => set({ verifySsl: v })} />
         </div>
         </>
         )}
       </Card>
 
-      <Card title={t("Webcam")}>
+      <Card title={t("common.webcam")}>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Switch label={t("Webcam als Live-Video anzeigen (flüssig, MJPEG)")} checked={op.webcamLive !== false} onChange={(v) => set({ webcamLive: v })} />
-          <Field label={t("Webcam-Bild in der App aktualisieren (Sekunden)")} hint={op.webcamLive !== false ? t('Gilt nur, solange das Live-Video nicht verfügbar ist.') : undefined}>
+          <Switch label={t("settings.printer.showWebcamAsLiveVideo")} checked={op.webcamLive !== false} onChange={(v) => set({ webcamLive: v })} />
+          <Field label={t("settings.printer.refreshWebcamImageInThe")} hint={op.webcamLive !== false ? t('common.onlyAppliesWhileLiveVideo') : undefined}>
             <NumInput value={op.webcamRefreshSeconds} onChange={(v) => set({ webcamRefreshSeconds: v ?? 2 })} />
           </Field>
           {bambu ? (
             <>
-              <Field label={t("Kamera des Druckers")} hint={t(CAMERA_HINT[bb.camera])}>
+              <Field label={t("settings.printer.printerCamera")} hint={t(CAMERA_HINT[bb.camera])}>
                 <select className="field" value={bb.camera} onChange={(e) => setBambu({ camera: e.target.value as BambuCamera })}>
                   {BAMBU_CAMERAS.map((c) => <option key={c.value} value={c.value}>{t(c.label)}</option>)}
                 </select>
               </Field>
               {bb.camera === 'url' && (
-                <Field label={t("Adresse des Kamera-Streams")} hint={t("MJPEG-Stream oder Standbild, z. B. von go2rtc: http://192.168.1.10:1984/api/stream.mjpeg?src=bambu")}>
+                <Field label={t("settings.printer.cameraStreamUrl")} hint={t("settings.printer.mjpegStreamOrStillImage")}>
                   <input className="field" value={bb.streamUrl} placeholder="http://…" onChange={(e) => setBambu({ streamUrl: e.target.value })} />
                 </Field>
               )}
             </>
           ) : (
             <>
-              <Field label={t("Adresse des Standbilds (optional)")} hint={t("Leer = automatisch aus den Webcam-Einstellungen von OctoPrint (OctoPi: /webcam/?action=snapshot). Relative Adressen beziehen sich auf OctoPrint.")}>
-                <input className="field" value={op.snapshotUrl} placeholder={t("automatisch")} onChange={(e) => set({ snapshotUrl: e.target.value })} />
+              <Field label={t("settings.printer.stillImageUrlOptional")} hint={t("settings.printer.blankAutomaticFromOctoprintWebcam")}>
+                <input className="field" value={op.snapshotUrl} placeholder={t("settings.printer.automatic")} onChange={(e) => set({ snapshotUrl: e.target.value })} />
               </Field>
-              <Field label={t("Adresse des Live-Streams (optional, MJPEG)")} hint={t("Leer = automatisch (OctoPi: /webcam/?action=stream).")}>
-                <input className="field" value={op.streamUrl} placeholder={t("automatisch")} onChange={(e) => set({ streamUrl: e.target.value })} />
+              <Field label={t("settings.printer.liveStreamUrlOptionalMjpeg")} hint={t("settings.printer.blankAutomaticOctopiWebcamAction")}>
+                <input className="field" value={op.streamUrl} placeholder={t("settings.printer.automatic")} onChange={(e) => set({ streamUrl: e.target.value })} />
               </Field>
             </>
           )}
         </div>
         {status?.enabled && status.connected && printer?.webcam.available && (
           <div className="mt-4">
-            <div className="lbl">{t("Aktuelles Bild (gespeicherte Einstellungen)")}</div>
+            <div className="lbl">{t("settings.printer.currentImageSavedSettings")}</div>
             <PrinterWebcam className="aspect-video w-full max-w-sm rounded-xl" />
           </div>
         )}
       </Card>
 
-      <Card title={t("Übersicht & Einblendungen")}>
-        <p className="text-sm text-muted mb-3">{t("Solange gedruckt wird, zeigt die Übersicht den Fortschritt, und das Webcam-Bild wird auf allen Geräten regelmäßig eingeblendet. Je Browser lässt sich die Einblendung bis zum Ende des aktuellen Drucks ausblenden; Kamera-Einblendungen bei Bewegung haben immer Vorrang.")}</p>
-        <Switch label={t("Auf der Übersicht anzeigen, solange gedruckt wird")} checked={op.dashboard} onChange={(v) => set({ dashboard: v })} />
-        <Switch label={t("Webcam-Bild regelmäßig einblenden, solange gedruckt wird")} checked={op.popup} onChange={(v) => set({ popup: v })} />
+      <Card title={t("settings.printer.overviewPopUps")}>
+        <p className="text-sm text-muted mb-3">{t("settings.printer.whilePrintingTheOverviewShows")}</p>
+        <Switch label={t("settings.printer.showOnTheOverviewWhile")} checked={op.dashboard} onChange={(v) => set({ dashboard: v })} />
+        <Switch label={t("settings.printer.showWebcamImageRegularlyWhile")} checked={op.popup} onChange={(v) => set({ popup: v })} />
         <div className={`grid sm:grid-cols-2 gap-4 mt-2 ${dimUnless(op.popup || op.popupOnFinish)}`}>
           <div className={dimUnless(op.popup)}>
-            <Field label={t("Einblenden alle (Minuten)")} hint={t("Das erste Bild erscheint diese Zeit nach dem Druckstart (1–240).")}>
+            <Field label={t("settings.printer.showEveryMinutes")} hint={t("settings.printer.showTheFirstImageThis")}>
               <NumInput value={op.popupMinutes} onChange={(v) => set({ popupMinutes: v ?? 15 })} />
             </Field>
           </div>
-          <Field label={t("Anzeigedauer (Sekunden)")}>
+          <Field label={t("common.displayDurationSeconds")}>
             <NumInput value={op.popupSeconds} onChange={(v) => set({ popupSeconds: v ?? 20 })} />
           </Field>
         </div>
         <div className="mt-2">
-          <Switch label={t("Einblenden, wenn der Druck fertig ist, abgebrochen wird oder mit Fehler endet")} checked={op.popupOnFinish} onChange={(v) => set({ popupOnFinish: v })} />
+          <Switch label={t("settings.printer.showWhenAPrintFinishes")} checked={op.popupOnFinish} onChange={(v) => set({ popupOnFinish: v })} />
         </div>
         <div className={`grid sm:grid-cols-2 gap-4 mt-2 ${dimUnless(op.popup || op.popupOnFinish)}`}>
-          <Field label={t("Position")}>
+          <Field label={t("common.position")}>
             <select className="field" value={op.popupPosition} onChange={(e) => set({ popupPosition: e.target.value as PopupPosition })}>
               {POSITIONS.map((p) => <option key={p.value} value={p.value}>{t(p.label)}</option>)}
             </select>
           </Field>
-          <Field label={t("Größe")}>
+          <Field label={t("common.size")}>
             <select className="field" value={op.popupSize} onChange={(e) => set({ popupSize: e.target.value as PopupSize })}>
               {POPUP_SIZES.map((s) => <option key={s.value} value={s.value}>{t(s.label)}</option>)}
             </select>
@@ -161,42 +161,43 @@ export function PrinterTab({ draft, setDraft }: TabProps) {
         <button
           className="btn mt-4"
           disabled={!status?.enabled}
-          title={status?.enabled ? undefined : t('Erst nach dem Speichern einer Druckerverbindung verfügbar')}
+          title={status?.enabled ? undefined : t('settings.printer.availableAfterSavingAPrinter')}
           onClick={() => preview({ id: `preview-${Date.now()}`, ts: Date.now(), reason: 'preview', jobId: null }, { position: op.popupPosition, size: op.popupSize })}
         >
-          <Eye size={15} />{' '}{t("Vorschau anzeigen")}</button>
+          <Eye size={15} />{' '}{t("common.showPreview")}</button>
       </Card>
     </>
   );
 }
 
+/** Explanation (catalog key) of each camera source of a Bambu Lab printer. */
 const CAMERA_HINT: Record<BambuCamera, string> = {
-  auto: 'X1, H2 und P2S liefern ein RTSP-Video (am Drucker „LAN-Liveview“ einschalten), A1 und P1 etwa ein Bild pro Sekunde.',
-  jpeg: 'Etwa ein Bild pro Sekunde über Port 6000 (A1, A1 mini, P1P, P1S).',
-  rtsp: 'RTSPS-Video über Port 322, umgewandelt von ffmpeg auf dem Server. Am Drucker „LAN-Liveview“ einschalten.',
-  url: 'Der Server liest die angegebene Adresse (z. B. ein go2rtc, das die Druckerkamera bereits abgreift).',
-  off: 'Es wird kein Webcam-Bild angezeigt.',
+  auto: 'settings.printer.x1H2AndP2sDeliver',
+  jpeg: 'settings.printer.aboutOneImagePerSecond',
+  rtsp: 'settings.printer.rtspsVideoViaPort322',
+  url: 'settings.printer.theServerReadsTheGiven',
+  off: 'settings.printer.noWebcamImageIsShown',
 };
 
 /** Connection of a Bambu Lab printer: IP, serial number, access code and whether it may be controlled. */
 function BambuFields({ bb, set, enabled }: { bb: BambuConfig; set: (p: Partial<BambuConfig>) => void; enabled: boolean }) {
   return (
     <div className={dimUnless(enabled)}>
-      <p className="text-sm text-muted mb-3">{t("Am Drucker unter Einstellungen → Netzwerk den")}{' '}<b>{t("LAN-Modus")}</b>{' '}{t("und den")}{' '}<b>{t("Entwicklermodus")}</b>{' '}{t("einschalten; dort stehen auch IP-Adresse und Zugangscode. Die Seriennummer steht unter Einstellungen → Gerät (oder in Bambu Studio / Handy-App).")}</p>
+      <p className="text-sm text-muted mb-3">{t("settings.printer.onThePrinterGoTo")}{' '}<b>{t("settings.printer.lanMode")}</b>{' '}{t("settings.printer.andThe")}{' '}<b>{t("settings.printer.developerMode")}</b>{' '}{t("settings.printer.onTheIpAddressAnd")}</p>
       <div className="grid sm:grid-cols-2 gap-4">
-        <Field label={t("IP-Adresse des Druckers")} hint={t("Am besten im Router eine feste IP vergeben.")}>
+        <Field label={t("settings.printer.printerIpAddress")} hint={t("settings.printer.itIsBestToAssign")}>
           <input className="field" value={bb.host} placeholder="192.168.1.50" onChange={(e) => set({ host: e.target.value })} />
         </Field>
-        <Field label={t("Seriennummer")} hint={t("z. B. 01P00A123456789 – wird für die MQTT-Themen gebraucht.")}>
+        <Field label={t("common.serialNumber")} hint={t("settings.printer.eG01p00a123456789RequiredFor")}>
           <input className="field font-mono uppercase" value={bb.serial} placeholder="01P00A…" maxLength={40} onChange={(e) => set({ serial: e.target.value })} />
         </Field>
         {/* the stored code is never sent to the browser; an empty field keeps it */}
-        <Field label={t("Zugangscode (LAN Access Code)")} hint={`${bb.accessCodeSet ? `${t('Gespeichert – leer lassen, um ihn zu behalten.')} ` : ''}${t('8-stelliger Code aus den Netzwerk-Einstellungen des Druckers; er ändert sich, wenn der LAN-Modus neu eingeschaltet wird.')}`}>
+        <Field label={t("settings.printer.lanAccessCode")} hint={(bb.accessCodeSet ? t('common.savedLeaveBlankToKeep') + ' ' : '') + t('settings.printer.n8DigitCodeFromThe')}>
           <SecretInput mono value={bb.accessCode} isSet={bb.accessCodeSet} onChange={(accessCode) => set({ accessCode })} />
         </Field>
       </div>
       <div className="mt-2">
-        <Switch label={t("Steuerung in der App erlauben (Pause, Fortsetzen, Abbrechen, Licht, Geschwindigkeit)")} checked={bb.controls} onChange={(v) => set({ controls: v })} />
+        <Switch label={t("settings.printer.allowControlInTheApp")} checked={bb.controls} onChange={(v) => set({ controls: v })} />
       </div>
     </div>
   );

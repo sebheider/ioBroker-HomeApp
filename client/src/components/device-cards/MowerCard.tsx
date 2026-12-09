@@ -30,11 +30,11 @@ export function MowerCard({ d }: { d: Device }) {
           on={driving || status.problem}
           glow={driving ? 0.7 : undefined}
           iconClass={driving ? 'anim-bob' : status.problem ? 'anim-alarm' : ''}
-          sub={battery !== null ? t('{status} · Akku {value} %', { status: status.label, value: Math.round(battery) }) : status.label}
-          right={<ChevronRight size={18} className="text-muted" aria-label={t('Mähroboter-Seite öffnen')} />}
+          sub={battery !== null ? t('devices.statusBatteryValue', { status: status.label, value: Math.round(battery) }) : status.label}
+          right={<ChevronRight size={18} className="text-muted" aria-label={t('devices.openMowerPage')} />}
         />
       </div>
-      {progress !== null && (driving || status.activity === 'paused') && <LevelBar value={progress} label={t('Fortschritt')} />}
+      {progress !== null && (driving || status.activity === 'paused') && <LevelBar value={progress} label={t('common.progress')} />}
       <MowerCommandButtons d={d} activity={status.activity} compact only={only} />
     </div>
   );

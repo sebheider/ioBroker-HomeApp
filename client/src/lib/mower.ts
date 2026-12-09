@@ -10,21 +10,21 @@ export type MowerActivity =
   | 'mowing' | 'returning' | 'paused' | 'docked' | 'charging' | 'idle' | 'mapping'
   | 'lifted' | 'error' | 'update' | 'selftest' | 'offline' | 'unknown';
 
-/** German label and accent colour per activity; `problem` marks states that need attention. */
+/** Label (catalog key) and accent colour per activity; `problem` marks states that need attention. */
 export const MOWER_STATE: Record<MowerActivity, { label: string; color: string; problem?: boolean }> = {
-  mowing: { label: 'Mäht', color: '#34d399' },
-  returning: { label: 'Fährt zur Station', color: '#38bdf8' },
-  paused: { label: 'Pausiert', color: '#fbbf24' },
-  docked: { label: 'In der Ladestation', color: '#a78bfa' },
-  charging: { label: 'Lädt', color: '#facc15' },
-  idle: { label: 'Bereit', color: '#2dd4bf' },
-  mapping: { label: 'Kartiert', color: '#22d3ee' },
-  lifted: { label: 'Angehoben', color: '#f43f5e', problem: true },
-  error: { label: 'Fehler', color: '#f43f5e', problem: true },
-  update: { label: 'Software-Update', color: '#818cf8' },
-  selftest: { label: 'Selbsttest', color: '#38bdf8' },
-  offline: { label: 'Offline', color: '#94a3b8', problem: true },
-  unknown: { label: 'Unbekannt', color: '#94a3b8' },
+  mowing: { label: 'mower.mowing', color: '#34d399' },
+  returning: { label: 'mower.returningToStation', color: '#38bdf8' },
+  paused: { label: 'common.paused', color: '#fbbf24' },
+  docked: { label: 'mower.docked', color: '#a78bfa' },
+  charging: { label: 'common.charging', color: '#facc15' },
+  idle: { label: 'common.ready', color: '#2dd4bf' },
+  mapping: { label: 'mower.mapping', color: '#22d3ee' },
+  lifted: { label: 'mower.lifted', color: '#f43f5e', problem: true },
+  error: { label: 'common.error', color: '#f43f5e', problem: true },
+  update: { label: 'mower.softwareUpdate', color: '#818cf8' },
+  selftest: { label: 'mower.selfTest', color: '#38bdf8' },
+  offline: { label: 'common.offline', color: '#94a3b8', problem: true },
+  unknown: { label: 'common.unknown', color: '#94a3b8' },
 };
 
 /**
@@ -69,17 +69,17 @@ export type MowerMaintenance = 'refresh' | 'resetMap' | 'station';
 
 /** Labels of the commands, in the order of the control panel. */
 export const MOWER_COMMANDS: { key: MowerCommand; label: string }[] = [
-  { key: 'start', label: 'Start' },
-  { key: 'pause', label: 'Pause' },
-  { key: 'resume', label: 'Fortsetzen' },
-  { key: 'home', label: 'Zur Station' },
+  { key: 'start', label: 'mower.start' },
+  { key: 'pause', label: 'common.pause' },
+  { key: 'resume', label: 'common.resume' },
+  { key: 'home', label: 'mower.returnToStation' },
 ];
 
 /** Labels of the maintenance buttons. */
 export const MAINTENANCE_LABELS: Record<MowerMaintenance, string> = {
-  refresh: 'Status abrufen',
-  resetMap: 'Karte zurücksetzen',
-  station: 'Ladestation neu bestimmen',
+  refresh: 'mower.refreshStatus',
+  resetMap: 'mower.resetMap',
+  station: 'mower.reDetectChargingStation',
 };
 
 /**

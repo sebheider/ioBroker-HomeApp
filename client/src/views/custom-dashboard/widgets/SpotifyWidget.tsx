@@ -9,5 +9,5 @@ export function SpotifyWidget() {
   const show = useSpotifyOnDashboard();
   const editing = useStore((s) => s.dashboardDraft !== null);
   if (show) return <SpotifyPanel />;
-  return editing ? <WidgetNote type="spotify" text={t('Erscheint nur, solange Musik läuft.')} /> : null;
+  return editing ? <WidgetNote type="spotify" text={t('customDashboard.shownOnlyWhileMusicIs')} /> : null;
 }

@@ -1,17 +1,21 @@
 /**
  * Registry of the languages of the frontend.
  *
- * German is the source language: the texts in the code are German and serve as the keys of the catalogs of
- * the other languages (gettext style). Each further language contributes one catalog file next to this one.
+ * All texts live outside of the code in the central catalogs of the repository, one folder per language:
+ *   i18n/de/frontend.json   German
+ *   i18n/en/frontend.json   English
+ * (the server has its own `server.json` next to them). A catalog maps semantic keys such as
+ * `settings.kiosk.minimumBrightness` to the text; placeholders are written `{name}`.
  *
  * Adding a language (e.g. French):
- *   1. create `fr.ts` with `const fr: Record<string, string> = { 'Übersicht': 'Aperçu', … }` (copy en.ts and
- *      translate the values; untranslated entries simply fall back to German),
- *   2. register it below with its native name and default Intl locale,
- *   3. add the same language on the server (server/src/i18n/) so its messages follow.
- * Everything else (language selectors, browser detection, Intl formatting) picks the new entry up.
+ *   1. copy i18n/en to i18n/fr and translate the values (keep keys and placeholders),
+ *   2. import its frontend.json below and register it with its native name and default Intl locale,
+ *   3. register it on the server as well (server/src/i18n/index.js).
+ * The language selectors, the browser detection and the Intl formatting pick the new entry up; the tests
+ * check that every catalog has the same keys and placeholders.
  */
-import en from './en.ts';
+import de from '../../../../i18n/de/frontend.json' with { type: 'json' };
+import en from '../../../../i18n/en/frontend.json' with { type: 'json' };
 
 /** Description of one supported language. */
 export interface LocaleInfo {
@@ -19,23 +23,23 @@ export interface LocaleInfo {
   readonly nativeName: string;
   /** Intl locale used for dates and numbers when the browser offers no regional variant of the language. */
   readonly intl: string;
-  /** Translations (German source text -> text); null for the source language. */
-  readonly catalog: Readonly<Record<string, string>> | null;
+  /** All texts of the language by key. */
+  readonly catalog: Readonly<Record<string, string>>;
 }
 
-/** All supported languages by ISO 639-1 code, the source language first. */
+/** All supported languages by ISO 639-1 code. */
 export const LOCALES = {
-  de: { nativeName: 'Deutsch', intl: 'de-DE', catalog: null },
+  de: { nativeName: 'Deutsch', intl: 'de-DE', catalog: de },
   en: { nativeName: 'English', intl: 'en-GB', catalog: en },
 } as const satisfies Record<string, LocaleInfo>;
 
 /** Code of a supported language. */
 export type Locale = keyof typeof LOCALES;
 
-/** Language the texts of the code are written in. */
+/** Language the app was written in; its catalog is the reference for the other languages. */
 export const SOURCE_LOCALE: Locale = 'de';
 
-/** Language used when the browser prefers none of the supported ones. */
+/** Language used when the browser prefers none of the supported ones, and for keys a catalog lacks. */
 export const FALLBACK_LOCALE: Locale = 'en';
 
 /** Codes of all supported languages, in registry order. */

@@ -44,12 +44,12 @@ function ActivePause({ until }: { until: number }) {
     <div className="mx-4 md:mx-8 mt-2 shrink-0 rounded-xl border border-line bg-[var(--bg2)] px-3 py-2 text-sm flex flex-wrap items-center gap-2">
       <BellOff size={16} className="shrink-0 text-muted" />
       <div className="flex-1 min-w-0" role="status">
-        <strong>{t('Kamera-Popups unterdrückt')}</strong>
+        <strong>{t('cameras.cameraPopupsSuppressed')}</strong>
         <span className="block text-xs text-muted">
-          {t('In diesem Browser bis {time} · noch {minutes} Min.', { time: new Date(until).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' }), minutes: Math.ceil((until - now) / 60000) })}
+          {t('cameras.inThisBrowserUntilTime', { time: new Date(until).toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' }), minutes: Math.ceil((until - now) / 60000) })}
         </span>
       </div>
-      <button type="button" className="btn !py-1.5 !px-3 !text-xs" onClick={resume}>{t('Unterdrückung beenden')}</button>
+      <button type="button" className="btn !py-1.5 !px-3 !text-xs" onClick={resume}>{t('cameras.endSuppression')}</button>
     </div>
   );
 }

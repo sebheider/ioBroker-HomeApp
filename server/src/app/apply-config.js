@@ -1,5 +1,10 @@
 /**
- * Applying the configuration: every integration is (re)started according to the current configuration.
+ * Applying the configuration: (re)starts every integration according to the current configuration.
+ *
+ * {@link applyConfig} runs once at start-up and again whenever the settings are saved (`change` event of the
+ * config store, see runtime.js). Connections are not torn down needlessly: the ioBroker subscriptions stay
+ * and only change by difference, the printer and Spotify only reconnect when their connection settings
+ * changed. At the end every browser gets a `config` message and reloads its start-up data.
  */
 import { sanitizeAlerts } from '../alerts.js';
 import { setServerLocale } from '../i18n/index.js';
@@ -7,47 +12,70 @@ import { isKioskId } from '../kiosk.js';
 
 /**
  * (Re)starts all integrations according to the current configuration.
- * Called once at start-up and again whenever the configuration is saved.
  * @param {ReturnType<import('./context.js').createContext>} ctx
- * @param {{live: ReturnType<import('./live.js').createLivePush>, alertFanout: ReturnType<import('./notifications.js').createAlertFanout>,
- *   demoKiosk: import('./demo-kiosk.js').DemoKiosk}} deps
+ * @param {import('./events.js').EventDeps} deps
  */
 export function applyConfig(ctx, { live, alertFanout, demoKiosk }) {
-  const { store, iobroker, demo, surveillance, motion, printer, spotify, pushover, alerts, kiosk, waste, ventilation } = ctx;
-  // first: the effective configuration (demo content) and every text without a receiver use the server language
+  const { store } = ctx;
+  // first: the effective configuration (the demo content is worded in it) and every text without a
+  // receiving browser follow the server language
   setServerLocale(store.raw.app.language, ctx.systemLanguage);
   const cfg = store.effective;
   const isDemo = store.isDemo;
   live.dropPendingStates(); // browsers reload all values after the `config` message below
-  motion.prev.clear(); // the first values after a change must not count as "motion started"
+  ctx.motion.prev.clear(); // the first values after a change must not count as "motion started"
+  activateSource(ctx, cfg, isDemo);
+  configureDevices(ctx, cfg, isDemo);
+  restartNotifications(ctx, cfg, isDemo, alertFanout);
+  // demo mode: a simulated wall display reports its sensors like a real kiosk agent
+  demoKiosk.configure(isDemo);
+  live.broadcast({ t: 'config' });
+}
+
+/** Makes ioBroker or the demo simulation the active state source and tells it which datapoints are needed. */
+function activateSource(ctx, cfg, isDemo) {
+  const { store, iobroker, demo } = ctx;
   if (isDemo) {
     iobroker.stop();
     ctx.source = demo;
     demo.start({ mower: cfg.modules.mower });
-    surveillance.configure(null);
   } else {
     demo.stop();
     ctx.source = iobroker;
     // the ioBroker states stay subscribed across saves; setIds below only changes what differs
     if (!iobroker.connected) iobroker.start();
-    surveillance.configure(cfg.surveillance, store.takeOtp());
   }
-  // the kiosk datapoints are local, ioBroker does not know them
+  // the kiosk datapoints are local, the source does not know them
   ctx.source.setIds([...store.stateIds()].filter((id) => !isKioskId(id)));
-  // the printer does not depend on ioBroker; it only reconnects when its connection settings changed
-  printer.configure(cfg.modules.printer ? cfg.octoprint : { ...cfg.octoprint, enabled: false }, { demo: cfg.modules.printer && isDemo, bambu: cfg.bambu });
-  spotify.configure(cfg.modules.spotify ? cfg.spotify : { ...cfg.spotify, enabled: false }, { demo: cfg.modules.spotify && isDemo });
-  // re-evaluate the notifications with the new rules (the demo has all its values right away);
-  // alarms that still wait for their acknowledgement are kept
+}
+
+/** A section of a switchable module, disabled while the module is switched off. */
+const unlessSwitchedOff = (moduleOn, section) => (moduleOn ? section : { ...section, enabled: false });
+
+/** Cameras, 3D printer and Spotify (none of them depends on ioBroker). */
+function configureDevices(ctx, cfg, isDemo) {
+  const { store, surveillance, printer, spotify } = ctx;
+  // the demo cameras need no Surveillance Station; a pending 2-factor code is used by the next real login
+  if (isDemo) surveillance.configure(null);
+  else surveillance.configure(cfg.surveillance, store.takeOtp());
+  const { printer: printerOn, spotify: spotifyOn } = cfg.modules;
+  printer.configure(unlessSwitchedOff(printerOn, cfg.octoprint), { demo: printerOn && isDemo, bambu: cfg.bambu });
+  spotify.configure(unlessSwitchedOff(spotifyOn, cfg.spotify), { demo: spotifyOn && isDemo });
+}
+
+/**
+ * Notification rules, push notifications, waste calendar and ventilation advice. The rules are evaluated
+ * anew (the demo has all its values right away); alarms that still wait for their acknowledgement are kept.
+ */
+function restartNotifications(ctx, cfg, isDemo, alertFanout) {
+  const { alerts, kiosk, pushover, waste, ventilation } = ctx;
   ctx.alertRules = sanitizeAlerts(cfg.alerts);
   pushover.configure(cfg.pushover, { demo: isDemo });
+  // before the rules are evaluated: re-evaluated notifications are no news for the user
   alertFanout.settle();
   alerts.reset();
   alerts.evaluateAll(ctx.source.states);
   alerts.evaluateAll(kiosk.states);
   waste.configure(cfg.waste, { demo: isDemo });
   ventilation.configure();
-  // demo mode: a simulated wall display reports its sensors like a real kiosk agent
-  demoKiosk.configure(isDemo);
-  live.broadcast({ t: 'config' }); // browsers reload the bootstrap data
 }

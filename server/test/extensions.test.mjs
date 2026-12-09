@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import {
-  ExtensionRegistry, SANDBOX_CSP, readPackage, registerExtensionRoutes, safePath, sanitizeExtensionSettings, unzip, validateManifest,
+  ExtensionError, ExtensionRegistry, SANDBOX_CSP, readPackage, registerExtensionRoutes, safePath, sanitizeExtensionSettings, unzip, validateManifest,
 } from '../src/extensions.js';
 import { blockForeignWrites, foreignRequest } from '../src/auth.js';
 import { zip } from './zip-helper.mjs';
@@ -56,22 +56,37 @@ test('invalid manifests are refused with a message naming the field', () => {
   const cases = [
     [{ manifestVersion: 2 }, /manifestVersion/],
     [{ id: 'Pool!' }, /"id"/],
-    [{ id: 'weather' }, /reserviert/],
+    [{ id: 'weather' }, /reserved/],
     [{ version: 'eins' }, /version/],
     [{ homepage: 'javascript:alert(1)' }, /homepage/],
     [{ page: undefined, widget: undefined }, /page.*widget/],
-    [{ page: { entry: 'index.html', cards: [] } }, /genau eines/],
+    [{ page: { entry: 'index.html', cards: [] } }, /exactly one/],
     [{ page: { cards: [{ type: 'switch', datapoint: 'water' }] } }, /write/],
-    [{ page: { cards: [{ type: 'value', datapoint: 'nope' }] } }, /keine Einstellung/],
+    [{ page: { cards: [{ type: 'value', datapoint: 'nope' }] } }, /not a setting/],
     [{ page: { cards: [{ type: 'slider', datapoint: 'pump', min: 5, max: 5 }] } }, /min/],
-    [{ page: { entry: '../evil.html' } }, /relativer Dateipfad/],
+    [{ page: { entry: '../evil.html' } }, /relative file path/],
     [{ page: { entry: 'app.js' } }, /\.html/],
     [{ settings: [{ key: 'a', type: 'select', label: 'A', options: [{ value: 'x', label: 'X' }], default: 'y' }] }, /default/],
-    [{ settings: [{ key: 'a', type: 'text', label: 'A' }, { key: 'a', type: 'text', label: 'B' }] }, /doppelt/],
+    [{ settings: [{ key: 'a', type: 'text', label: 'A' }, { key: 'a', type: 'text', label: 'B' }] }, /used twice/],
     [{ widget: { cards: [{ type: 'text', text: 'x' }], size: [13, 2] } }, /widget.size/],
   ];
   for (const [patch, message] of cases) assert.throws(() => validateManifest(manifest(patch)), message, JSON.stringify(patch));
-  assert.throws(() => validateManifest(manifest({ page: { entry: 'index.html' } }), new Set(['module.json'])), /fehlt im Paket/);
+  assert.throws(() => validateManifest(manifest({ page: { entry: 'index.html' } }), new Set(['module.json'])), /missing in the package/);
+});
+
+test('package errors are localized errors with status 400 that name the field and the limit', () => {
+  const tooLong = manifest({ settings: [{ key: 'a', type: 'text', label: 'x'.repeat(61) }], page: { cards: [{ type: 'text', text: 'x' }] } });
+  assert.throws(() => validateManifest(tooLong), ExtensionError);
+  const err = (() => {
+    try {
+      validateManifest(tooLong);
+    } catch (e) {
+      return e;
+    }
+  })();
+  assert.equal(err.status, 400);
+  assert.equal(err.message, '"settings[0].label" may be at most 60 characters long');
+  assert.equal(err.text.format('de'), '"settings[0].label" darf höchstens 60 Zeichen lang sein');
 });
 
 test('stored settings fall back to the defaults of the manifest', () => {
@@ -99,19 +114,19 @@ test('ZIP packages: deflated and stored entries, folder stripped, hostile entrie
   const files = unzip(zip({ 'a.txt': 'hallo', 'sub/b.txt': 'welt' }));
   assert.equal(files.get('sub/b.txt').toString(), 'welt');
   assert.equal(unzip(zip({ 'a.txt': 'x' }, { method: 0 })).get('a.txt').toString(), 'x');
-  assert.throws(() => unzip(zip({ '../evil.html': 'x' })), /Unzulässiger Dateiname/);
-  assert.throws(() => unzip(zip({ 'a.txt': 'x' }).subarray(0, 40)), /beschädigt/);
+  assert.throws(() => unzip(zip({ '../evil.html': 'x' })), /Invalid file name/);
+  assert.throws(() => unzip(zip({ 'a.txt': 'x' }).subarray(0, 40)), /damaged/);
   const many = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`f${i}.txt`, 'x']));
-  assert.throws(() => unzip(zip(many), { maxFiles: 3 }), /zu viele/);
-  assert.throws(() => unzip(zip({ 'a.txt': 'x'.repeat(2000) }), { maxBytes: 1000 }), /größer/);
+  assert.throws(() => unzip(zip(many), { maxFiles: 3 }), /too many/);
+  assert.throws(() => unzip(zip({ 'a.txt': 'x'.repeat(2000) }), { maxBytes: 1000 }), /larger/);
   // hidden files and macOS metadata are skipped
   assert.deepEqual([...unzip(zip({ '.DS_Store': 'x', '__MACOSX/._a': 'x', 'a.txt': 'x' })).keys()], ['a.txt']);
 
   const nested = readPackage(zip({ 'pool/module.json': JSON.stringify(manifest()), 'pool/readme.md': '#' }));
   assert.deepEqual([...nested.files.keys()].sort(), ['module.json', 'readme.md']);
-  assert.throws(() => readPackage(zip({ 'module.json': JSON.stringify(manifest()), 'run.sh': 'rm -rf /' })), /Dateityp nicht erlaubt/);
-  assert.throws(() => readPackage(zip({ 'readme.md': 'x' })), /module.json fehlt/);
-  assert.throws(() => readPackage(Buffer.from('kein json')), /weder ein ZIP-Paket/);
+  assert.throws(() => readPackage(zip({ 'module.json': JSON.stringify(manifest()), 'run.sh': 'rm -rf /' })), /File type not allowed/);
+  assert.throws(() => readPackage(zip({ 'readme.md': 'x' })), /module.json is missing/);
+  assert.throws(() => readPackage(Buffer.from('kein json')), /neither a ZIP package/);
   assert.equal(readPackage(Buffer.from(JSON.stringify(manifest()))).manifest.id, 'pool');
 });
 
@@ -140,7 +155,7 @@ test('registry: install, update, list, files, settings, remove', (t) => {
   assert.equal(fs.existsSync(path.join(dir, '.tmp-left-over')), false);
   const broken = reg.list().find((i) => i.id === 'broken');
   assert.equal(broken.manifest, null);
-  assert.match(broken.error, /JSON/);
+  assert.match(String(broken.error), /^module.json ist kein gültiges JSON: /);
   assert.deepEqual(reg.manifests().map((m) => m.id), ['pool']);
 
   const stored = reg.sanitizeConfig(
@@ -162,7 +177,7 @@ test('a failed installation keeps the installed version', (t) => {
   const dir = tmpDir(t);
   const reg = new ExtensionRegistry({ dir }).load();
   reg.install(Buffer.from(JSON.stringify(manifest())));
-  assert.throws(() => reg.install(zip({ 'module.json': JSON.stringify(manifest({ version: '2.0.0', page: { entry: 'missing.html' } })) })), /fehlt im Paket/);
+  assert.throws(() => reg.install(zip({ 'module.json': JSON.stringify(manifest({ version: '2.0.0', page: { entry: 'missing.html' } })) })), /missing in the package/);
   assert.equal(reg.get('pool').version, '1.2.3');
   assert.equal(new ExtensionRegistry({ dir }).load().get('pool').version, '1.2.3');
 });

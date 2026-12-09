@@ -29,52 +29,56 @@ const DEFAULT_PUSHOVER: PushoverConfig = {
 };
 
 const PRIORITIES: { value: PushPriority; label: string }[] = [
-  { value: -1, label: 'Leise' },
-  { value: 0, label: 'Normal' },
-  { value: 1, label: 'Hoch (auch bei „Nicht stören“)' },
-  { value: 2, label: 'Notfall (wiederholt bis bestätigt)' },
+  { value: -1, label: 'common.low' },
+  { value: 0, label: 'settings.pushover.normal' },
+  { value: 1, label: 'settings.pushover.highEvenInDoNot' },
+  { value: 2, label: 'settings.pushover.emergencyRepeatsUntilAcknowledged' },
 ];
 
 /** Choices for the interval of the printer status updates (minutes). */
 const PROGRESS_MINUTES = [10, 15, 20, 30, 45, 60, 90, 120, 180, 240];
-const minutesLabel = (m: number) => (m < 60 ? t('{count} Minuten', { count: m }) : m === 60 ? t('1 Stunde') : m % 60 ? t('{hours} h {minutes} min', { hours: Math.floor(m / 60), minutes: m % 60 }) : t('{count} Stunden', { count: m / 60 }));
+const minutesLabel = (m: number) => (m < 60 ? t('common.countMinutes', { count: m }) : m === 60 ? t('common.n1Hour') : m % 60 ? t('settings.pushover.hoursHMinutesMin', { hours: Math.floor(m / 60), minutes: m % 60 }) : t('common.countHours', { count: m / 60 }));
 
 const SOUNDS = ['pushover', 'bike', 'bugle', 'cashregister', 'classical', 'cosmic', 'falling', 'gamelan', 'incoming', 'intermission', 'magic', 'mechanical', 'pianobar', 'siren', 'spacealarm', 'tugboat', 'alien', 'climb', 'persistent', 'echo', 'updown', 'vibrate', 'none'];
 
-/** Events grouped as shown in the settings. */
-const GROUPS: { title: string; hint?: string; events: { key: PushEvent; label: string; hint: string }[] }[] = [
+/** Events grouped as shown in the settings (`title`, `hint` and the labels are catalog keys). */
+const GROUPS: { id: string; title: string; hint?: string; events: { key: PushEvent; label: string; hint: string }[] }[] = [
   {
-    title: 'Eigene Benachrichtigungen (Sensoren)',
-    hint: 'Regeln aus „Benachrichtigungen“ – je Regel kann Pushover dort auch abgeschaltet werden.',
+    id: 'rules',
+    title: 'settings.pushover.customNotificationsSensors',
+    hint: 'settings.pushover.rulesFromNotificationsPushoverCan',
     events: [
-      { key: 'alarm', label: 'Alarme', hint: 'Regeln der Art „Alarm“' },
-      { key: 'warning', label: 'Warnungen', hint: 'Regeln der Art „Warnung“' },
-      { key: 'info', label: 'Hinweise', hint: 'Regeln der Art „Hinweis“' },
-      { key: 'cleared', label: 'Entwarnung', hint: 'Wenn die Bedingung einer gesendeten Benachrichtigung vorbei ist' },
+      { key: 'alarm', label: 'settings.pushover.alarms', hint: 'settings.pushover.rulesOfTypeAlarm' },
+      { key: 'warning', label: 'settings.pushover.warnings', hint: 'settings.pushover.rulesOfTypeWarning' },
+      { key: 'info', label: 'common.notices', hint: 'settings.pushover.rulesOfTypeNotice' },
+      { key: 'cleared', label: 'settings.pushover.allClear', hint: 'settings.pushover.whenTheConditionForA' },
     ],
   },
   {
-    title: 'Erinnerungen',
+    id: 'reminders',
+    title: 'settings.pushover.reminders',
     events: [
-      { key: 'waste', label: 'Müllabfuhr', hint: 'Am Vorabend und am Morgen der Abholung' },
-      { key: 'ventilation', label: 'Lüftung', hint: 'Lüften empfohlen bzw. Fenster schließen' },
+      { key: 'waste', label: 'common.wasteCollection', hint: 'settings.pushover.onTheEveningBeforeAnd' },
+      { key: 'ventilation', label: 'common.ventilation', hint: 'settings.pushover.ventilationRecommendedOrCloseThe' },
     ],
   },
   {
-    title: '3D-Drucker',
+    id: 'printer',
+    title: 'common.n3dPrinter',
     events: [
-      { key: 'printerDone', label: 'Druck fertig', hint: 'Mit Dauer und Webcam-Bild' },
-      { key: 'printerError', label: 'Druckfehler', hint: 'Druck mit Fehler beendet' },
-      { key: 'printerCancelled', label: 'Druck abgebrochen', hint: '' },
-      { key: 'printerPaused', label: 'Druck pausiert', hint: 'z. B. Filament leer' },
-      { key: 'printerProgress', label: 'Statusupdates während des Drucks', hint: 'Regelmäßig mit Fortschritt, Restzeit und Webcam-Foto' },
+      { key: 'printerDone', label: 'settings.pushover.printFinished', hint: 'settings.pushover.withDurationAndWebcamImage' },
+      { key: 'printerError', label: 'settings.pushover.printError', hint: 'settings.pushover.printEndedWithAnError' },
+      { key: 'printerCancelled', label: 'settings.pushover.printCancelled', hint: '' },
+      { key: 'printerPaused', label: 'settings.pushover.printPaused', hint: 'settings.pushover.eGFilamentRanOut' },
+      { key: 'printerProgress', label: 'settings.pushover.statusUpdatesDuringPrinting', hint: 'settings.pushover.regularlyWithProgressRemainingTime' },
     ],
   },
   {
-    title: 'Kameras',
+    id: 'cameras',
+    title: 'common.cameras',
     events: [
-      { key: 'people', label: 'Person erkannt', hint: 'Erweiterte Erkennung' },
-      { key: 'motion', label: 'Bewegung', hint: 'Normale Bewegungserkennung' },
+      { key: 'people', label: 'cameras.personDetected', hint: 'settings.pushover.advancedDetection' },
+      { key: 'motion', label: 'common.motion', hint: 'settings.pushover.normalMotionDetection' },
     ],
   },
 ];
@@ -83,11 +87,11 @@ const GROUPS: { title: string; hint?: string; events: { key: PushEvent; label: s
 function StatusLine({ status, enabled }: { status: PushoverStatus | null; enabled: boolean }) {
   if (!status || !enabled) return null;
   const time = (ts: number) => new Date(ts).toLocaleString(intlLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  if (status.demo) return <p className="text-sm text-muted mb-3">{t('Im Demo-Modus werden keine Ereignisse gesendet – die Testnachricht funktioniert.')}</p>;
+  if (status.demo) return <p className="text-sm text-muted mb-3">{t('settings.pushover.noEventsAreSentIn')}</p>;
   return (
     <div className="text-sm mb-3 grid gap-0.5">
-      {status.active ? <p className="text-emerald-400">{t('✓ Aktiv')}</p> : <p className="text-muted">{t('Nach dem Speichern aktiv, sobald Schlüssel und Token eingetragen sind.')}</p>}
-      {status.lastSent && <p className="text-muted">{t('Zuletzt gesendet: {title} · {time}', { title: status.lastSent.title, time: time(status.lastSent.ts) })}</p>}
+      {status.active ? <p className="text-emerald-400">{t('settings.pushover.active')}</p> : <p className="text-muted">{t('settings.pushover.activeAfterSavingOnceThe')}</p>}
+      {status.lastSent && <p className="text-muted">{t('settings.pushover.lastSentTitleTime', { title: status.lastSent.title, time: time(status.lastSent.ts) })}</p>}
       {status.lastError && (!status.lastSent || status.lastError.ts > status.lastSent.ts) && <p className="text-rose-400">{status.lastError.message} · {time(status.lastError.ts)}</p>}
     </div>
   );
@@ -113,50 +117,50 @@ export function PushoverTab({ draft, setDraft }: TabProps) {
   const test = () =>
     run(async () => {
       await api.pushoverTest(p);
-      toast(t('Testnachricht gesendet'), 'success');
+      toast(t('settings.pushover.testMessageSent'), 'success');
     });
 
   return (
     <>
-      <Card title="Pushover" right={<Toggle checked={p.enabled} onChange={(v) => set({ enabled: v })} label="Pushover" />}>
+      <Card title="settings.pushover.pushover" right={<Toggle checked={p.enabled} onChange={(v) => set({ enabled: v })} label="settings.pushover.pushover" />}>
         <StatusLine status={status} enabled={p.enabled} />
         <p className="text-sm text-muted mb-4">
-          {t('Schickt Benachrichtigungen als Push-Nachricht aufs Handy – auch unterwegs. Dazu bei')} <a className="underline" href="https://pushover.net" target="_blank" rel="noreferrer">pushover.net</a> {t('anmelden, die Pushover-App installieren und unter „Create an Application/API Token“ eine Anwendung (z. B. „HomeApp“) anlegen.')}
+          {t('settings.pushover.sendsNotificationsToYourPhone')} <a className="underline" href="https://pushover.net" target="_blank" rel="noreferrer">pushover.net</a> {t('settings.pushover.signInInstallThePushover')}
         </p>
         <div className={`grid sm:grid-cols-2 gap-4 ${dimUnless(p.enabled)}`}>
           {/* the stored keys are never sent to the browser; an empty field keeps them */}
-          <Field label={t('Benutzer- oder Gruppen-Schlüssel')} hint={`${p.userSet ? `${t('Gespeichert – leer lassen, um ihn zu behalten.')} ` : ''}${t('Steht nach der Anmeldung oben auf pushover.net („Your User Key“).')}`}>
+          <Field label={t('settings.pushover.userOrGroupKey')} hint={(p.userSet ? t('common.savedLeaveBlankToKeep') + ' ' : '') + t('settings.pushover.shownAtTheTopOf')}>
             <SecretInput mono mask={LONG_MASK} value={p.user} isSet={p.userSet} onChange={(user) => set({ user })} />
           </Field>
-          <Field label={t('API-Token der Anwendung')} hint={`${p.tokenSet ? `${t('Gespeichert – leer lassen, um ihn zu behalten.')} ` : ''}${t('Token der eigenen Pushover-Anwendung.')}`}>
+          <Field label={t('settings.pushover.applicationApiToken')} hint={(p.tokenSet ? t('common.savedLeaveBlankToKeep') + ' ' : '') + t('settings.pushover.tokenForYourPushoverApplication')}>
             <SecretInput mono mask={LONG_MASK} value={p.token} isSet={p.tokenSet} onChange={(token) => set({ token })} />
           </Field>
-          <Field label={t('Geräte')} hint={t('Gerätenamen aus Pushover, mit Komma getrennt. Leer = alle Geräte.')}>
-            <input className="field" value={p.device} maxLength={100} placeholder={t('z. B. iphone,ipad')} onChange={(e) => set({ device: e.target.value })} />
+          <Field label={t('common.devices')} hint={t('settings.pushover.pushoverDeviceNamesSeparatedBy')}>
+            <input className="field" value={p.device} maxLength={100} placeholder={t('settings.pushover.eGIphoneIpad')} onChange={(e) => set({ device: e.target.value })} />
           </Field>
-          <Field label={t('Ton')}>
+          <Field label={t('settings.pushover.sound')}>
             <select className="field" value={p.sound} onChange={(e) => set({ sound: e.target.value })}>
-              <option value="">{t('Standard des Kontos')}</option>
+              <option value="">{t('settings.pushover.accountDefault')}</option>
               {SOUNDS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </Field>
           <Field
-            label={t('Adresse der App (für Links)')}
+            label={t('settings.pushover.appUrlForLinks')}
             className="sm:col-span-2"
-            hint={t('Ein Tipp auf den Link in der Nachricht öffnet die passende Seite. Leer = ohne Link.')}
-            note={p.appUrl !== location.origin && <button type="button" className="btn !py-1 !text-xs mt-2" onClick={() => set({ appUrl: location.origin })}>{t('Diese Adresse übernehmen ({origin})', { origin: location.origin })}</button>}
+            hint={t('settings.pushover.tappingTheLinkInThe')}
+            note={p.appUrl !== location.origin && <button type="button" className="btn !py-1 !text-xs mt-2" onClick={() => set({ appUrl: location.origin })}>{t('settings.pushover.useThisAddressOrigin', { origin: location.origin })}</button>}
           >
             <input className="field" value={p.appUrl} placeholder="https://homeapp.fritz.box:8080" onChange={(e) => set({ appUrl: e.target.value })} />
           </Field>
         </div>
         <div className={`mt-4 ${dimUnless(p.enabled)}`}>
-          <button className="btn" disabled={!hasKeys || testing} onClick={test}><Send size={15} /> {testing ? t('Sendet …') : t('Testnachricht senden')}</button>
+          <button className="btn" disabled={!hasKeys || testing} onClick={test}><Send size={15} /> {testing ? t('settings.pushover.sending') : t('settings.pushover.sendTestMessage')}</button>
         </div>
       </Card>
 
       <div className={dimUnless(p.enabled)}>
         {GROUPS.map((g) => (
-          <Card key={g.title} title={t(g.title)}>
+          <Card key={g.id} title={g.title}>
             {g.hint && <p className="text-xs text-muted -mt-2 mb-3">{t(g.hint)}</p>}
             <div className="grid gap-3">
               {g.events.map((e) => {
@@ -167,7 +171,7 @@ export function PushoverTab({ draft, setDraft }: TabProps) {
                       <div className="text-sm">{t(e.label)}</div>
                       {e.hint && <div className="text-[0.7rem] text-muted">{t(e.hint)}</div>}
                     </div>
-                    <select className={`field !w-auto ${cur.enabled ? '' : 'opacity-50'}`} aria-label={t('Priorität {label}', { label: t(e.label) })} value={cur.priority} onChange={(x) => setEvent(e.key, { priority: Number(x.target.value) as PushPriority })}>
+                    <select className={`field !w-auto ${cur.enabled ? '' : 'opacity-50'}`} aria-label={t('settings.pushover.priorityLabel', { label: t(e.label) })} value={cur.priority} onChange={(x) => setEvent(e.key, { priority: Number(x.target.value) as PushPriority })}>
                       {PRIORITIES.map((o) => <option key={o.value} value={o.value}>{t(o.label)}</option>)}
                     </select>
                     <Toggle checked={cur.enabled} onChange={(v) => setEvent(e.key, { enabled: v })} label={t(e.label)} />
@@ -175,31 +179,31 @@ export function PushoverTab({ draft, setDraft }: TabProps) {
                 );
               })}
             </div>
-            {g.title === '3D-Drucker' && (
+            {g.id === 'printer' && (
               <div className={`mt-3 ${p.events.printerProgress.enabled ? '' : 'opacity-50'}`}>
-                <Field label={t('Statusupdate alle')} hint={t('Nur solange gedruckt wird – das erste nach dieser Zeit ab Druckbeginn. Das Foto wird immer angehängt.')}>
+                <Field label={t('settings.pushover.statusUpdateEvery')} hint={t('settings.pushover.onlyWhilePrintingShowThe')}>
                   <select className="field !w-auto" value={p.printerProgressMinutes} onChange={(e) => set({ printerProgressMinutes: Number(e.target.value) })}>
                     {[...new Set([...PROGRESS_MINUTES, p.printerProgressMinutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{minutesLabel(m)}</option>)}
                   </select>
                 </Field>
               </div>
             )}
-            {g.title === 'Kameras' && (
+            {g.id === 'cameras' && (
               <div className="mt-3 grid sm:grid-cols-2 gap-x-8">
-                <Switch label="Nur wenn das Pop-up erscheinen würde" checked={p.cameraFollowPopup} onChange={(v) => set({ cameraFollowPopup: v })} />
-                <Switch label="Kamera- bzw. Webcam-Bild anhängen" checked={p.attachImage} onChange={(v) => set({ attachImage: v })} />
+                <Switch label="settings.pushover.onlyWhenThePopUp" checked={p.cameraFollowPopup} onChange={(v) => set({ cameraFollowPopup: v })} />
+                <Switch label="settings.pushover.attachCameraOrWebcamImage" checked={p.attachImage} onChange={(v) => set({ attachImage: v })} />
               </div>
             )}
           </Card>
         ))}
 
-        <Card title={t('Ruhezeit')}>
-          <p className="text-sm text-muted mb-3">{t('In dieser Zeit kommen Nachrichten mit normaler oder leiser Priorität ohne Ton an. „Hoch“ und „Notfall“ klingeln weiterhin. Es gilt die Uhrzeit des Servers.')}</p>
+        <Card title={t('common.quietHours')}>
+          <p className="text-sm text-muted mb-3">{t('settings.pushover.duringTheseHoursNormalAnd')}</p>
           <div className="grid grid-cols-2 gap-4 max-w-md">
-            <Field label={t('Von')}><input className="field" type="time" value={p.quietFrom} onChange={(e) => set({ quietFrom: e.target.value })} /></Field>
-            <Field label={t('Bis')}><input className="field" type="time" value={p.quietUntil} onChange={(e) => set({ quietUntil: e.target.value })} /></Field>
+            <Field label={t('common.from')}><input className="field" type="time" value={p.quietFrom} onChange={(e) => set({ quietFrom: e.target.value })} /></Field>
+            <Field label={t('common.to')}><input className="field" type="time" value={p.quietUntil} onChange={(e) => set({ quietUntil: e.target.value })} /></Field>
           </div>
-          {(p.quietFrom || p.quietUntil) && <button type="button" className="btn !py-1 !text-xs mt-3" onClick={() => set({ quietFrom: '', quietUntil: '' })}>{t('Keine Ruhezeit')}</button>}
+          {(p.quietFrom || p.quietUntil) && <button type="button" className="btn !py-1 !text-xs mt-3" onClick={() => set({ quietFrom: '', quietUntil: '' })}>{t('settings.pushover.noQuietHours')}</button>}
         </Card>
       </div>
     </>

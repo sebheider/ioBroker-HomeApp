@@ -3,6 +3,7 @@ import { useStore } from '../../lib/store';
 import { SpotifyControls, SpotifyCover, SpotifyProgress, SpotifyVolume, useSpotifyOnDashboard, Equalizer } from '../../components/Spotify';
 import { NX } from '../../components/HomeTwin';
 import { Panel } from './Panel';
+import { t } from '../../lib/i18n';
 
 /** Music while it plays (Spotify): cover, title, position, all controls and – unless `compact` (kiosk in portrait format, position next to the cover) – the volume. */
 export function NowPlaying({ compact }: { compact: boolean }) {
@@ -10,7 +11,7 @@ export function NowPlaying({ compact }: { compact: boolean }) {
   const s = useStore((x) => x.spotify);
   if (!show || !s?.track) return null;
   return (
-    <Panel title="Musik" right={s.device?.name.toUpperCase()} to="spotify" color={NX.green}>
+    <Panel title={t('nexus.music')} right={s.device?.name.toUpperCase()} to="spotify" color={NX.green}>
       <div className="nx-music">
         <SpotifyCover track={s.track} small className="nx-music-cover" />
         <div className="min-w-0 flex-1 nx-music-meta">

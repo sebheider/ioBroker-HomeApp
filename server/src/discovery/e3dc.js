@@ -2,7 +2,11 @@
  * E3/DC home power station (adapter `e3dc-rscp`): PV, battery, grid, house, wallbox, autarky.
  */
 
-/** Datapoints of the energy flow, or null without a power station. */
+/**
+ * Datapoints of the energy flow of the first power station (only those that exist).
+ * @param {import('../discovery.js').DiscoveryContext} ctx
+ * @returns {object|null} the `energy` section, or null without a power station
+ */
 export function discoverE3dc({ byId }) {
   let energy = null;
   const production = [...byId.keys()].filter((id) => /^e3dc-rscp\.\d+\.EMS\.POWER_PV$/.test(id)).sort()[0];

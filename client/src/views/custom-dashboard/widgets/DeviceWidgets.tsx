@@ -31,14 +31,14 @@ export function LightsWidget({ o, small }: { o: Overview; small: boolean }) {
   const set = useStore((s) => s.set);
   return (
     <HudPanel
-      title={t('Eingeschaltet')}
+      title={t('common.switchedOn')}
       color={C.amber}
-      right={o.lightsOn.length > 0 && <button className="btn !py-1 !text-xs" onClick={() => switchAllOff(o.lightsOn, set)}><Power size={12} /> {t('Alle aus')}</button>}
+      right={o.lightsOn.length > 0 && <button className="btn !py-1 !text-xs" onClick={() => switchAllOff(o.lightsOn, set)}><Power size={12} /> {t('common.allOff')}</button>}
     >
       {o.lightsOn.length ? (
         <DeviceGrid devices={o.lightsOn} small={small} />
       ) : (
-        <p className="text-sm text-muted">{o.lights.length ? t('Alle Lichter sind aus.') : t('Keine Lichter eingerichtet.')}</p>
+        <p className="text-sm text-muted">{o.lights.length ? t('common.allLightsAreOff') : t('customDashboard.noLightsConfigured')}</p>
       )}
     </HudPanel>
   );
@@ -48,8 +48,8 @@ export function LightsWidget({ o, small }: { o: Overview; small: boolean }) {
 export function DevicesWidget({ o, w }: { o: Overview; w: Widget }) {
   const byId = new Map(o.devices.map((d) => [d.id, d]));
   const devices = ids(w.options.devices).map((id) => byId.get(id)).filter((d) => d != null);
-  const title = str(w.options.title) || t('Geräte');
-  if (!devices.length) return <WidgetNote type="devices" title={title} text={t('Noch keine Geräte gewählt (⚙ beim Bearbeiten).')} />;
+  const title = str(w.options.title) || t('common.devices');
+  if (!devices.length) return <WidgetNote type="devices" title={title} text={t('customDashboard.noDevicesSelectedYetWhile')} />;
   return (
     <HudPanel title={title} color={C.violet}>
       <DeviceGrid devices={devices} small={Boolean(w.options.compact)} />

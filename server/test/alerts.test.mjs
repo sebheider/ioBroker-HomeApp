@@ -5,9 +5,21 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AlertMonitor, conditionHolds, formatValue, jsonFileStore, sanitizeAlerts } from '../src/alerts.js';
+import { getServerLocale, setServerLocale, stringifyLocalized } from '../src/i18n/index.js';
 import { sanitizeLayouts } from '../src/layouts.js';
 
 const rule = (o) => sanitizeAlerts([{ id: 'r', name: 'Regel', state: 's', ...o }])[0];
+
+/** Runs `fn` with a temporary server language. */
+function withServerLocale(locale, fn) {
+  const before = getServerLocale();
+  setServerLocale(locale);
+  try {
+    return fn();
+  } finally {
+    setServerLocale(before);
+  }
+}
 
 test('conditions: numeric with hysteresis, equality, switches', () => {
   const hot = rule({ op: '>', value: 65, hysteresis: 3 });
@@ -58,15 +70,34 @@ test('sanitizeAlerts: defaults and invalid input', () => {
   assert.equal(formatValue(true), 'an');
 });
 
+test('the generated parts of a message follow the receiver, default names the server language', () => {
+  const rules = [rule({ id: 'a', op: '>', value: 10, message: 'Bad {value} %' }), rule({ id: 'b', state: 't', op: 'on', name: 'Tür' })];
+  const m = new AlertMonitor(() => rules);
+  m.onState('s', { val: 1234.56 });
+  m.onState('t', { val: true });
+  const message = (id) => m.list().find((a) => a.id === id).message;
+  assert.equal(message('a').format('de'), 'Bad 1234,6 %', 'no digit grouping');
+  assert.equal(message('a').format('en'), 'Bad 1234.6 %');
+  assert.equal(message('b').format('de'), 'Tür: an', 'a rule without message shows name and value');
+  assert.equal(message('b').format('en'), 'Tür: on');
+  assert.match(stringifyLocalized(m.list(), 'en').json, /"message":"Bad 1234.6 %"/);
+  assert.equal(formatValue(-0.04, 'en'), '0');
+  assert.equal(formatValue('auto', 'en'), 'auto');
+  withServerLocale('en', () => {
+    assert.equal(sanitizeAlerts([{}, { name: 'Mine' }, {}]).map((r) => r.name).join('|'), 'Notification 1|Mine|Notification 3');
+    assert.equal(formatValue(false), 'off');
+  });
+});
+
 test('monitor: raises, refreshes, clears and sorts by severity', () => {
   const rules = [rule({ id: 'a', op: '>', value: 10, severity: 'info', message: 'A {value}' }), rule({ id: 'b', state: 't', op: 'on', severity: 'alarm', requireAck: false, view: 'climate', room: 'bad' })];
   const m = new AlertMonitor(() => rules);
   const changes = [];
   m.on('change', (l) => changes.push(l));
   m.onState('s', { val: 11 });
-  assert.equal(m.list()[0].message, 'A 11');
+  assert.equal(String(m.list()[0].message), 'A 11');
   m.onState('s', { val: 12 });
-  assert.equal(m.list()[0].message, 'A 12', 'value in the message is refreshed');
+  assert.equal(String(m.list()[0].message), 'A 12', 'value in the message is refreshed');
   m.evaluateAll(new Map([['t', { val: true }]]));
   assert.deepEqual(m.list().map((a) => a.id), ['b', 'a'], 'alarm before info');
   assert.equal(m.list()[0].view, 'climate');

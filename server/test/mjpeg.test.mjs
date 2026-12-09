@@ -176,3 +176,16 @@ test('MjpegHub skips frames for a viewer that cannot keep up', async (t) => {
   upstream.write(part(jpeg(3)));
   assert.equal(writes.length, 2, 'the busy viewer skipped the second frame');
 });
+
+test('MjpegHub rejects an upstream that is no multipart stream', async () => {
+  const hub = new MjpegHub();
+  const upstream = Object.assign(new PassThrough(), { headers: { 'content-type': 'image/jpeg' } });
+  const res = Object.assign(new PassThrough(), { writeHead: () => assert.fail('nothing is written to the viewer') });
+  await assert.rejects(hub.attach('cam', async () => upstream, { socket: {} }, res), (err) => {
+    assert.equal(err.message, 'Not an MJPEG stream (boundary missing)');
+    assert.equal(err.text.format('de'), 'Kein MJPEG-Stream (Boundary fehlt)');
+    return true;
+  });
+  assert.equal(hub.size, 0);
+  assert.equal(upstream.destroyed, true);
+});

@@ -5,9 +5,12 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {
   DemoSpotifySource, SpotifyService, SpotifyWebSource, authorizeUrl, demoCoverSvg, findDevice, normalizeDevices, normalizePlayback, normalizeSearch, optimistic,
-  pickImage, pkcePair, redirectUriFor, sanitizeCommand, sanitizeSpotify, spotifyMessage, networkMessage, spotifyFetch, SpotifyError,
+  pickImage, pkcePair, redirectUriFor, sanitizeCommand, sanitizeSpotify, spotifyMessage, networkMessage as networkText, spotifyFetch, SpotifyError,
 } from '../src/spotify.js';
+import { stringifyLocalized } from '../src/i18n/index.js';
 
+/** `value` as a browser in `locale` receives it (localized texts rendered). */
+const render = (value, locale = 'de') => JSON.parse(stringifyLocalized(value, locale).json);
 const json = (status, body, headers = {}) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } });
 
 // GET /me/player while a track plays on an amplifier (shape of the Web API reference)
@@ -102,6 +105,8 @@ test('playback state, search and devices are normalised', () => {
   assert.equal(search.tracks.length, 1);
   assert.equal(search.albums[0].subtitle, 'X');
   assert.equal(search.artists[0].subtitle, 'pop, rock');
+  const noGenres = normalizeSearch({ artists: { items: [{ id: 'n', uri: 'spotify:artist:n', name: 'N' }] } }).artists[0].subtitle;
+  assert.deepEqual([render(noGenres, 'de'), render(noGenres, 'en')], ['Künstler', 'Artist']);
   assert.deepEqual(search.playlists.map((x) => x.total), [12, 3]);
   assert.deepEqual(normalizeSearch(undefined), { tracks: [], albums: [], artists: [], playlists: [] });
 
@@ -150,14 +155,16 @@ test('Web API client: renews the token, retries once on 401, keeps rotated refre
   assert.equal(src.cfg.refreshToken, 'RT2');
   assert.equal(calls.filter((c) => c.path === '/v1/me/player').at(-1).auth, 'Bearer AT');
   assert.equal(await src.command({ action: 'next' }), null);
-  await assert.rejects(src.command({ action: 'pause' }), (e) => e.status === 404 && e.reason === 'NO_ACTIVE_DEVICE' && /Kein aktives Spotify-Gerät/.test(e.message));
+  await assert.rejects(src.command({ action: 'pause' }), (e) => e.status === 404 && e.reason === 'NO_ACTIVE_DEVICE' && /No active Spotify device/.test(e.message) && /Kein aktives Spotify-Gerät/.test(e.text.format('de')));
   await assert.rejects(src.command({ action: 'volume', volume: 20 }), (e) => e.status === 429 && e.retryAfter === 7);
   assert.equal(calls.find((c) => c.path === '/v1/me/player/volume').query.volume_percent, '20');
 
   const revoked = new SpotifyWebSource(sanitizeSpotify({ clientId: 'cid', refreshToken: 'old' }), { fetchImpl: async () => json(400, { error: 'invalid_grant', error_description: 'Refresh token revoked' }) });
-  await assert.rejects(revoked.read(), (e) => e.fatal === true && /neu verbinden/.test(e.message));
-  assert.match(spotifyMessage(403, 'PREMIUM_REQUIRED'), /Premium/);
-  assert.match(spotifyMessage(403, null, 'User not registered in the Developer Dashboard'), /User Management/);
+  await assert.rejects(revoked.read(), (e) => e.fatal === true && /connect again/.test(e.message) && /neu verbinden/.test(e.text.format('de')));
+  assert.match(spotifyMessage(403, 'PREMIUM_REQUIRED').format('de'), /Premium/);
+  assert.match(spotifyMessage(403, null, 'User not registered in the Developer Dashboard').format('de'), /User Management/);
+  assert.equal(spotifyMessage(403, null, 'Restricted device').format('en'), 'Spotify does not allow this action (Restricted device).');
+  assert.equal(spotifyMessage(418, null, 'I am a teapot').format('de'), 'I am a teapot');
 });
 
 /** Service with a fake source (no timers). */
@@ -189,7 +196,7 @@ test('Service: starting playback while nothing runs uses the chosen device (ampl
 
   const none = service({ ...source, devices: async () => [] });
   await none.poll();
-  await assert.rejects(none.command('play'), /Kein Spotify-Gerät/);
+  await assert.rejects(none.command('play'), /No Spotify device available/);
   await assert.rejects(new SpotifyService().command('pause'), (e) => e.status === 409);
 });
 
@@ -277,12 +284,24 @@ test('Service: the last time music played is remembered, a revoked login stops p
   assert.equal(statuses.length, 1);
 });
 
+test('Service: a lasting read error is localized per receiver and reported to the status once', async () => {
+  const s = service({ read: async () => { throw new SpotifyError(503, spotifyMessage(503, null)); }, close() {} });
+  const statuses = [];
+  s.on('status', () => statuses.push(s.status()));
+  assert.equal(await s.poll(), 15000);
+  await s.poll();
+  assert.equal(statuses.length, 1);
+  assert.equal(render(s.data.error, 'de'), 'Spotify ist gerade nicht erreichbar.');
+  assert.equal(render(s.data.error, 'en'), 'Spotify is currently not reachable.');
+});
+
 test('Service: configuration changes only reconnect for another account; demo mode', () => {
   const s = new SpotifyService();
   assert.equal(s.status().enabled, false);
   assert.equal(s.configure({ enabled: true, clientId: 'cid' }), true);
   assert.equal(s.status().enabled, true, 'page exists before the login');
-  assert.match(s.data.error, /Noch nicht mit Spotify verbunden/);
+  assert.match(render(s.data.error), /Noch nicht mit Spotify verbunden/);
+  assert.match(render(s.status().error, 'en'), /Not connected to Spotify yet/);
   assert.equal(s.source, null);
   assert.equal(s.configure({ enabled: true, clientId: 'cid', refreshToken: 'rt', account: 'Alex' }), true);
   assert.ok(s.source instanceof SpotifyWebSource);
@@ -302,8 +321,8 @@ test('Login: state is checked, the code is exchanged with verifier and redirect 
     'GET /v1/me': () => json(200, { id: 'alex', display_name: 'Alex' }),
   });
   const s = new SpotifyService({ fetchImpl });
-  assert.throws(() => s.startLogin('', 'https://x'), /Client-ID/);
-  assert.throws(() => s.startLogin('cid', 'ftp://x'), /Ungültige Adresse/);
+  assert.throws(() => s.startLogin('', 'https://x'), /client ID/);
+  assert.throws(() => s.startLogin('cid', 'ftp://x'), /Invalid address/);
   const url = new URL(s.startLogin('cid', 'https://192.168.1.5:8095'));
   const state = url.searchParams.get('state');
   const login = await s.finishLogin({ code: 'CODE', state });
@@ -313,11 +332,11 @@ test('Login: state is checked, the code is exchanged with verifier and redirect 
   assert.equal(form.get('code'), 'CODE');
   assert.equal(form.get('redirect_uri'), 'https://192.168.1.5:8095/api/spotify/callback');
   assert.equal(crypto.createHash('sha256').update(form.get('code_verifier')).digest('base64url'), url.searchParams.get('code_challenge'));
-  await assert.rejects(s.finishLogin({ code: 'CODE', state }), /abgelaufen/, 'a state is valid once');
+  await assert.rejects(s.finishLogin({ code: 'CODE', state }), /Login expired/, 'a state is valid once');
   const denied = new URL(s.startLogin('cid', 'https://h')).searchParams.get('state');
-  await assert.rejects(s.finishLogin({ error: 'access_denied', state: denied }), /abgelehnt/);
+  await assert.rejects(s.finishLogin({ error: 'access_denied', state: denied }), /Access denied/);
   const old = new URL(s.startLogin('cid', 'https://h', 0)).searchParams.get('state');
-  await assert.rejects(s.finishLogin({ code: 'x', state: old }, 11 * 60000), /abgelaufen/);
+  await assert.rejects(s.finishLogin({ code: 'x', state: old }, 11 * 60000), /Login expired/);
 });
 
 // what Node's fetch throws when no answer arrives (the reason is only in `cause`)
@@ -325,6 +344,7 @@ const fetchFailed = (code, message = `connect ${code}`) => new TypeError('fetch 
 
 test('network errors name the reason instead of "fetch failed"', () => {
   const host = 'accounts.spotify.com';
+  const networkMessage = (err, h) => networkText(err, h).format('de');
   assert.match(networkMessage(fetchFailed('EAI_AGAIN', `getaddrinfo EAI_AGAIN ${host}`), host), /accounts\.spotify\.com lässt sich nicht auflösen \(EAI_AGAIN\).*DNS/);
   const both = new TypeError('fetch failed', { cause: Object.assign(new AggregateError([Object.assign(new Error('connect ECONNREFUSED ::1:443'), { code: 'ECONNREFUSED' })], ''), { code: 'ECONNREFUSED' }) });
   assert.match(networkMessage(both, host), /keine Verbindung zu accounts\.spotify\.com \(ECONNREFUSED\).*Internetzugang/);
@@ -336,6 +356,8 @@ test('network errors name the reason instead of "fetch failed"', () => {
   assert.match(networkMessage(new DOMException('The operation was aborted due to timeout', 'TimeoutError'), host), /antwortet nicht \(Zeitüberschreitung\)/);
   assert.equal(networkMessage(new TypeError('fetch failed', { cause: new Error('bad port') }), host), 'Spotify nicht erreichbar: accounts.spotify.com: bad port.');
   assert.doesNotMatch(networkMessage(fetchFailed('EAI_AGAIN'), host), /fetch failed/);
+  assert.equal(networkText(fetchFailed('ECONNREFUSED'), host).format('en'), 'Spotify not reachable: no connection to accounts.spotify.com (ECONNREFUSED) – does the ioBroker host have internet access?.');
+  assert.equal(networkText({}, host).format('en'), 'Spotify not reachable: accounts.spotify.com: unknown error.');
 });
 
 test('spotifyFetch: one more try when the connection failed, none for other errors; a timeout per request', async () => {
@@ -365,14 +387,14 @@ test('spotifyFetch: one more try when the connection failed, none for other erro
     n++;
     throw fetchFailed('ECONNRESET');
   };
-  await assert.rejects(spotifyFetch(reset, 'https://accounts.spotify.com/api/token', {}, { retryDelay: 0 }), /abgebrochen/);
+  await assert.rejects(spotifyFetch(reset, 'https://accounts.spotify.com/api/token', {}, { retryDelay: 0 }), /connection to accounts\.spotify\.com aborted/);
   assert.equal(n, 1, 'the request may have arrived: not repeated');
 });
 
 test('Login: without an answer from Spotify the reason is reported; a missing account name does not stop it', async () => {
   const offline = new SpotifyService({ fetchImpl: async () => { throw fetchFailed('EAI_AGAIN', 'getaddrinfo EAI_AGAIN accounts.spotify.com'); }, retryDelay: 0 });
   const state = new URL(offline.startLogin('cid', 'https://192.168.1.5:8095')).searchParams.get('state');
-  await assert.rejects(offline.finishLogin({ code: 'CODE', state }), (e) => /accounts\.spotify\.com lässt sich nicht auflösen \(EAI_AGAIN\)/.test(e.message) && !/fetch failed/.test(e.message));
+  await assert.rejects(offline.finishLogin({ code: 'CODE', state }), (e) => /accounts\.spotify\.com lässt sich nicht auflösen \(EAI_AGAIN\)/.test(e.text.format('de')) && !/fetch failed/.test(e.message));
 
   const noProfile = new SpotifyService({
     fetchImpl: async (url) => {
@@ -390,7 +412,7 @@ test('Web API client: a token renewal without an answer names the reason and is 
     fetchImpl: async () => { throw fetchFailed('UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'unable to get local issuer certificate'); },
     retryDelay: 0,
   });
-  await assert.rejects(src.read(), (e) => e.status === 502 && !e.fatal && /Zertifikat von accounts\.spotify\.com/.test(e.message));
+  await assert.rejects(src.read(), (e) => e.status === 502 && !e.fatal && /certificate of accounts\.spotify\.com/.test(e.message));
 });
 
 test('demo player: playback, controls, devices, search, playlists and queue', async () => {
@@ -399,7 +421,9 @@ test('demo player: playback, controls, devices, search, playlists and queue', as
   let st = await demo.read(t0);
   assert.equal(st.playing, true);
   assert.equal(st.track.name, 'Kaffee am Fenster');
-  assert.equal(st.device.name, 'Verstärker Wohnzimmer');
+  // device names are rendered in the language of the receiver
+  assert.equal(String(st.device.name.format('de')), 'Verstärker Wohnzimmer');
+  assert.equal(st.device.name.format('en'), 'Living room amplifier');
   assert.equal((await demo.read(t0 + 10000)).progress, 57000);
   await demo.command({ action: 'pause' }, t0 + 10000);
   assert.equal((await demo.read(t0 + 60000)).progress, 57000, 'paused');
@@ -416,11 +440,12 @@ test('demo player: playback, controls, devices, search, playlists and queue', as
   await demo.command({ action: 'volume', volume: 60 });
   await demo.command({ action: 'transfer', deviceId: 'demo-kitchen', play: true });
   st = await demo.read();
-  assert.deepEqual([st.repeat, st.shuffle, st.device.volume, st.device.name], ['track', true, 60, 'Küche']);
+  assert.deepEqual([st.repeat, st.shuffle, st.device.volume, st.device.name.format('de')], ['track', true, 60, 'Küche']);
   await assert.rejects(demo.command({ action: 'transfer', deviceId: 'nope', play: true }), (e) => e.status === 404);
   const found = await demo.search('lumen');
   assert.equal(found.tracks.length, 3);
   assert.equal(found.artists[0].name, 'Lumen Drive');
+  assert.equal(render(found.artists[0].subtitle, 'en'), 'Artist');
   const lists = await demo.playlists();
   await demo.command({ action: 'play', contextUri: lists[1].uri });
   st = await demo.read();

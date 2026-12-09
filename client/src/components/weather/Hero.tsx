@@ -34,11 +34,11 @@ export function HeroMetrics({ web, local, temp }: { web: WeatherData | null; loc
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 flex-1 min-w-[min(100%,26rem)]">
-      {hum.v != null && <Metric icon={<Droplets size={13} />} label={t('Luftfeuchte')} value={num(hum.v, 0)} unit="%" src={hum.src} sub={dew.v != null ? t('Taupunkt {value} °C', { value: num(dew.v, 1) }) : undefined} />}
+      {hum.v != null && <Metric icon={<Droplets size={13} />} label={t('common.humidity')} value={num(hum.v, 0)} unit="%" src={hum.src} sub={dew.v != null ? t('weather.dewPointValueC', { value: num(dew.v, 1) }) : undefined} />}
       {wind.v != null && (
         <Metric
           icon={<Wind size={13} />}
-          label={t('Wind')}
+          label={t('common.wind')}
           value={
             <span className="inline-flex items-center gap-1.5">
               {num(wind.v, 0)}
@@ -48,13 +48,13 @@ export function HeroMetrics({ web, local, temp }: { web: WeatherData | null; loc
           }
           unit="km/h"
           src={wind.src}
-          sub={`${windWord(wind.v)}${dir.v != null ? ` · ${compass(dir.v)}` : ''}${gust.v != null && gust.v > wind.v ? ` · ${t('Böen {value}', { value: num(gust.v, 0) })}` : ''}`}
+          sub={`${windWord(wind.v)}${dir.v != null ? ` · ${compass(dir.v)}` : ''}${gust.v != null && gust.v > wind.v ? ` · ${t('weather.gustsValue', { value: num(gust.v, 0) })}` : ''}`}
         />
       )}
-      {press.v != null && <Metric icon={<Gauge size={13} />} label={t('Luftdruck')} value={num(press.v, 0)} unit="hPa" src={press.src} />}
-      {rainToday.v != null && <Metric icon={<Umbrella size={13} />} label={rainToday.src === 'local' ? t('Regen heute') : t('Regen heute (Prognose)')} value={num(rainToday.v, 1)} unit="mm" src={rainToday.src} sub={local.rainLastHour !== undefined ? t('letzte Stunde {value} mm', { value: num(local.rainLastHour, 1) }) : undefined} />}
-      {local.lux !== undefined && <Metric icon={<Sun size={13} />} label={t('Helligkeit')} value={num(local.lux, 0)} unit="lx" src="local" />}
-      {cur?.cloud != null && <Metric icon={<CloudSun size={13} />} label={t('Bewölkung')} value={num(cur.cloud, 0)} unit="%" src="web" />}
+      {press.v != null && <Metric icon={<Gauge size={13} />} label={t('common.airPressure')} value={num(press.v, 0)} unit="hPa" src={press.src} />}
+      {rainToday.v != null && <Metric icon={<Umbrella size={13} />} label={rainToday.src === 'local' ? t('weather.rainToday') : t('weather.rainTodayForecast')} value={num(rainToday.v, 1)} unit="mm" src={rainToday.src} sub={local.rainLastHour !== undefined ? t('weather.lastHourValueMm', { value: num(local.rainLastHour, 1) }) : undefined} />}
+      {local.lux !== undefined && <Metric icon={<Sun size={13} />} label={t('common.brightness')} value={num(local.lux, 0)} unit="lx" src="local" />}
+      {cur?.cloud != null && <Metric icon={<CloudSun size={13} />} label={t('weather.cloudCover')} value={num(cur.cloud, 0)} unit="%" src="web" />}
     </div>
   );
 }
@@ -70,7 +70,7 @@ export function HourlyStrip({ web, nowSec }: { web: WeatherData | null; nowSec: 
         const c = describeCode(h.code);
         return (
           <div key={h.t} className={`flex flex-col items-center gap-1 rounded-2xl px-2.5 py-2 min-w-[3.7rem] ${i === 0 ? 'bg-white/10 border border-line' : ''}`}>
-            <span className="text-[0.7rem] text-muted">{i === 0 ? t('Jetzt') : fmtTime(h.t, tz)}</span>
+            <span className="text-[0.7rem] text-muted">{i === 0 ? t('weather.now') : fmtTime(h.t, tz)}</span>
             <MiniWeatherIcon kind={c.kind} isDay={h.isDay} color={c.tone} />
             <span className="text-sm font-semibold tabular-nums">{h.temp == null ? '–' : `${num(h.temp, 0)}°`}</span>
             {/* precipitation probability is only highlighted from 20 %; the transparent text keeps the columns aligned */}
@@ -89,10 +89,10 @@ export function TemperatureChart({ web, nowSec }: { web: WeatherData | null; now
   const measured = tempId ? hist[tempId] ?? [] : [];
   const series = useMemo(() => {
     const out: ChartSeries[] = [];
-    if (measured.length > 1) out.push({ id: 'wx-meas', label: 'Gemessen', color: '#34d399', data: measured });
+    if (measured.length > 1) out.push({ id: 'wx-meas', label: 'weather.measured', color: '#34d399', data: measured });
     // without measured history the forecast also shows the last 6 hours
     const fc = (web?.hourly ?? []).filter((h) => h.temp != null && h.t >= nowSec - (measured.length > 1 ? 0 : 6 * 3600) && h.t <= nowSec + 24 * 3600).map((h) => [h.t * 1000, h.temp as number] as [number, number]);
-    if (fc.length > 1) out.push({ id: 'wx-fc', label: 'Prognose', color: '#38bdf8', data: fc, line: true });
+    if (fc.length > 1) out.push({ id: 'wx-fc', label: 'weather.forecast', color: '#38bdf8', data: fc, line: true });
     return out;
   }, [measured, web, nowSec]);
 
@@ -101,7 +101,7 @@ export function TemperatureChart({ web, nowSec }: { web: WeatherData | null; now
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-1">
-        <span className="section-title">{t('Temperaturverlauf')}</span>
+        <span className="section-title">{t('common.temperatureHistory')}</span>
         <Legend items={localizedSeries} />
       </div>
       <AreaChart series={localizedSeries} height={120} unit="°C" autoMin format={(v) => num(v, 1)} />
@@ -135,9 +135,9 @@ export function Hero({ web, local, nowSec, name }: { web: WeatherData | null; lo
               <span className="text-2xl text-muted mt-1 ml-1">°C</span>
               <span className="mt-2 ml-2"><SrcDot src={temp.src} /></span>
             </div>
-            <div className="text-lg font-semibold mt-1">{web ? cond.label : t('Lokale Wetterstation')}</div>
+            <div className="text-lg font-semibold mt-1">{web ? cond.label : t('common.localWeatherStation')}</div>
             <div className="text-sm text-muted flex flex-wrap gap-x-3">
-              {feels.v != null && <span>{t('Gefühlt {value}°', { value: num(feels.v, 1) })}</span>}
+              {feels.v != null && <span>{t('weather.feelsLikeValue', { value: num(feels.v, 1) })}</span>}
               {today?.tMax != null && today.tMin != null && (
                 <span className="inline-flex items-center gap-1"><ArrowUp size={13} />{num(today.tMax, 0)}° <ArrowDown size={13} />{num(today.tMin, 0)}°</span>
               )}
@@ -152,9 +152,9 @@ export function Hero({ web, local, nowSec, name }: { web: WeatherData | null; lo
       <TemperatureChart web={web} nowSec={nowSec} />
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.7rem] text-muted mt-auto">
-        <span className="inline-flex items-center gap-1.5"><SrcDot src="local" /> {t('Lokale Wetterstation')}</span>
-        <span className="inline-flex items-center gap-1.5"><SrcDot src="web" /> Internet (Open-Meteo)</span>
-        {web && <span className="ml-auto">{t('Stand {time} Uhr', { time: fmtTime(web.fetchedAt / 1000, tz) })}{web.stale ? ` · ${t('Internet nicht erreichbar, alte Daten')}` : ''}{web.demo ? ' · Demo' : ''}</span>}
+        <span className="inline-flex items-center gap-1.5"><SrcDot src="local" /> {t('common.localWeatherStation')}</span>
+        <span className="inline-flex items-center gap-1.5"><SrcDot src="web" /> {t('weather.internetOpenMeteo')}</span>
+        {web && <span className="ml-auto">{t('weather.updatedAtTime', { time: fmtTime(web.fetchedAt / 1000, tz) })}{web.stale ? ' · ' + t('weather.internetUnavailableShowingOldData') : ''}{web.demo ? ' · ' + t('settings.connection.demo') : ''}</span>}
       </div>
     </div>
   );

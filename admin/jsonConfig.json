@@ -53,8 +53,8 @@
         "_s3": {
           "type": "staticText",
           "text": {
-            "en": "All other settings (devices, rooms, cameras, weather …) are made directly in the app under “Settings”.",
-            "de": "Alle weiteren Einstellungen (Geräte, Räume, Kameras, Wetter …) werden direkt in der App unter „Einstellungen“ vorgenommen."
+            "en": "HomeApp reads and writes the ioBroker datapoints directly through the web adapter – no address, user or password needs to be entered. All other settings (data source, devices, rooms, language, cameras, weather …) are made directly in the app under “Settings”.",
+            "de": "HomeApp liest und schreibt die ioBroker-Datenpunkte direkt über den web-Adapter – Adresse, Benutzer oder Passwort müssen nicht eingetragen werden. Alle weiteren Einstellungen (Datenquelle, Geräte, Räume, Sprache, Kameras, Wetter …) werden direkt in der App unter „Einstellungen“ vorgenommen."
           },
           "newLine": true,
           "xs": 12,
@@ -96,8 +96,8 @@
         "_h5": {
           "type": "staticText",
           "text": {
-            "en": "1. Install and start the “web” adapter (version 9.4.0 or newer).",
-            "de": "1. Den Adapter „web“ (ab Version 9.4.0) installieren und starten."
+            "en": "1. Install and start the “web” adapter (version 9.5.0 or newer).",
+            "de": "1. Den Adapter „web“ (ab Version 9.5.0) installieren und starten."
           },
           "newLine": true,
           "xs": 12,
@@ -122,8 +122,8 @@
         "_h7": {
           "type": "staticText",
           "text": {
-            "en": "3. Open HomeApp at http(s)://<ioBroker host>:<web port>/homeapp/. Without a connection the app starts in demo mode with sample data.",
-            "de": "3. HomeApp unter http(s)://<ioBroker-Host>:<web-Port>/homeapp/ öffnen. Ohne Verbindung startet die App im Demo-Modus mit Beispieldaten."
+            "en": "3. Open HomeApp at http(s)://<ioBroker host>:<web port>/homeapp/. There is nothing to enter: HomeApp reads the datapoints of this ioBroker directly through the web adapter and shows live data right away.",
+            "de": "3. HomeApp unter http(s)://<ioBroker-Host>:<web-Port>/homeapp/ öffnen. Einzutragen ist nichts: HomeApp liest die Datenpunkte dieses ioBroker direkt über den web-Adapter und zeigt sofort Live-Daten."
           },
           "newLine": true,
           "xs": 12,
@@ -135,8 +135,8 @@
         "_h8": {
           "type": "staticText",
           "text": {
-            "en": "4. In the app, enter an ioBroker user under “Settings → Connections & access” (leave empty if web runs without authentication).",
-            "de": "4. In der App unter „Einstellungen → Verbindungen & Zugriff“ einen ioBroker-Benutzer eintragen (leer lassen, wenn web ohne Anmeldung läuft)."
+            "en": "4. Optional: to try the app with sample data first, set “Settings → Connections & access → Data source” to “Demo (sample data)”; “Live (ioBroker)” switches back to the datapoints of this ioBroker.",
+            "de": "4. Optional: Zum Ausprobieren mit Beispieldaten unter „Einstellungen → Verbindungen & Zugriff → Datenquelle“ „Demo (Beispieldaten)“ wählen; „Live (ioBroker)“ schaltet zurück auf die Datenpunkte dieses ioBroker."
           },
           "newLine": true,
           "xs": 12,
@@ -148,8 +148,8 @@
         "_h9": {
           "type": "staticText",
           "text": {
-            "en": "5. Use “Settings → Devices” to discover devices and assign them to rooms.",
-            "de": "5. Unter „Einstellungen → Geräte“ Geräte suchen lassen und Räumen zuordnen."
+            "en": "5. Use “Settings → Devices” to discover devices and assign them to rooms. Choose the language (German/English) for each device under “Settings → Display & controls” and the default for all devices under “Settings → General & app”.",
+            "de": "5. Unter „Einstellungen → Geräte“ Geräte suchen lassen und Räumen zuordnen. Die Sprache (Deutsch/Englisch) wird pro Gerät unter „Einstellungen → Anzeige & Bedienung“ gewählt, die Standardsprache für alle Geräte unter „Einstellungen → Allgemein & App“."
           },
           "newLine": true,
           "xs": 12,
@@ -183,8 +183,8 @@
         "_h12": {
           "type": "staticText",
           "text": {
-            "en": "The ioBroker user configured in the app should only be allowed to read and write the states the dashboard needs.",
-            "de": "Der in der App hinterlegte ioBroker-Benutzer sollte nur die Datenpunkte lesen und schreiben dürfen, die das Dashboard benötigt."
+            "en": "Devices are switched with the rights of the user logged in at the web adapter; if web runs without authentication, web's “Default user” applies. Give this user only the rights the dashboard needs. “Settings → Connections & access → Check write permissions” lists controlled datapoints this user may not write and offers a fix script for the javascript adapter.",
+            "de": "Geschaltet wird mit den Rechten des am web-Adapter angemeldeten Benutzers; läuft web ohne Anmeldung, gilt der „Standardbenutzer“ der web-Instanz. Dieser Benutzer sollte nur die Rechte haben, die das Dashboard benötigt. „Einstellungen → Verbindungen & Zugriff → Schreibrechte prüfen“ listet gesteuerte Datenpunkte, die er nicht schreiben darf, und bietet ein Korrektur-Skript für den javascript-Adapter an."
           },
           "newLine": true,
           "xs": 12,
@@ -231,8 +231,8 @@
         "_h16": {
           "type": "staticText",
           "text": {
-            "en": "Optionally, the kiosk agent (folder kiosk-agent) controls display, presence radar, light and CO₂ sensors on a Raspberry Pi.",
-            "de": "Optional steuert der Kiosk-Agent (Ordner kiosk-agent) auf einem Raspberry Pi Display, Präsenzradar, Licht- und CO₂-Sensor."
+            "en": "Optionally, the kiosk agent (folder kiosk-agent) controls display, presence radar, light and CO₂ sensors on a Raspberry Pi. It reports to the address shown under “Settings → Kiosk sensors” (http(s)://<ioBroker host>:<web port>/homeapp/api/kiosk/report?token=…).",
+            "de": "Optional steuert der Kiosk-Agent (Ordner kiosk-agent) auf einem Raspberry Pi Display, Präsenzradar, Licht- und CO₂-Sensor. Er meldet an die Adresse, die unter „Einstellungen → Kiosk-Sensoren“ angezeigt wird (http(s)://<ioBroker-Host>:<web-Port>/homeapp/api/kiosk/report?token=…)."
           },
           "newLine": true,
           "xs": 12,
@@ -279,8 +279,8 @@
         "_h20": {
           "type": "staticText",
           "text": {
-            "en": "“Frontend nicht gebaut” (frontend not built): the installation was interrupted. Reinstall the adapter or run “npm run build” in the adapter folder.",
-            "de": "„Frontend nicht gebaut“: Die Installation wurde abgebrochen. Adapter erneut installieren oder im Adapterordner „npm run build“ ausführen."
+            "en": "“Frontend not built” in the log of the web instance: the installation was interrupted. Reinstall the adapter or run “npm run build” in the adapter folder.",
+            "de": "„Frontend not built“ im Log der web-Instanz: Die Installation wurde abgebrochen. Adapter erneut installieren oder im Adapterordner „npm run build“ ausführen."
           },
           "newLine": true,
           "xs": 12,
@@ -292,8 +292,8 @@
         "_h21": {
           "type": "staticText",
           "text": {
-            "en": "No live values: check user and password under “Settings → Connections & access” and the user's permissions.",
-            "de": "Keine Live-Werte: Benutzer und Passwort unter „Einstellungen → Verbindungen & Zugriff“ sowie die Rechte des Benutzers prüfen."
+            "en": "No live values: under “Settings → Connections & access” the data source must be “Live (ioBroker)” and the web instance must be running. “No write permission” when switching: run “Check write permissions” there and check the rights of the user logged in at web (or web's default user).",
+            "de": "Keine Live-Werte: Unter „Einstellungen → Verbindungen & Zugriff“ muss die Datenquelle „Live (ioBroker)“ sein und die web-Instanz laufen. „Keine Schreibberechtigung“ beim Schalten: dort „Schreibrechte prüfen“ ausführen und die Rechte des an web angemeldeten Benutzers (bzw. des Standardbenutzers von web) prüfen."
           },
           "newLine": true,
           "xs": 12,

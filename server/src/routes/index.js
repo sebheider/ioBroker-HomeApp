@@ -1,10 +1,11 @@
 /**
- * Authenticated HTTP endpoints of the app (everything below /api except health, webhook and the kiosk agent
- * reports, which app/http.js serves without login).
+ * The authenticated HTTP API of the app: everything below /api except health, camera webhook and the
+ * reports of the kiosk agents, which app/http.js serves without login.
  *
- * app/http.js registers them behind the login of the web adapter. The integrations are passed in as
- * {@link ApiDeps}, so the routes can be tested with stubs (test/api.test.mjs). Error texts are localized
- * source texts (see i18n/index.js): every answer is worded in the language of the requesting browser.
+ * app/http.js registers these routes behind the login of the web adapter. The integrations are passed in
+ * as {@link ApiDeps}, so the routes can be tested with stubs (test/api.test.mjs). Error answers carry
+ * localized texts (see respond.js and i18n/index.js): every answer is worded in the language of the
+ * requesting browser.
  *
  * Route modules by feature area:
  *   routes/core.js       start-up data, configuration, datapoints, scenes, history, search, discovery,
@@ -14,17 +15,22 @@
  *   routes/printer.js    3D printer state, webcam and commands
  *   routes/spotify.js    Spotify Connect playback, search and login
  *   routes/household.js  waste calendar, ventilation advice, Pushover
+ *   routes/integrations.js  ioBroker adapters the discovery knows and their state
  */
 import { MjpegHub } from '../mjpeg.js';
 import { registerCameraRoutes } from './cameras.js';
 import { registerCoreRoutes } from './core.js';
 import { registerHouseholdRoutes } from './household.js';
+import { registerIntegrationRoutes } from './integrations.js';
 import { registerPrinterRoutes } from './printer.js';
 import { fail } from './respond.js';
 import { registerSpotifyRoutes } from './spotify.js';
 import { registerWeatherRoutes } from './weather.js';
 
-/** Built-in modules whose whole API is switched off together with the module (Settings → Modules). */
+/**
+ * Built-in modules whose whole API (`/api/<id>/…`) is switched off together with the module (Settings →
+ * Modules). The mower module has no API of its own.
+ */
 const SWITCHABLE_MODULES = ['weather', 'printer', 'spotify'];
 
 /**
@@ -40,6 +46,7 @@ const SWITCHABLE_MODULES = ['weather', 'printer', 'spotify'];
  * @property {Function} validCoords
  * @property {Function} demoForecast
  * @property {Function} discover
+ * @property {import('../integrations/index.js').IntegrationRegistry|null} integrations integration profiles and adapter state
  * @property {Function} controlIds
  * @property {Function} buildFixScript
  * @property {() => object[]} cameraList
@@ -74,6 +81,7 @@ export function registerApiRoutes(app, deps) {
     waste: null,
     ventilation: null,
     pushover: null,
+    integrations: null,
     wsToken: null,
     extensionManifests: () => [],
     allAlerts: () => deps.alerts.list(),
@@ -93,4 +101,5 @@ export function registerApiRoutes(app, deps) {
   registerPrinterRoutes(app, full);
   registerSpotifyRoutes(app, full);
   registerHouseholdRoutes(app, full);
+  registerIntegrationRoutes(app, full);
 }

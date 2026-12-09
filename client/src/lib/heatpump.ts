@@ -32,8 +32,18 @@ export function heatPumpRunning(d: Pick<Device, 'states' | 'options'>, v: Record
   return watts != null && watts > HEATPUMP_IDLE_W;
 }
 
-/** Operating state in words; without an on/off datapoint the heat pump counts as switched on. */
-export function heatPumpState(d: Pick<Device, 'states'>, v: Record<string, unknown>, running: boolean): 'Verdichter läuft' | 'Bereit' | 'Aus' {
-  if (running) return 'Verdichter läuft';
-  return !d.states?.power || switchedOn(v.power) ? 'Bereit' : 'Aus';
+/** Operating state of a heat pump. */
+export type HeatPumpState = 'running' | 'ready' | 'off';
+
+/** Catalog key of the text of each operating state (translate with `t()`). */
+export const HEATPUMP_STATE_LABEL: Record<HeatPumpState, string> = {
+  running: 'devices.compressorRunning',
+  ready: 'common.ready',
+  off: 'devices.off',
+};
+
+/** Operating state; without an on/off datapoint the heat pump counts as switched on. */
+export function heatPumpState(d: Pick<Device, 'states'>, v: Record<string, unknown>, running: boolean): HeatPumpState {
+  if (running) return 'running';
+  return !d.states?.power || switchedOn(v.power) ? 'ready' : 'off';
 }

@@ -1,30 +1,66 @@
 /**
- * The printer service: runs the configured printer source (OctoPrint, Bambu Lab or the demo printer),
- * polls it and pushes its state, the print job events and the webcam pop-ups.
+ * The printer service: runs the configured printer source, polls it and publishes the printer state.
+ *
+ * Sources (all offer `read`, `temps`, `snapshot`, `openStream` and `close`; Bambu Lab additionally
+ * `command`, `describe` and `reconfigure`, plus `pollMs` / `offlineMs` for its own poll rhythm):
+ *   - OctoPrintSource (source.js)       OctoPrint REST API
+ *   - BambuSource (bambu/source.js)     Bambu Lab printer in LAN mode (MQTT)
+ *   - DemoPrinterSource (demo.js)       simulated printer of the demo mode
+ *
+ * Data flow: app/apply-config.js calls {@link PrinterService#configure} with the `octoprint` and `bambu`
+ * sections; the service polls the source and emits `data` (pushed to the browsers by app/events.js),
+ * `status` (connection, part of the status payload), `popup` (webcam pop-ups) and `job` (push
+ * notifications). routes/printer.js serves state, temperatures, webcam and commands through it. Texts in the
+ * state (`error`, labels) are localized texts that are rendered per receiver (see i18n/index.js).
  */
 import { EventEmitter } from 'node:events';
 import { BambuSource, sanitizeBambu } from '../bambu.js';
+import { LocalizedError } from '../i18n/index.js';
 import { sanitizeOctoPrint } from './config.js';
 import { DEMO_BAMBU_NAME, DEMO_NAME, DemoPrinterSource } from './demo.js';
 import { OctoPrintSource, connectionMessage } from './source.js';
 import { ACTIVE_STATES, finishReason } from './status.js';
-import { LocalizedError } from '../i18n/index.js';
 
+const MINUTE_MS = 60000;
+/** Pause between attempts while the printer is unreachable (a source may ask for a longer one). */
 const OFFLINE_RETRY_MS = 15000;
-
+/** How long one webcam picture is shared between requests. */
 const SNAPSHOT_CACHE_MS = 1000;
+/** How long a failed picture request is remembered, so a struggling printer is not hammered. */
 const SNAPSHOT_ERROR_CACHE_MS = 3000;
+/** Most webcam streams open at the same time. */
 const MAX_STREAMS = 4;
 
-/** Fields whose change needs a new connection (everything else is applied while polling continues). */
-const CONNECTION_FIELDS = ['enabled', 'host', 'port', 'https', 'verifySsl', 'apiKey', 'snapshotUrl', 'streamUrl'];
+/** OctoPrint fields whose change needs a new connection (everything else applies while polling continues). */
+const OCTOPRINT_CONNECTION_FIELDS = ['enabled', 'host', 'port', 'https', 'verifySsl', 'apiKey', 'snapshotUrl', 'streamUrl'];
+
+/** Whether the configuration describes a printer that can be connected (switched on, connection data complete). */
+function isConfigured(cfg, bambuCfg) {
+  if (!cfg.enabled) return false;
+  if (cfg.type === 'bambu') return Boolean(bambuCfg.host && bambuCfg.serial && bambuCfg.accessCode);
+  return Boolean(cfg.host);
+}
+
+/** The values whose change needs a new connection. */
+function connectionFields(cfg, bambuCfg) {
+  if (cfg.type === 'bambu') return ['bambu', cfg.enabled, bambuCfg.host, bambuCfg.serial, bambuCfg.accessCode];
+  return OCTOPRINT_CONNECTION_FIELDS.map((field) => cfg[field]);
+}
+
+/** Whether two (possibly localized) texts differ; localized texts are compared by their rendering. */
+const textChanged = (a, b) => JSON.stringify(a ?? null) !== JSON.stringify(b ?? null);
+
+/** Error of the routes that need a printer while none is configured. */
+const notConfigured = () => new LocalizedError('printer.notConfigured', {}, { status: 404 });
 
 /**
- * Polls the printer and pushes its state. Events:
+ * Polls the printer and publishes its state. Events:
  *   - `data`    printer state for the browsers (only when something changed)
  *   - `status`  connection changed (for the status payload)
  *   - `popup`   `{ id, ts, reason, jobId }`: `interval` every `popupMinutes` while printing,
  *               `done` / `cancelled` / `error` when the print ended
+ *   - `job`     `{ phase, ts, jobId, startedAt, file, completion, error }` when a print pauses or ends
+ *               (independent of the pop-up settings; used for push notifications)
  */
 export class PrinterService extends EventEmitter {
   constructor() {
@@ -34,10 +70,13 @@ export class PrinterService extends EventEmitter {
     this.kind = 'octoprint';
     this.source = null;
     this.demo = false;
+    /** Identity of the current connection (see {@link PrinterService#configure}). */
     this.key = null;
     this.timer = null;
-    this.generation = 0; // polls of an older configuration are dropped
+    /** Bumped on every stop; polls of an older configuration are dropped. */
+    this.generation = 0;
     this.meta = null;
+    /** Shared webcam picture request (see {@link PrinterService#snapshot}). */
     this.snap = null;
     this.activeStreams = 0;
     this.resetTracking();
@@ -48,16 +87,16 @@ export class PrinterService extends EventEmitter {
    * Applies the configuration. A new connection is only made when connection fields change, so saving
    * other settings neither restarts the pop-up timer nor forgets the running print.
    * @param {object} cfg `octoprint` section of the configuration (shared printer settings)
-   * @param {{demo?: boolean, bambu?: object}} opts demo mode: a simulated printer unless one is
-   *   configured; `bambu`: section with the connection of a Bambu Lab printer
+   * @param {{demo?: boolean, bambu?: object}} [opts] `demo`: a simulated printer unless one is configured;
+   *   `bambu`: section with the connection of a Bambu Lab printer
+   * @returns {boolean} whether the connection was replaced
    */
   configure(cfg, { demo = false, bambu } = {}) {
     const next = sanitizeOctoPrint(cfg);
     const bambuCfg = sanitizeBambu(bambu);
-    const isBambu = next.type === 'bambu';
-    const real = Boolean(next.enabled && (isBambu ? bambuCfg.host && bambuCfg.serial && bambuCfg.accessCode : next.host));
-    const conn = isBambu ? ['bambu', next.enabled, bambuCfg.host, bambuCfg.serial, bambuCfg.accessCode] : CONNECTION_FIELDS.map((f) => next[f]);
-    const key = JSON.stringify([...conn, !real && demo]);
+    const real = isConfigured(next, bambuCfg);
+    const simulated = !real && demo;
+    const key = JSON.stringify([...connectionFields(next, bambuCfg), simulated]);
     this.cfg = next;
     this.bambuCfg = bambuCfg;
     if (key === this.key) {
@@ -67,9 +106,9 @@ export class PrinterService extends EventEmitter {
     }
     this.stop();
     this.key = key;
-    this.demo = !real && demo;
-    this.kind = isBambu ? 'bambu' : 'octoprint';
-    this.source = real ? (isBambu ? new BambuSource(bambuCfg) : new OctoPrintSource(next)) : this.demo ? new DemoPrinterSource(Date.now(), { bambu: isBambu }) : null;
+    this.demo = simulated;
+    this.kind = next.type === 'bambu' ? 'bambu' : 'octoprint';
+    this.source = this.createSource(real, simulated);
     this.meta = null;
     this.snap = null;
     this.resetTracking();
@@ -78,6 +117,13 @@ export class PrinterService extends EventEmitter {
     this.emit('status');
     if (this.source) this.schedule(0);
     return true;
+  }
+
+  /** The source for the applied configuration: the real printer, the demo printer or none. */
+  createSource(real, simulated) {
+    const bambu = this.kind === 'bambu';
+    if (real) return bambu ? new BambuSource(this.bambuCfg) : new OctoPrintSource(this.cfg);
+    return simulated ? new DemoPrinterSource(Date.now(), { bambu }) : null;
   }
 
   /** Stops polling and closes the connections. */
@@ -105,12 +151,12 @@ export class PrinterService extends EventEmitter {
     return this.demo ? DEMO_NAME : 'OctoPrint';
   }
 
-  /** Whether the printer may be controlled from here (only Bambu Lab, and only when allowed). */
+  /** Whether the printer may be controlled from the app (only Bambu Lab, and only when allowed). */
   controls() {
     return Boolean(this.source && this.kind === 'bambu' && this.bambuCfg.controls);
   }
 
-  /** Printer data while nothing is known (disconnected). */
+  /** Printer state while nothing is known (disconnected). */
   baseData() {
     return {
       enabled: Boolean(this.source),
@@ -136,7 +182,7 @@ export class PrinterService extends EventEmitter {
     };
   }
 
-  /** Name, version, user and webcam from the OctoPrint settings (or the own name from the configuration). */
+  /** Name, version, user and webcam from the printer's meta data (the configured name wins). */
   metaFields() {
     const m = this.meta;
     const w = m?.webcam;
@@ -146,25 +192,35 @@ export class PrinterService extends EventEmitter {
       version: m?.version ?? null,
       user: m?.user ?? null,
       controls: this.controls(),
-      // unknown settings (no permission to read them): try anyway
-      webcam: { available: ownSnapshot || w?.enabled !== false, flipH: Boolean(w?.flipH), flipV: Boolean(w?.flipV), rotate90: Boolean(w?.rotate90), ratio: w?.ratio === '4:3' ? '4:3' : '16:9' },
+      webcam: {
+        // unknown settings (no permission to read them): try anyway
+        available: ownSnapshot || w?.enabled !== false,
+        flipH: Boolean(w?.flipH),
+        flipV: Boolean(w?.flipV),
+        rotate90: Boolean(w?.rotate90),
+        ratio: w?.ratio === '4:3' ? '4:3' : '16:9',
+      },
     };
   }
 
-  /** (Re)arms the single poll timer. */
+  /** (Re)arms the single poll timer; the next pause depends on the connection and the source. */
   schedule(ms) {
     const gen = this.generation;
     this.timer = setTimeout(async () => {
       await this.poll();
       if (gen !== this.generation) return;
-      // the Bambu source only copies the state the printer pushes, so it is read every second
+      // the Bambu source only copies the state the printer pushes, so it asks to be read every second
       const every = this.source?.pollMs ?? this.cfg.pollSeconds * 1000;
       this.schedule(this.data.connected ? every : Math.max(every, this.source?.offlineMs ?? OFFLINE_RETRY_MS));
     }, ms);
     this.timer.unref?.();
   }
 
-  /** Reads the printer once and updates state, job tracking and pop-ups. */
+  /**
+   * Reads the printer once and updates state, job tracking and pop-ups. A failed read only marks the
+   * printer as disconnected: the running print is not forgotten, its pop-ups continue once it is back.
+   * @param {number} [now]
+   */
   async poll(now = Date.now()) {
     const src = this.source;
     if (!src) return;
@@ -174,7 +230,6 @@ export class PrinterService extends EventEmitter {
       read = await src.read(now);
     } catch (err) {
       if (gen !== this.generation) return;
-      // the running print is not forgotten: when OctoPrint is back, its pop-ups simply continue
       const error = src.describe ? src.describe(err) : connectionMessage(err);
       this.update({ connected: false, error, state: 'offline', stateText: '', active: false, temps: [], printerError: null });
       return;
@@ -188,8 +243,9 @@ export class PrinterService extends EventEmitter {
   }
 
   /**
-   * Follows the print job: id, regular pop-ups while it runs and one when it ends. Returns the job id.
-   * Independent of the pop-up settings it emits `job` when a print pauses and when it ends (push notifications).
+   * Follows the print job: its id, regular pop-ups while it runs and one when it ends. Independent of the
+   * pop-up settings it emits `job` when a print pauses and when it ends (push notifications).
+   * @returns {string|null} id of the running print job
    */
   track(status, active, now) {
     const c = this.cfg;
@@ -199,7 +255,7 @@ export class PrinterService extends EventEmitter {
         this.jobStartedAt = now;
         this.lastPopupAt = now;
       } else {
-        if (now - this.lastPopupAt >= c.popupMinutes * 60000) {
+        if (now - this.lastPopupAt >= c.popupMinutes * MINUTE_MS) {
           this.lastPopupAt = now;
           if (c.popup) this.emitPopup('interval', now);
         }
@@ -224,7 +280,7 @@ export class PrinterService extends EventEmitter {
     this.emit('popup', { id: `${this.jobId}-${now.toString(36)}`, ts: now, reason, jobId: this.jobId });
   }
 
-  /** `job` event: phase ('paused', 'done', 'error', 'cancelled'), file, start time, progress and error text. */
+  /** Emits a `job` event: phase ('paused', 'done', 'error', 'cancelled'), file, start time, progress and error. */
   emitJob(phase, now, status) {
     this.emit('job', {
       phase,
@@ -245,31 +301,40 @@ export class PrinterService extends EventEmitter {
     next.updatedAt = Date.now();
     this.data = next;
     this.emit('data', next);
-    if (prev.connected !== next.connected || prev.error !== next.error) this.emit('status');
+    if (prev.connected !== next.connected || textChanged(prev.error, next.error)) this.emit('status');
   }
 
-  /** Connection info for the status display. */
+  /** Connection info for the status payload. */
   status() {
     return { enabled: Boolean(this.source), connected: this.data.connected, error: this.data.error, demo: this.demo };
   }
 
   /**
-   * Current webcam picture. Requests within a second share one upstream request (failures are
-   * remembered a little longer), so several open browsers do not multiply the load on the printer.
+   * The source, for requests that need a printer.
+   * @throws {LocalizedError} status 404 without a configured printer
+   */
+  requireSource() {
+    if (!this.source) throw notConfigured();
+    return this.source;
+  }
+
+  /**
+   * Current webcam picture. Requests within a second share one upstream request (failures are remembered a
+   * little longer), so several open browsers do not multiply the load on the printer.
+   * @returns {Promise<{body: Buffer, type: string}>}
    */
   snapshot() {
-    if (!this.source) return Promise.reject(new LocalizedError('printer.notConfigured', {}, { status: 404 }));
-    const s = this.snap;
-    const age = Date.now() - (s?.ts ?? 0);
-    if (s && (s.pending || age < (s.failed ? SNAPSHOT_ERROR_CACHE_MS : SNAPSHOT_CACHE_MS))) return s.promise;
+    if (!this.source) return Promise.reject(notConfigured());
+    const cached = this.snap;
+    const maxAge = cached?.failed ? SNAPSHOT_ERROR_CACHE_MS : SNAPSHOT_CACHE_MS;
+    if (cached && (cached.pending || Date.now() - cached.ts < maxAge)) return cached.promise;
     const entry = { ts: Date.now(), pending: true, failed: false, promise: null };
-    const settle = (failed) => {
-      entry.pending = false;
-      entry.failed = failed;
-      entry.ts = Date.now();
-    };
+    const settle = (failed) => Object.assign(entry, { pending: false, failed, ts: Date.now() });
     entry.promise = this.source.snapshot().then(
-      (r) => (settle(false), r),
+      (picture) => {
+        settle(false);
+        return picture;
+      },
       (err) => {
         settle(true);
         throw err;
@@ -280,30 +345,34 @@ export class PrinterService extends EventEmitter {
     return entry.promise;
   }
 
-  /** MJPEG stream of the webcam (upstream response, to be piped to the browser). */
+  /**
+   * MJPEG stream of the webcam.
+   * @returns {Promise<import('node:stream').Readable>} upstream response, to be piped to the browser
+   * @throws {LocalizedError} without a printer (404) or with too many open streams
+   */
   async openStream() {
-    if (!this.source) throw new LocalizedError('printer.notConfigured', {}, { status: 404 });
-    if (this.activeStreams >= MAX_STREAMS) throw new Error('Zu viele gleichzeitige Streams');
-    const res = await this.source.openStream();
+    const source = this.requireSource();
+    if (this.activeStreams >= MAX_STREAMS) throw new LocalizedError('printer.tooManyStreams');
+    const res = await source.openStream();
     this.activeStreams++;
     res.on('close', () => this.activeStreams--);
     return res;
   }
 
-  /** Temperature curves of the last ~30 minutes. */
+  /** Temperature curves of the last ~30 minutes per sensor. */
   async temps() {
-    if (!this.source) throw new LocalizedError('printer.notConfigured', {}, { status: 404 });
-    return this.source.temps();
+    return this.requireSource().temps();
   }
 
   /**
-   * Controls the printer (Bambu Lab only): `pause`, `resume`, `stop`, `light` ({ on }) or
-   * `speed` ({ level }). The new state is pushed right away.
+   * Controls the printer (Bambu Lab only): `pause`, `resume`, `stop`, `light` ({ on }) or `speed`
+   * ({ level }). The new state is pushed right away.
+   * @throws {LocalizedError} without a printer (404), with the controls switched off (403) or from the source
    */
   async command(action, params = {}) {
-    if (!this.source) throw new LocalizedError('printer.notConfigured', {}, { status: 404 });
-    if (!this.controls() || !this.source.command) throw Object.assign(new Error('Steuerung des Druckers ist ausgeschaltet'), { status: 403 });
-    await this.source.command(action, params);
+    const source = this.requireSource();
+    if (!this.controls() || !source.command) throw new LocalizedError('printer.controlsDisabled', {}, { status: 403 });
+    await source.command(action, params);
     await this.poll();
   }
 }

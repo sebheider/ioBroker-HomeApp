@@ -1,0 +1,43 @@
+{
+  "id": "navimow",
+  "categories": ["mower"],
+  "vendor": "Segway Navimow",
+  "adapter": "navimow",
+  "units": {
+    "anchor": ["^navimow\\.\\d+\\.[^.]+\\.status\\.vehicleState$"],
+    "base": "strip:.status.vehicleState"
+  },
+  "devices": [
+    {
+      "type": "mower",
+      "id": "navimow_{path}",
+      "name": { "read": "general.name", "fallback": "names.mower" },
+      "room": { "named": "names.garden" },
+      "states": {
+        "state": "status.vehicleState",
+        "battery": "status.battery",
+        "progress": "location.mowingPercentage",
+        "area": "location.subtotalArea",
+        "weekArea": "location.mowingWeekArea",
+        "x": "location.postureX",
+        "y": "location.postureY",
+        "heading": "location.postureTheta",
+        "positionTime": "location.time",
+        "track": "mapTrack",
+        "frame": "mapFrame",
+        "station": "dockPosition",
+        "updated": "status.timestamp",
+        "model": "general.model",
+        "firmware": "general.firmware",
+        "start": "remote.start",
+        "pause": "remote.pause",
+        "resume": "remote.resume",
+        "home": "remote.dock",
+        "refresh": ["remote.Refresh", "remote.refresh"],
+        "resetMap": "remote.resetMap",
+        "online": "{instance}.info.connection"
+      },
+      "options": {}
+    }
+  ]
+}

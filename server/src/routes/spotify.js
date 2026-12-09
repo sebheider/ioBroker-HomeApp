@@ -1,12 +1,28 @@
 /**
  * Spotify Connect routes: playback state and commands, search, playlists, devices, queue, recently played,
  * and the OAuth login of the user's own Spotify app (login, callback, logout).
+ *
+ *   GET  /api/spotify                    player state, position advanced to this moment
+ *   POST /api/spotify/command            `{ action, …params }` (see spotify/commands.js)
+ *   GET  /api/spotify/search?q=          tracks, albums, artists and playlists
+ *   GET  /api/spotify/playlists|devices|queue|recent
+ *   GET  /api/spotify/login?origin=      redirect to Spotify's consent page
+ *   GET  /api/spotify/callback           Spotify's redirect back; stores the login
+ *   POST /api/spotify/logout             forgets the login
+ *   GET  /api/spotify/demo-cover/:n      covers of the demo catalogue (SVG)
+ *
+ * Everything goes through the SpotifyService (spotify/service.js). Errors are answered as `{ error }` in the
+ * language of the request; login and callback redirect to the settings page with the outcome instead.
  */
 import { LocalizedError, errorText } from '../i18n/index.js';
 
+/** How long browsers may cache a demo cover (seconds). */
+const DEMO_COVER_MAX_AGE_S = 86400;
+
 /**
+ * Registers the Spotify routes.
  * @param {import('express').Express} app
- * @param {import('./index.js').ApiDeps} deps
+ * @param {import('./index.js').ApiDeps} deps uses `store`, `spotify`, `broadcast` and `demoCoverSvg`
  */
 export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCoverSvg }) {
   /** JSON answer of a Spotify call; client errors keep their status (and Retry-After), the rest is a 502. */
@@ -25,6 +41,12 @@ export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCove
     broadcast({ t: 'config' });
   };
 
+  /** Back to the Spotify tab of the settings; baseUrl keeps the mount prefix of the web extension (/homeapp). */
+  const backToSettings = (req, res, params) => res.redirect(`${req.baseUrl}/?${new URLSearchParams({ tab: 'spotify', ...params })}#settings`);
+
+  /** Redirect that reports a failed login with its text in the language of the request. */
+  const loginFailed = (req, res, err) => backToSettings(req, res, { spotify: 'error', message: errorText(err).format(req.locale) });
+
   app.get('/api/spotify', (_req, res) => res.json(spotify.current()));
 
   app.post(
@@ -41,14 +63,11 @@ export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCove
   app.get('/api/spotify/queue', spotifyJson(() => spotify.queue()));
   app.get('/api/spotify/recent', spotifyJson(() => spotify.recent()));
 
-  // back to the settings page of the app; baseUrl keeps the mount prefix of the web extension (/homeapp)
-  const backToSettings = (req, res, params) => res.redirect(`${req.baseUrl}/?${new URLSearchParams({ tab: 'spotify', ...params })}#settings`);
-
   app.get('/api/spotify/login', (req, res) => {
     try {
       res.redirect(spotify.startLogin(store.effective.spotify.clientId, req.query.origin, Date.now(), req.baseUrl));
     } catch (err) {
-      backToSettings(req, res, { spotify: 'error', message: errorText(err).format(req.locale) });
+      loginFailed(req, res, err);
     }
   });
 
@@ -62,7 +81,7 @@ export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCove
     } catch (err) {
       console.warn(`[Spotify] login failed: ${err.message}`);
       if (err.cause) console.warn(err.cause);
-      backToSettings(req, res, { spotify: 'error', message: errorText(err).format(req.locale) });
+      loginFailed(req, res, err);
     }
   });
 
@@ -73,6 +92,6 @@ export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCove
   });
 
   app.get('/api/spotify/demo-cover/:n', (req, res) => {
-    res.set('Cache-Control', 'public, max-age=86400').type('image/svg+xml').send(demoCoverSvg(req.params.n));
+    res.set('Cache-Control', `public, max-age=${DEMO_COVER_MAX_AGE_S}`).type('image/svg+xml').send(demoCoverSvg(req.params.n));
   });
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { setLocale } from '../src/lib/i18n.ts';
+import { setLocale, t } from '../src/lib/i18n.ts';
 import {
   MOWER_STATE, appendTail, areaText, gridStep, headingDeg, mapBounds, mapRotation, mowerActivity, mowerStatus, parseFrame, parsePoint, parseTrack,
   pathOf, projection, rotateBounds, rotatePoint, suggestedCommands, unwrapDeg,
@@ -19,7 +19,7 @@ test('state texts of the navimow adapter (vehicleState and state) map to activit
   assert.equal(mowerActivity(undefined), 'unknown');
   assert.equal(mowerStatus('isRunning').label, 'Mäht');
   assert.equal(mowerStatus('isTurbo').label, 'isTurbo', 'unknown texts are shown as they are');
-  assert.equal(mowerStatus(null).label, MOWER_STATE.unknown.label);
+  assert.equal(mowerStatus(null).label, t(MOWER_STATE.unknown.label));
   assert.equal(MOWER_STATE.lifted.problem, true);
 });
 

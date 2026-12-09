@@ -1,6 +1,10 @@
 /**
- * The manifest of an external module (module.json, schema version 1, see docs/MODULES.md) and the
- * values of its settings.
+ * The manifest of an external module (module.json, schema version 1, see docs/MODULES.md and
+ * docs/module.schema.json) and the values of its settings.
+ *
+ * {@link validateManifest} checks an uploaded or installed manifest field by field and returns its clean
+ * form; every problem is an ExtensionError naming the field. {@link sanitizeExtensionSettings} cleans the
+ * values the admin stored for the setting slots of a module (config.json → `extensions`).
  */
 import { isObj } from '../util/object.js';
 import { bool, fail, list, number, text } from './fields.js';
@@ -11,6 +15,20 @@ export const MANIFEST_FILE = 'module.json';
 
 const MAX_SETTINGS = 30;
 const MAX_CARDS = 40;
+const MAX_OPTIONS = 30;
+const MAX_ID = 40;
+const MAX_KEY = 40;
+const MAX_LABEL = 60;
+const MAX_DESCRIPTION = 200;
+const MAX_TEXT_VALUE = 200;
+const MAX_UNIT = 12;
+const MAX_DECIMALS = 4;
+const MAX_CARD_TEXT = 1000;
+const MAX_CONFIRM = 120;
+/** Widget size in grid cells: [width 1–12, height 1–24]; default [4, 3]. */
+const MAX_WIDGET_WIDTH = 12;
+const MAX_WIDGET_HEIGHT = 24;
+const DEFAULT_WIDGET_SIZE = [4, 3];
 
 /** Ids that would be confusing next to the pages and built-in modules of the app. */
 const RESERVED_IDS = new Set([
@@ -21,123 +39,154 @@ const RESERVED_IDS = new Set([
 export const SETTING_TYPES = ['datapoint', 'text', 'number', 'boolean', 'select'];
 export const CARD_TYPES = ['value', 'switch', 'slider', 'button', 'text'];
 
+/** The field must be an object. */
+function object(v, field) {
+  if (!isObj(v)) fail('extensions.fieldNotObject', { field });
+  return v;
+}
+
+/** The field must be one of `values`. */
+function oneOf(v, field, values) {
+  if (!values.includes(v)) fail('extensions.fieldNotOneOf', { field, values: values.join(', ') });
+  return v;
+}
+
+/** Path of an HTML entry file of the package. */
 function entryPath(v, field, files) {
   const raw = text(v, field, { max: MAX_PATH, required: true });
   const rel = safePath(raw);
-  if (!rel) fail(`"${field}" muss ein relativer Dateipfad im Paket sein`);
-  if (extOf(rel) !== '.html') fail(`"${field}" muss auf eine .html-Datei zeigen`);
-  if (files && !files.has(rel)) fail(`"${field}": Datei "${rel}" fehlt im Paket`);
+  if (!rel) fail('extensions.entryNotRelative', { field });
+  if (extOf(rel) !== '.html') fail('extensions.entryNotHtml', { field });
+  if (files && !files.has(rel)) fail('extensions.entryMissing', { field, file: rel });
   return rel;
+}
+
+/** Range and default of a number setting. */
+function numberSetting(s, field) {
+  const min = number(s.min, `${field}.min`);
+  const max = number(s.max, `${field}.max`);
+  if (min !== undefined && max !== undefined && min > max) fail('extensions.minGreaterThanMax', { field });
+  const step = number(s.step, `${field}.step`);
+  if (step !== undefined && step <= 0) fail('extensions.fieldNotPositive', { field: `${field}.step` });
+  const def = number(s.default, `${field}.default`);
+  if (def !== undefined && ((min !== undefined && def < min) || (max !== undefined && def > max))) fail('extensions.defaultOutOfRange', { field: `${field}.default` });
+  const out = { default: def ?? null, unit: text(s.unit, `${field}.unit`, { max: MAX_UNIT }) };
+  if (min !== undefined) out.min = min;
+  if (max !== undefined) out.max = max;
+  if (step !== undefined) out.step = step;
+  return out;
+}
+
+/** Choices and default of a select setting (the default is the first choice unless given). */
+function selectSetting(s, field) {
+  const options = list(s.options, `${field}.options`, MAX_OPTIONS).map((o, j) => {
+    if (!isObj(o)) fail('extensions.optionNotObject', { field: `${field}.options[${j}]` });
+    return {
+      value: text(o.value, `${field}.options[${j}].value`, { max: MAX_LABEL, required: true }),
+      label: text(o.label, `${field}.options[${j}].label`, { max: MAX_LABEL, required: true }),
+    };
+  });
+  if (!options.length) fail('extensions.optionsEmpty', { field: `${field}.options` });
+  if (new Set(options.map((o) => o.value)).size !== options.length) fail('extensions.optionsDuplicate', { field: `${field}.options` });
+  const def = s.default === undefined ? options[0].value : s.default;
+  if (!options.some((o) => o.value === def)) fail('extensions.defaultNotAnOption', { field: `${field}.default` });
+  return { options, default: def };
 }
 
 /** One setting slot that the admin fills in (datapoint mapping, text, number, switch, choice). */
 function validateSetting(s, i, keys) {
   const field = `settings[${i}]`;
-  if (!isObj(s)) fail(`"${field}" muss ein Objekt sein`);
-  const key = text(s.key, `${field}.key`, { max: 40, required: true });
-  if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(key)) fail(`"${field}.key" darf nur Buchstaben, Ziffern und _ enthalten und muss mit einem Buchstaben beginnen`);
-  if (keys.has(key)) fail(`"${field}.key": "${key}" ist doppelt`);
+  object(s, field);
+  const key = text(s.key, `${field}.key`, { max: MAX_KEY, required: true });
+  if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(key)) fail('extensions.settingKeyInvalid', { field: `${field}.key` });
+  if (keys.has(key)) fail('extensions.settingKeyDuplicate', { field: `${field}.key`, key });
   keys.add(key);
-  if (!SETTING_TYPES.includes(s.type)) fail(`"${field}.type" muss einer der Werte ${SETTING_TYPES.join(', ')} sein`);
+  const type = oneOf(s.type, `${field}.type`, SETTING_TYPES);
   const out = {
     key,
-    type: s.type,
-    label: text(s.label, `${field}.label`, { max: 60, required: true }),
-    description: text(s.description, `${field}.description`, { max: 200 }),
+    type,
+    label: text(s.label, `${field}.label`, { max: MAX_LABEL, required: true }),
+    description: text(s.description, `${field}.description`, { max: MAX_DESCRIPTION }),
     required: bool(s.required, `${field}.required`),
   };
-  if (s.type === 'datapoint') out.write = bool(s.write, `${field}.write`);
-  if (s.type === 'text') out.default = text(s.default, `${field}.default`, { max: 200 });
-  if (s.type === 'boolean') out.default = bool(s.default, `${field}.default`);
-  if (s.type === 'number') {
-    const min = number(s.min, `${field}.min`);
-    const max = number(s.max, `${field}.max`);
-    if (min !== undefined && max !== undefined && min > max) fail(`"${field}": min ist größer als max`);
-    const step = number(s.step, `${field}.step`);
-    if (step !== undefined && step <= 0) fail(`"${field}.step" muss größer als 0 sein`);
-    let def = number(s.default, `${field}.default`);
-    if (def !== undefined && ((min !== undefined && def < min) || (max !== undefined && def > max))) fail(`"${field}.default" liegt außerhalb von min/max`);
-    def ??= null;
-    Object.assign(out, { default: def, unit: text(s.unit, `${field}.unit`, { max: 12 }) });
-    if (min !== undefined) out.min = min;
-    if (max !== undefined) out.max = max;
-    if (step !== undefined) out.step = step;
-  }
-  if (s.type === 'select') {
-    const options = list(s.options, `${field}.options`, 30).map((o, j) => {
-      if (!isObj(o)) fail(`"${field}.options[${j}]" muss ein Objekt mit value und label sein`);
-      return { value: text(o.value, `${field}.options[${j}].value`, { max: 60, required: true }), label: text(o.label, `${field}.options[${j}].label`, { max: 60, required: true }) };
-    });
-    if (!options.length) fail(`"${field}.options" braucht mindestens eine Auswahl`);
-    if (new Set(options.map((o) => o.value)).size !== options.length) fail(`"${field}.options" enthält doppelte Werte`);
-    const def = s.default === undefined ? options[0].value : s.default;
-    if (!options.some((o) => o.value === def)) fail(`"${field}.default" ist keine der Auswahlmöglichkeiten`);
-    Object.assign(out, { options, default: def });
+  if (type === 'datapoint') out.write = bool(s.write, `${field}.write`);
+  if (type === 'text') out.default = text(s.default, `${field}.default`, { max: MAX_TEXT_VALUE });
+  if (type === 'boolean') out.default = bool(s.default, `${field}.default`);
+  if (type === 'number') Object.assign(out, numberSetting(s, field));
+  if (type === 'select') Object.assign(out, selectSetting(s, field));
+  return out;
+}
+
+/** Unit and decimals of a value card. */
+function valueCard(c, field) {
+  const out = { unit: text(c.unit, `${field}.unit`, { max: MAX_UNIT }) };
+  const decimals = number(c.decimals, `${field}.decimals`);
+  if (decimals !== undefined) {
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > MAX_DECIMALS) fail('extensions.decimalsInvalid', { field: `${field}.decimals`, max: MAX_DECIMALS });
+    out.decimals = decimals;
   }
   return out;
 }
 
+/** Range, step and unit of a slider card (default 0–100 in steps of 1). */
+function sliderCard(c, field) {
+  const min = number(c.min, `${field}.min`) ?? 0;
+  const max = number(c.max, `${field}.max`) ?? 100;
+  const step = number(c.step, `${field}.step`) ?? 1;
+  if (min >= max) fail('extensions.minNotLessThanMax', { field });
+  if (step <= 0) fail('extensions.fieldNotPositive', { field: `${field}.step` });
+  return { min, max, step, unit: text(c.unit, `${field}.unit`, { max: MAX_UNIT }) };
+}
+
+/** Value written by a button card and its optional confirmation question. */
+function buttonCard(c, field) {
+  const valid = ['string', 'number', 'boolean'].includes(typeof c.value) && (typeof c.value !== 'number' || Number.isFinite(c.value));
+  if (!valid) fail('extensions.buttonValueInvalid', { field: `${field}.value` });
+  if (typeof c.value === 'string' && c.value.length > MAX_TEXT_VALUE) fail('extensions.fieldTooLong', { field: `${field}.value`, max: MAX_TEXT_VALUE });
+  return { value: c.value, confirm: text(c.confirm, `${field}.confirm`, { max: MAX_CONFIRM }) };
+}
+
 /** One ready-made card of a page or widget; datapoints are referenced by their setting key. */
 function validateCard(c, field, datapoints) {
-  if (!isObj(c)) fail(`"${field}" muss ein Objekt sein`);
-  if (!CARD_TYPES.includes(c.type)) fail(`"${field}.type" muss einer der Werte ${CARD_TYPES.join(', ')} sein`);
-  const out = { type: c.type, label: text(c.label, `${field}.label`, { max: 60 }) };
-  if (c.type === 'text') {
-    out.text = text(c.text, `${field}.text`, { max: 1000, required: true });
-    return out;
-  }
-  const key = text(c.datapoint, `${field}.datapoint`, { max: 40, required: true });
+  object(c, field);
+  const type = oneOf(c.type, `${field}.type`, CARD_TYPES);
+  const out = { type, label: text(c.label, `${field}.label`, { max: MAX_LABEL }) };
+  if (type === 'text') return { ...out, text: text(c.text, `${field}.text`, { max: MAX_CARD_TEXT, required: true }) };
+  const key = text(c.datapoint, `${field}.datapoint`, { max: MAX_KEY, required: true });
   const setting = datapoints.get(key);
-  if (!setting) fail(`"${field}.datapoint": "${key}" ist keine Einstellung vom Typ "datapoint"`);
-  if (c.type !== 'value' && !setting.write) fail(`"${field}": Einstellung "${key}" braucht "write": true, um schalten zu dürfen`);
+  if (!setting) fail('extensions.cardDatapointUnknown', { field: `${field}.datapoint`, key });
+  // every card but a value card writes its datapoint
+  if (type !== 'value' && !setting.write) fail('extensions.cardDatapointNotWritable', { field, key });
   out.datapoint = key;
-  if (c.type === 'value') {
-    out.unit = text(c.unit, `${field}.unit`, { max: 12 });
-    const decimals = number(c.decimals, `${field}.decimals`);
-    if (decimals !== undefined) {
-      if (!Number.isInteger(decimals) || decimals < 0 || decimals > 4) fail(`"${field}.decimals" muss eine ganze Zahl von 0 bis 4 sein`);
-      out.decimals = decimals;
-    }
-  }
-  if (c.type === 'slider') {
-    const min = number(c.min, `${field}.min`) ?? 0;
-    const max = number(c.max, `${field}.max`) ?? 100;
-    const step = number(c.step, `${field}.step`) ?? 1;
-    if (min >= max) fail(`"${field}": min muss kleiner als max sein`);
-    if (step <= 0) fail(`"${field}.step" muss größer als 0 sein`);
-    Object.assign(out, { min, max, step, unit: text(c.unit, `${field}.unit`, { max: 12 }) });
-  }
-  if (c.type === 'button') {
-    if (!['string', 'number', 'boolean'].includes(typeof c.value) || (typeof c.value === 'number' && !Number.isFinite(c.value))) {
-      fail(`"${field}.value" muss ein Text, eine Zahl oder true/false sein`);
-    }
-    if (typeof c.value === 'string' && c.value.length > 200) fail(`"${field}.value" darf höchstens 200 Zeichen lang sein`);
-    out.value = c.value;
-    out.confirm = text(c.confirm, `${field}.confirm`, { max: 120 });
-  }
+  if (type === 'value') Object.assign(out, valueCard(c, field));
+  if (type === 'slider') Object.assign(out, sliderCard(c, field));
+  if (type === 'button') Object.assign(out, buttonCard(c, field));
   return out;
+}
+
+/** Size of a widget in grid cells. */
+function widgetSize(size = DEFAULT_WIDGET_SIZE) {
+  const inRange = (v, max) => Number.isInteger(v) && v >= 1 && v <= max;
+  if (!Array.isArray(size) || size.length !== 2 || !inRange(size[0], MAX_WIDGET_WIDTH) || !inRange(size[1], MAX_WIDGET_HEIGHT)) {
+    fail('extensions.widgetSizeInvalid', { maxWidth: MAX_WIDGET_WIDTH, maxHeight: MAX_WIDGET_HEIGHT });
+  }
+  return [size[0], size[1]];
 }
 
 /** Page (own entry in the navigation) or widget (start page): either an HTML entry or cards. */
 function validatePart(p, where, datapoints, files) {
   if (p === undefined || p === null) return null;
-  if (!isObj(p)) fail(`"${where}" muss ein Objekt sein`);
+  object(p, where);
   const hasEntry = p.entry !== undefined;
-  const hasCards = p.cards !== undefined;
-  if (hasEntry === hasCards) fail(`"${where}" braucht genau eines von "entry" (eigene HTML-Datei) oder "cards" (fertige Kacheln)`);
+  if (hasEntry === (p.cards !== undefined)) fail('extensions.entryOrCards', { field: where });
   const out = {};
-  if (where === 'page') out.title = text(p.title, 'page.title', { max: 40 });
-  if (where === 'widget') {
-    const size = p.size === undefined ? [4, 3] : p.size;
-    if (!Array.isArray(size) || size.length !== 2 || !Number.isInteger(size[0]) || !Number.isInteger(size[1]) || size[0] < 1 || size[0] > 12 || size[1] < 1 || size[1] > 24) {
-      fail('"widget.size" muss [Breite 1–12, Höhe 1–24] in Rasterfeldern sein');
-    }
-    out.size = size;
-  }
-  if (hasEntry) out.entry = entryPath(p.entry, `${where}.entry`, files);
-  else {
+  if (where === 'page') out.title = text(p.title, `${where}.title`, { max: 40 });
+  if (where === 'widget') out.size = widgetSize(p.size);
+  if (hasEntry) {
+    out.entry = entryPath(p.entry, `${where}.entry`, files);
+  } else {
     const cards = list(p.cards, `${where}.cards`, MAX_CARDS);
-    if (!cards.length) fail(`"${where}.cards" braucht mindestens eine Kachel`);
+    if (!cards.length) fail('extensions.cardsEmpty', { field: `${where}.cards` });
     out.cards = cards.map((c, i) => validateCard(c, `${where}.cards[${i}]`, datapoints));
   }
   return out;
@@ -147,26 +196,27 @@ function validatePart(p, where, datapoints, files) {
  * Checks a manifest against schema version 1 and returns its clean form (unknown fields dropped).
  * @param {unknown} input parsed module.json
  * @param {Set<string>} [files] files of the package; entries must exist in it
- * @throws {ExtensionError} with a message that names the offending field
+ * @returns {object} the clean manifest
+ * @throws {import('./fields.js').ExtensionError} naming the offending field
  */
 export function validateManifest(input, files) {
-  if (!isObj(input)) fail('module.json muss ein JSON-Objekt sein');
-  if (input.manifestVersion !== MANIFEST_VERSION) fail(`"manifestVersion" muss ${MANIFEST_VERSION} sein (Schema-Version dieser App)`);
-  const id = text(input.id, 'id', { max: 40, required: true });
-  if (!/^[a-z][a-z0-9-]*[a-z0-9]$/.test(id)) fail('"id" darf nur Kleinbuchstaben, Ziffern und - enthalten (2–40 Zeichen, Beginn mit Buchstabe)');
-  if (RESERVED_IDS.has(id)) fail(`"id": "${id}" ist für die App reserviert`);
+  if (!isObj(input)) fail('extensions.manifestNotObject');
+  if (input.manifestVersion !== MANIFEST_VERSION) fail('extensions.manifestVersionUnsupported', { version: MANIFEST_VERSION });
+  const id = text(input.id, 'id', { max: MAX_ID, required: true });
+  if (!/^[a-z][a-z0-9-]*[a-z0-9]$/.test(id)) fail('extensions.idInvalid', { max: MAX_ID });
+  if (RESERVED_IDS.has(id)) fail('extensions.idReserved', { id });
   const version = text(input.version, 'version', { max: 40, required: true });
-  if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)) fail('"version" muss eine Versionsnummer wie 1.0.0 sein');
+  if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)) fail('extensions.versionInvalid');
   const homepage = text(input.homepage, 'homepage', { max: 200 });
-  if (homepage && !/^https?:\/\/[^\s]+$/i.test(homepage)) fail('"homepage" muss eine http(s)-Adresse sein');
+  if (homepage && !/^https?:\/\/[^\s]+$/i.test(homepage)) fail('extensions.homepageInvalid');
   const icon = text(input.icon, 'icon', { max: 30 }) || 'puzzle';
-  if (!/^[a-zA-Z]+$/.test(icon)) fail('"icon" muss ein Symbolname aus Buchstaben sein');
+  if (!/^[a-zA-Z]+$/.test(icon)) fail('extensions.iconInvalid');
   const keys = new Set();
   const settings = list(input.settings, 'settings', MAX_SETTINGS).map((s, i) => validateSetting(s, i, keys));
   const datapoints = new Map(settings.filter((s) => s.type === 'datapoint').map((s) => [s.key, s]));
   const page = validatePart(input.page, 'page', datapoints, files);
   const widget = validatePart(input.widget, 'widget', datapoints, files);
-  if (!page && !widget) fail('Ein Modul braucht "page" (eigene Seite) und/oder "widget" (Startseiten-Widget)');
+  if (!page && !widget) fail('extensions.pageOrWidgetMissing');
   return {
     manifestVersion: MANIFEST_VERSION,
     id,
@@ -182,18 +232,27 @@ export function validateManifest(input, files) {
   };
 }
 
-/** Values of the settings slots of one module: wrong types fall back to the manifest default. */
+/** A number from a number or numeric text, otherwise NaN. */
+const toNumber = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN);
+
+/**
+ * Values of the setting slots of one module: wrong types fall back to the manifest default, numbers are
+ * limited to their range, unknown keys are dropped.
+ * @param {{settings: object[]}} manifest clean manifest
+ * @param {unknown} input stored values
+ * @returns {Record<string, unknown>}
+ */
 export function sanitizeExtensionSettings(manifest, input) {
   const src = isObj(input) ? input : {};
   const out = {};
   for (const s of manifest.settings) {
     const v = src[s.key];
-    if (s.type === 'datapoint') out[s.key] = typeof v === 'string' ? v.trim().slice(0, 200) : '';
-    else if (s.type === 'text') out[s.key] = typeof v === 'string' ? v.slice(0, 200) : s.default;
+    if (s.type === 'datapoint') out[s.key] = typeof v === 'string' ? v.trim().slice(0, MAX_TEXT_VALUE) : '';
+    else if (s.type === 'text') out[s.key] = typeof v === 'string' ? v.slice(0, MAX_TEXT_VALUE) : s.default;
     else if (s.type === 'boolean') out[s.key] = typeof v === 'boolean' ? v : s.default;
     else if (s.type === 'select') out[s.key] = s.options.some((o) => o.value === v) ? v : s.default;
     else {
-      const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+      const n = toNumber(v);
       out[s.key] = Number.isFinite(n) ? Math.min(s.max ?? Infinity, Math.max(s.min ?? -Infinity, n)) : s.default;
     }
   }

@@ -4,6 +4,7 @@
  */
 import { isOn, useStore } from './store';
 import { toNum } from './format';
+import { t } from './i18n';
 import type { Device, DeviceType, Room } from './types';
 
 /** Empty device list with a stable reference (selectors must not return a new array each time). */
@@ -29,7 +30,7 @@ export function groupByRoom(devices: Device[], rooms: Room[]) {
     let g = groups.get(d.room);
     if (!g) {
       // devices that reference an unknown room are still shown
-      const room = known.get(d.room) ?? { id: d.room || 'none', name: d.room || 'Ohne Raum', icon: 'home' };
+      const room = known.get(d.room) ?? { id: d.room || 'none', name: d.room || t('common.noRoom'), icon: 'home' };
       g = { room, devices: [] };
       groups.set(room.id, g);
     }

@@ -1,0 +1,74 @@
+{
+  "id": "daikin-cloud",
+  "categories": ["heatpump", "climate"],
+  "vendor": "Daikin",
+  "adapter": "daikin-cloud",
+  "units": {
+    "anchor": ["^daikin-cloud\\.\\d+\\.[0-9a-f-]{36}\\."],
+    "base": "device"
+  },
+  "devices": [
+    {
+      "when": ["climateControl.onOffMode"],
+      "type": "climate",
+      "id": "daikin_{unit}",
+      "name": { "read": "climateControl.name", "fallback": "names.airConditioner", "format": "discovery.airConditionerNamed" },
+      "room": { "fromName": true },
+      "states": {
+        "power": "climateControl.onOffMode",
+        "mode": "climateControl.operationMode",
+        "current": "climateControl.sensoryData.roomTemperature",
+        "targetHeat": "climateControl.temperatureControl.operationModes.heating.setpoints.roomTemperature",
+        "targetCool": "climateControl.temperatureControl.operationModes.cooling.setpoints.roomTemperature",
+        "targetAuto": "climateControl.temperatureControl.operationModes.auto.setpoints.roomTemperature",
+        "fan": "climateControl.fanControl.operationModes.cooling.fanSpeed.currentMode"
+      },
+      "options": { "min": 16, "max": 30, "step": 1 },
+      "modes": {
+        "state": "climateControl.operationMode",
+        "labels": {
+          "fanOnly": ["names.modeFan", "fan"],
+          "heating": ["names.modeHeat", "flame"],
+          "cooling": ["names.modeCool", "snowflake"],
+          "auto": ["names.modeAuto", "sparkles"],
+          "dry": ["names.modeDry", "droplets"]
+        },
+        "targets": { "heating": "targetHeat", "cooling": "targetCool", "auto": "targetAuto" }
+      },
+      "fanModes": {
+        "state": "climateControl.fanControl.operationModes.cooling.fanSpeed.currentMode",
+        "labels": { "auto": "names.fanAuto", "quiet": "names.fanQuiet", "fixed": "discovery.fanFixed" }
+      }
+    },
+    {
+      "when": ["climateControlMainZone.onOffMode", "domesticHotWaterTank.onOffMode"],
+      "type": "heatpump",
+      "id": "daikin_{unit}",
+      "name": { "fallback": "names.heatPump" },
+      "room": { "named": "names.utilityRoom" },
+      "states": {
+        "power": "climateControlMainZone.onOffMode",
+        "mode": "climateControlMainZone.operationMode",
+        "flowTemp": "climateControlMainZone.sensoryData.leavingWaterTemperature",
+        "outsideTemp": "climateControlMainZone.sensoryData.outdoorTemperature",
+        "dhwTemp": "domesticHotWaterTank.sensoryData.tankTemperature",
+        "dhwTarget": "domesticHotWaterTank.temperatureControl.operationModes.heating.setpoints.domesticHotWaterTemperature"
+      },
+      "options": {},
+      "optionsFromObjects": {
+        "dhwMin": { "state": "domesticHotWaterTank.temperatureControl.operationModes.heating.setpoints.domesticHotWaterTemperature", "attribute": "min", "default": 30 },
+        "dhwMax": { "state": "domesticHotWaterTank.temperatureControl.operationModes.heating.setpoints.domesticHotWaterTemperature", "attribute": "max", "default": 65 }
+      },
+      "modes": {
+        "state": "climateControlMainZone.operationMode",
+        "labels": {
+          "fanOnly": ["names.modeFan", "fan"],
+          "heating": ["names.modeHeat", "flame"],
+          "cooling": ["names.modeCool", "snowflake"],
+          "auto": ["names.modeAuto", "sparkles"],
+          "dry": ["names.modeDry", "droplets"]
+        }
+      }
+    }
+  ]
+}

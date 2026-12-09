@@ -11,7 +11,7 @@ export function ForecastCard({ web }: { web: WeatherData }) {
   if (web.daily.length < 2) return null;
   return (
     <div className="glass tone-cool p-4 sm:p-5 h-full flex flex-col">
-      <CardTitle icon={<CloudSun size={15} />}>{t('Nächste 3 Tage')}</CardTitle>
+      <CardTitle icon={<CloudSun size={15} />}>{t('common.next3Days')}</CardTitle>
       <ForecastContent web={web} />
     </div>
   );
@@ -38,7 +38,7 @@ export function ForecastContent({ web }: { web: WeatherData }) {
           <div key={d.t} className="rounded-2xl bg-white/5 border border-line p-3">
             <div className="flex items-center gap-3">
               <div className="w-14">
-                <div className="font-semibold">{i === 0 ? t('Morgen') : fmtTime(inDay, tz, { weekday: 'short' })}</div>
+                <div className="font-semibold">{i === 0 ? t('common.tomorrow') : fmtTime(inDay, tz, { weekday: 'short' })}</div>
                 <div className="text-[0.7rem] text-muted">{fmtTime(inDay, tz, { day: '2-digit', month: '2-digit' })}</div>
               </div>
               <MiniWeatherIcon kind={c.kind} size={30} color={c.tone} />

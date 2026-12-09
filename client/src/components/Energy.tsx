@@ -76,15 +76,15 @@ export function useEnergySeries(hours: number) {
   const st = cfg?.states ?? NO_STATES;
   const { data } = useHistory(hours > 0 ? HISTORY_KEYS.map((k) => st[k]).filter(Boolean) : [], hours);
   const series = (key: string, label: string, color: string, factor = 1, line = false): ChartSeries | null =>
-    st[key] ? { id: key, label, color, line, data: (data[st[key]] ?? []).map(([t, v]) => [t, v * factor] as [number, number]) } : null;
+    st[key] ? { id: key, label: t(label), color, line, data: (data[st[key]] ?? []).map(([t, v]) => [t, v * factor] as [number, number]) } : null;
   const present = (list: (ChartSeries | null)[]) => list.filter(Boolean) as ChartSeries[];
   return {
-    power: present([series('production', 'Solar', '#facc15'), series('consumption', 'Verbrauch', '#a78bfa', 1, true)]),
+    power: present([series('production', 'common.solar', '#facc15'), series('consumption', 'common.consumption', '#a78bfa', 1, true)]),
     flow: present([
-      series('grid', 'Netz (+ Bezug)', '#38bdf8', cfg?.gridInvert ? -1 : 1, true),
-      series('battery', 'Batterie (+ Entladen)', '#34d399', cfg?.batteryInvert ? -1 : 1, true),
+      series('grid', 'energy.gridImportPositive', '#38bdf8', cfg?.gridInvert ? -1 : 1, true),
+      series('battery', 'energy.batteryDischargingPositive', '#34d399', cfg?.batteryInvert ? -1 : 1, true),
     ]),
-    soc: present([series('batterySoc', 'Ladestand', '#34d399')]),
+    soc: present([series('batterySoc', 'energy.chargeLevel', '#34d399')]),
   };
 }
 
@@ -167,8 +167,8 @@ export function EnergyFlow({ e, bold = false }: { e: EnergyValues; bold?: boolea
 
   // the nodes are HTML elements on top of the SVG, positioned in percent of the box
   const pct = (p: readonly number[]) => ({ x: (p[0] / W) * 100, y: (p[1] / H) * 100 });
-  const batLabel = e.battery > IDLE_W ? t('Entlädt') : e.battery < -IDLE_W ? t('Lädt') : t('Bereit');
-  const gridLabel = e.grid > IDLE_W ? t('Netzbezug') : e.grid < -IDLE_W ? t('Einspeisung') : t('Netz');
+  const batLabel = e.battery > IDLE_W ? t('energy.discharging') : e.battery < -IDLE_W ? t('common.charging') : t('common.ready');
+  const gridLabel = e.grid > IDLE_W ? t('common.gridImport') : e.grid < -IDLE_W ? t('common.gridExport') : t('common.grid');
 
   return (
     <div className={`flow-box relative w-full max-w-xl mx-auto ${bold ? 'flow-bold' : ''}`} style={{ aspectRatio: `${W} / ${H}` }}>
@@ -184,13 +184,13 @@ export function EnergyFlow({ e, bold = false }: { e: EnergyValues; bold?: boolea
           );
         })}
       </svg>
-      <Node {...pct(pos.pv)} icon={<Sun size={34} className={e.pv > IDLE_W ? 'anim-spin' : ''} style={e.pv > IDLE_W ? { animationDuration: '14s' } : undefined} />} label="Solar" watts={e.pv} color="#facc15" active={e.pv > IDLE_W} sub={e.dailyYield !== null ? t('heute {yield} kWh', { yield: num(e.dailyYield, 1) }) : undefined} caption="right" />
+      <Node {...pct(pos.pv)} icon={<Sun size={34} className={e.pv > IDLE_W ? 'anim-spin' : ''} style={e.pv > IDLE_W ? { animationDuration: '14s' } : undefined} />} label={t('common.solar')} watts={e.pv} color="#facc15" active={e.pv > IDLE_W} sub={e.dailyYield !== null ? t('common.yieldKwhToday', { yield: num(e.dailyYield, 1) }) : undefined} caption="right" />
       {e.hasGrid && <Node {...pct(pos.grid)} icon={<PlugZap size={30} />} label={gridLabel} watts={e.grid} color={e.grid < 0 ? '#38bdf8' : '#94a3b8'} active={Math.abs(e.grid) > IDLE_W} />}
-      <Node {...pct(pos.home)} icon={<House size={38} />} label={t('Haus')} watts={e.home} color="#a78bfa" active big caption={wb ? 'left' : 'below'} />
+      <Node {...pct(pos.home)} icon={<House size={38} />} label={t('energy.home')} watts={e.home} color="#a78bfa" active big caption={wb ? 'left' : 'below'} />
       {e.hasBattery && (
         <Node {...pct(pos.bat)} icon={<BatteryCharging size={30} className={e.battery < -IDLE_W ? 'anim-bob' : ''} />} label={batLabel} watts={e.battery} color="#34d399" active={Math.abs(e.battery) > IDLE_W} sub={e.soc !== null ? `${Math.round(e.soc)} %` : undefined} />
       )}
-      {e.wallbox !== null && <Node {...pct(pos.wb)} icon={<Car size={30} />} label="Wallbox" watts={e.wallbox} color="#22d3ee" active={e.wallbox > IDLE_W} />}
+      {e.wallbox !== null && <Node {...pct(pos.wb)} icon={<Car size={30} />} label={t('energy.evCharger')} watts={e.wallbox} color="#22d3ee" active={e.wallbox > IDLE_W} />}
     </div>
   );
 }

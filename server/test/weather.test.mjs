@@ -34,6 +34,7 @@ test('demoForecast has the same shape', () => {
   assert.equal(f.daily.length, 4);
   assert.ok(f.hourly.length >= 48 && f.nowcast.length === 12);
   assert.ok(f.daily[0].sunrise < f.daily[0].sunset);
+  assert.deepEqual(Object.keys(f.current).sort(), Object.keys(normalizeForecast(RAW).current).sort());
 });
 
 test('validCoords', () => {
@@ -76,8 +77,21 @@ test('forecast is cached, de-duplicated and served stale when the internet fails
   const stale = await svc.forecast(48.14, 11.58);
   assert.equal(stale.stale, true);
   assert.equal(stale.current.temp, 10.3);
+  assert.equal(stale.error.format('en'), 'The weather service answered with error 500');
+  assert.equal(stale.error.format('de'), 'Wetterdienst antwortet mit Fehler 500');
   // a location without cached data reports the error
-  await assert.rejects(svc.forecast(1, 1));
+  await assert.rejects(svc.forecast(1, 1), { message: 'The weather service answered with error 500' });
+});
+
+test('geocode asks for place names in the given language, by default the server language', async () => {
+  const urls = [];
+  const svc = new WeatherService(async (url) => {
+    urls.push(new URL(url).searchParams.get('language'));
+    return jsonResponse({});
+  });
+  await svc.geocode('Hamburg', 'en');
+  await svc.geocode('Hamburg');
+  assert.deepEqual(urls, ['en', 'de']);
 });
 
 test('geocode maps results and ignores short queries', async () => {

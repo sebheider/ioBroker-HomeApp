@@ -63,7 +63,7 @@ export function DeviceSection({ icon, title, devices, wide = false, showCount = 
       <div className="flex items-center gap-2 mb-3 text-muted">
         {icon}
         <h2 className="section-title">{title}</h2>
-        {showCount && <span className="text-xs">· {devices.length === 1 ? t('{count} Gerät', { count: devices.length }) : t('{count} Geräte', { count: devices.length })}</span>}
+        {showCount && <span className="text-xs">· {devices.length === 1 ? t('devices.countDevice', { count: devices.length }) : t('devices.countDevices', { count: devices.length })}</span>}
       </div>
       <Stagger className={wide ? 'grid-wide' : 'grid-cards'}>
         <DeviceTiles devices={devices} />

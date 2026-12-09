@@ -18,8 +18,8 @@ export function ClimateView() {
   if (!shown.length) {
     return (
       <div>
-        <PageHeader title={t('Klima & Heizung')} />
-        <Empty icon={<Flame size={28} />} title={t('Keine Heizgeräte vorhanden')} text={t('Thermostate, Klimaanlagen und die Wärmepumpe kannst du in den Einstellungen hinzufügen.')}>
+        <PageHeader title={t('climate.climateHeating')} />
+        <Empty icon={<Flame size={28} />} title={t('climate.noHeatingDevicesFound')} text={t('climate.addThermostatsAirConditionersAnd')}>
           <OpenSettingsButton />
         </Empty>
       </div>
@@ -30,7 +30,7 @@ export function ClimateView() {
   const systems = shown.filter((d) => d.type === 'heatpump' || d.type === 'climate').length;
   return (
     <div>
-      <PageHeader title={t('Klima & Heizung')} subtitle={t('{thermostats} Thermostate · {systems} Systeme', { thermostats, systems })} />
+      <PageHeader title={t('climate.climateHeating')} subtitle={t('climate.thermostatsThermostatsSystemsSystems', { thermostats, systems })} />
       {/* groups of heat pumps / air conditioners use the wider grid for their larger cards */}
       <div className="section-flow">
         {groups.map((g) => <DeviceSection key={g.key} icon={<Icon name={g.icon} size={16} />} title={g.title} devices={g.devices} wide={isSystemGroup(g)} />)}

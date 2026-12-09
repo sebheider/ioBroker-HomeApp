@@ -30,8 +30,11 @@ const NAVIMOW_STATES = {
   resetMap: ['remote.resetMap'],
 };
 
-/** Adds the mowers; their names are read from the devices. */
-export async function discoverNavimow({ byId, rooms, add, matching, read }) {
+/**
+ * Adds the mowers (room "Garden"); their names are read from the devices.
+ * @param {import('../discovery.js').DiscoveryContext} ctx
+ */
+export async function discoverNavimow({ byId, rooms, add, matching, read, t }) {
   // every mower lives under navimow.<instance>.<serial>; its state is the anchor
   for (const o of matching(/^navimow\.\d+\.[^.]+\.status\.vehicleState$/)) {
     const base = o.id.slice(0, -'.status.vehicleState'.length);
@@ -42,7 +45,7 @@ export async function discoverNavimow({ byId, rooms, add, matching, read }) {
       if (suffix) states[key] = `${base}.${suffix}`;
     }
     if (byId.has(`${instance}.info.connection`)) states.online = `${instance}.info.connection`;
-    const name = String((await read(`${base}.general.name`)) || 'Mähroboter');
-    add({ id: `navimow_${slug(base.split('.').slice(1).join('_'))}`, type: 'mower', name, states, options: {} }, rooms.key('Garten', null));
+    const name = String((await read(`${base}.general.name`)) || t('names.mower'));
+    add({ id: `navimow_${slug(base.split('.').slice(1).join('_'))}`, type: 'mower', name, states, options: {} }, rooms.named('names.garden'));
   }
 }

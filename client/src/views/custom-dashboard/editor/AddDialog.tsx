@@ -13,13 +13,13 @@ import { t } from '../../../lib/i18n';
 export function AddDialog({ open, onClose, onAdd, full }: { open: boolean; onClose: () => void; onAdd: (type: WidgetType, options?: WidgetOptions, size?: [number, number]) => void; full: boolean }) {
   const modules = useWidgetModules();
   return (
-    <Modal open={open} onClose={onClose} title={t('Widget hinzufügen')} wide>
-      {full && <p className="text-sm text-rose-400 mb-3">{t('Die Startseite hat bereits {count} Widgets.', { count: MAX_WIDGETS })}</p>}
+    <Modal open={open} onClose={onClose} title={t('customDashboard.addWidget')} wide>
+      {full && <p className="text-sm text-rose-400 mb-3">{t('customDashboard.theDashboardAlreadyHasCount', { count: MAX_WIDGETS })}</p>}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {WIDGET_TYPES.filter((type) => type !== 'extension' || modules.length > 0).map((type) => {
           const I = ICONS[type];
           const parts: { option: string; label: string; parts: readonly WidgetPart[] } | undefined = type === 'extension'
-            ? { option: 'extension', label: 'Modul', parts: modules.map((m) => ({ id: m.id, label: m.name, size: m.widget?.size ?? WIDGETS.extension.size })) }
+            ? { option: 'extension', label: WIDGETS.extension.label, parts: modules.map((m) => ({ id: m.id, label: m.name, size: m.widget?.size ?? WIDGETS.extension.size })) }
             : WIDGET_PARTS[type];
           return (
             <div key={type} className={`rounded-2xl border border-line hover:border-violet-400/50 transition ${parts ? 'sm:col-span-2 lg:col-span-3' : ''}`}>
@@ -31,10 +31,10 @@ export function AddDialog({ open, onClose, onAdd, full }: { open: boolean; onClo
                 </div>
               </button>
               {parts && (
-                <div className="flex flex-wrap gap-1.5 px-3 pb-3 -mt-1" role="group" aria-label={t('{label}: direkt hinzufügen', { label: t(WIDGETS[type].label) })}>
+                <div className="flex flex-wrap gap-1.5 px-3 pb-3 -mt-1" role="group" aria-label={t('customDashboard.addLabelDirectly', { label: t(WIDGETS[type].label) })}>
                   {parts.parts.map((p) => (
                     <button key={p.id} className="chip !text-xs disabled:opacity-50" disabled={full} onClick={() => onAdd(type, { [parts.option]: p.id }, type === 'extension' ? p.size : undefined)}>
-                      <Plus size={12} /> {t(p.label)}
+                      <Plus size={12} /> {type === 'extension' ? p.label : t(p.label)}
                     </button>
                   ))}
                 </div>

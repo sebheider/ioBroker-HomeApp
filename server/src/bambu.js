@@ -16,13 +16,15 @@
  *   - Control (pause, resume, stop, chamber light, speed level) through MQTT commands.
  * Bambu printers keep no temperature history, so the last 30 minutes are recorded here.
  *
- * {@link BambuSource} offers the same interface as the OctoPrint source (read, temps, snapshot,
- * openStream, close) plus `command` and `describe`, so {@link PrinterService} (octoprint.js) runs both.
+ * {@link BambuSource} offers the same interface as the OctoPrint source (read, temps, snapshot, openStream,
+ * close) plus `command`, `describe` and `reconfigure`, so the PrinterService (octoprint/service.js) runs
+ * both. Texts in the state (printer state, print stage, speed level, fans, nozzles, spools, errors) are
+ * localized texts (see bambu/labels.js and i18n/index.js), rendered in the language of each browser.
  *
  * Modules (this file only re-exports their public API):
  *   bambu/config.js        `bambu` section of the configuration
  *   bambu/models.js        model codes and names, features per model
- *   bambu/labels.js        German texts of states, print stages and speed levels
+ *   bambu/labels.js        localized texts of states, print stages, speed levels, fans, nozzles and spools
  *   bambu/values.js        lenient readers for report values
  *   bambu/hardware.js      AMS, fans, nozzles and temperatures of a report
  *   bambu/state.js         merging of partial reports, normalised printer state
@@ -33,8 +35,11 @@
  */
 export { BAMBU_CAMERAS, sanitizeBambu } from './bambu/config.js';
 export { firmwareOf, modelFromModules, modelName } from './bambu/models.js';
-export { GCODE_STATE_TEXT, SPEED_LEVELS, STAGES } from './bambu/labels.js';
-export { fanPercent, nozzleTypeName, readAms, readBambuTemps, readFans, readNozzles } from './bambu/hardware.js';
+export {
+  GCODE_STATE_KEYS, SPEED_LEVEL_KEYS, STAGE_KEYS, externalSpoolLabel, fanLabel, gcodeStateText, isSpeedLevel, nozzleLabel, nozzleTypeName,
+  speedLevelText, stageText,
+} from './bambu/labels.js';
+export { fanPercent, readAms, readBambuTemps, readFans, readNozzles } from './bambu/hardware.js';
 export { CANCELLED_ERROR, bambuState, errorCode, hmsList, mergeReport, normalizeBambu } from './bambu/state.js';
 export { JPEG_PORT, RTSP_PORT, JpegFrameParser, cameraKind, jpegAuthPacket, jpegProducer, rtspProducer, urlProducer } from './bambu/camera.js';
 export { FrameCamera } from './bambu/frame-camera.js';

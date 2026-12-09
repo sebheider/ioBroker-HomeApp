@@ -1,0 +1,25 @@
+{
+  "id": "e3dc-rscp",
+  "categories": ["pv"],
+  "vendor": "E3/DC",
+  "adapter": "e3dc-rscp",
+  "units": {
+    "anchor": ["^e3dc-rscp\\.\\d+\\.EMS\\.POWER_PV$"],
+    "base": "parent",
+    "first": true
+  },
+  "energy": {
+    "batteryInvert": true,
+    "gridInvert": false,
+    "states": {
+      "production": "POWER_PV",
+      "consumption": "POWER_HOME",
+      "grid": "POWER_GRID",
+      "battery": "POWER_BAT",
+      "batterySoc": "BAT_SOC",
+      "wallbox": "POWER_WB_ALL",
+      "autarky": "AUTARKY",
+      "selfConsumption": "SELF_CONSUMPTION"
+    }
+  }
+}

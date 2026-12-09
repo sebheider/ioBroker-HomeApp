@@ -119,9 +119,10 @@ export const getServerLocale = () => serverLocale;
  *
  * Order: an explicit app language (`de` / `en`) -> the system language if supported -> English if a
  * system language is known but not supported (e.g. `fr`) -> the source language when nothing is known
- * (a standalone server without any language hint keeps its historic German output).
+ * (e.g. the development server, which has no ioBroker system language).
  * @param {unknown} preference app setting `app.language` (`auto`, `de`, `en`)
- * @param {unknown} systemLanguage ioBroker system language (`system.config` -> `common.language`) or SYSTEM_LANGUAGE
+ * @param {unknown} systemLanguage ioBroker system language (`system.config` -> `common.language`, see lib/web.js)
+ * @returns {'de'|'en'}
  */
 export function resolveServerLocale(preference, systemLanguage) {
   const explicit = normalizeLocale(preference);
@@ -131,7 +132,9 @@ export function resolveServerLocale(preference, systemLanguage) {
 }
 
 /**
- * Sets the server language (called whenever the configuration is applied).
+ * Sets the server language (called whenever the configuration is applied, see app/apply-config.js).
+ * @param {unknown} preference app setting `app.language`
+ * @param {unknown} [systemLanguage] ioBroker system language
  * @returns {string} the resolved locale
  */
 export function setServerLocale(preference, systemLanguage) {

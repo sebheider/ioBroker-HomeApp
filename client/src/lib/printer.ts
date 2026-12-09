@@ -6,35 +6,35 @@
 import type { BambuDetails, PrinterData, PrinterPopupEvent, PrinterPopupReason, PrinterStateKey } from './types';
 import { t, intlLocale } from './i18n.ts';
 
-/** German label and accent colour per printer state. */
+/** Label (catalog key) and accent colour per printer state. */
 export const PRINTER_STATE: Record<PrinterStateKey, { label: string; color: string }> = {
-  offline: { label: 'Getrennt', color: '#94a3b8' },
-  connecting: { label: 'Verbindet …', color: '#38bdf8' },
-  idle: { label: 'Bereit', color: '#34d399' },
-  printing: { label: 'Druckt', color: '#22d3ee' },
-  pausing: { label: 'Pausiert …', color: '#fbbf24' },
-  paused: { label: 'Pausiert', color: '#fbbf24' },
-  cancelling: { label: 'Bricht ab …', color: '#fb923c' },
-  finishing: { label: 'Schließt ab …', color: '#34d399' },
-  error: { label: 'Fehler', color: '#f43f5e' },
-  unknown: { label: 'Unbekannt', color: '#94a3b8' },
+  offline: { label: 'common.disconnected', color: '#94a3b8' },
+  connecting: { label: 'common.connecting', color: '#38bdf8' },
+  idle: { label: 'common.ready', color: '#34d399' },
+  printing: { label: 'printer.printing', color: '#22d3ee' },
+  pausing: { label: 'printer.pausing', color: '#fbbf24' },
+  paused: { label: 'common.paused', color: '#fbbf24' },
+  cancelling: { label: 'printer.cancelling', color: '#fb923c' },
+  finishing: { label: 'printer.finishing', color: '#34d399' },
+  error: { label: 'common.error', color: '#f43f5e' },
+  unknown: { label: 'common.unknown', color: '#94a3b8' },
 };
 
 /** Label and colour of the printer as a whole: an unreachable printer / OctoPrint wins over the printer state. */
 export function printerStatus(p: Pick<PrinterData, 'connected' | 'error' | 'state'> | null | undefined) {
-  if (!p) return { label: t('Nicht eingerichtet'), color: PRINTER_STATE.offline.color };
-  if (!p.connected) return p.error ? { label: t('Nicht erreichbar'), color: PRINTER_STATE.error.color } : { ...PRINTER_STATE.connecting, label: t(PRINTER_STATE.connecting.label) };
+  if (!p) return { label: t('printer.notConfigured'), color: PRINTER_STATE.offline.color };
+  if (!p.connected) return p.error ? { label: t('printer.unavailable'), color: PRINTER_STATE.error.color } : { ...PRINTER_STATE.connecting, label: t(PRINTER_STATE.connecting.label) };
   const state = PRINTER_STATE[p.state] ?? PRINTER_STATE.unknown;
   return { ...state, label: t(state.label) };
 }
 
 /** Title of the pop-up per reason. */
 export const POPUP_TITLE: Record<PrinterPopupReason, string> = {
-  interval: '3D-Druck läuft',
-  done: '3D-Druck fertig',
-  cancelled: '3D-Druck abgebrochen',
-  error: '3D-Druck mit Fehler beendet',
-  preview: 'Vorschau: 3D-Drucker',
+  interval: 'printer.n3dPrintInProgress',
+  done: 'printer.n3dPrintComplete',
+  cancelled: 'printer.n3dPrintCancelled',
+  error: 'printer.n3dPrintFailed',
+  preview: 'printer.preview3dPrinter',
 };
 
 /** Duration in seconds as "2 h 05 min", "45 min" or "< 1 min"; '–' if unknown. */
@@ -56,7 +56,7 @@ export function finishTime(secondsLeft: number | null | undefined, now = Date.no
   const days = Math.floor((end.getTime() - start.getTime()) / 86400000);
   const time = new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit' }).format(end);
   if (days <= 0) return time;
-  if (days === 1) return `${t('morgen')} ${time}`;
+  if (days === 1) return t('printer.tomorrowTime', { time });
   return `${new Intl.DateTimeFormat(intlLocale(), { weekday: 'short' }).format(end)} ${time}`;
 }
 
@@ -69,15 +69,15 @@ export const fileLabel = (name: string | null | undefined) =>
   String(name ?? '').replace(/(\.gcode)?\.3mf$/i, '').replace(/\.(gcode|gco|g|bgcode)$/i, '');
 
 /** Name of the connection kind for texts ("OctoPrint nicht erreichbar" / "Drucker nicht erreichbar"). */
-export const sourceName = (p: Pick<PrinterData, 'kind'> | null | undefined) => t(p?.kind === 'bambu' ? 'Drucker' : 'OctoPrint');
+export const sourceName = (p: Pick<PrinterData, 'kind'> | null | undefined) => t(p?.kind === 'bambu' ? 'printer.printer' : 'common.octoprint');
 
-/** German label and colour of a Bambu HMS message by severity. */
+/** Label (catalog key) and colour of a Bambu HMS message by severity. */
 export const HMS_SEVERITY: Record<BambuDetails['hms'][number]['severity'], { label: string; color: string }> = {
-  fatal: { label: 'Schwerer Fehler', color: '#f43f5e' },
-  serious: { label: 'Fehler', color: '#fb923c' },
-  common: { label: 'Hinweis', color: '#fbbf24' },
-  info: { label: 'Info', color: '#38bdf8' },
-  unknown: { label: 'Meldung', color: '#94a3b8' },
+  fatal: { label: 'printer.fatalError', color: '#f43f5e' },
+  serious: { label: 'common.error', color: '#fb923c' },
+  common: { label: 'common.notice', color: '#fbbf24' },
+  info: { label: 'printer.info', color: '#38bdf8' },
+  unknown: { label: 'printer.message', color: '#94a3b8' },
 };
 
 /** Bambu wiki page that explains the HMS codes (the code can be searched there). */
@@ -91,21 +91,21 @@ export function bambuJobLine(p: Pick<PrinterData, 'active' | 'bambu' | 'stateTex
   const b = p?.bambu;
   if (!b || !p?.active) return null;
   const stage = b.stage && b.stage !== p.stateText ? b.stage : null;
-  const parts = [b.layer && b.layer.total > 0 ? t('Schicht {current} / {total}', { current: b.layer.current, total: b.layer.total }) : null, stage];
+  const parts = [b.layer && b.layer.total > 0 ? t('printer.layerCurrentTotal', { current: b.layer.current, total: b.layer.total }) : null, stage];
   return parts.filter(Boolean).join(' · ') || null;
 }
 
 /** WiFi signal (dBm) as text with a rough quality: "-53 dBm (gut)". */
 export function wifiText(dbm: number | null | undefined): string | null {
   if (dbm == null || !Number.isFinite(dbm)) return null;
-  const q = t(dbm >= -55 ? 'sehr gut' : dbm >= -67 ? 'gut' : dbm >= -75 ? 'mäßig' : 'schwach');
+  const q = t(dbm >= -55 ? 'printer.excellent' : dbm >= -67 ? 'printer.good' : dbm >= -75 ? 'printer.fair' : 'printer.weak');
   return `${dbm} dBm (${q})`;
 }
 
 /** Humidity of an AMS: percent if known, otherwise the level 1 (wet) … 5 (dry) of older firmware. */
 export function amsHumidity(unit: Pick<BambuDetails['ams']['units'][number], 'humidity' | 'humidityLevel'>): string | null {
   if (unit.humidity != null) return `${unit.humidity} %`;
-  if (unit.humidityLevel != null && unit.humidityLevel > 0) return t('Stufe {level} von 5', { level: unit.humidityLevel });
+  if (unit.humidityLevel != null && unit.humidityLevel > 0) return t('printer.levelLevelOf5', { level: unit.humidityLevel });
   return null;
 }
 

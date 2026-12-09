@@ -71,7 +71,7 @@ function scheduleReconnect() {
 /** Fetches a one-time WebSocket token; the REST call carries the login of the ioBroker web adapter. */
 async function fetchToken(): Promise<string> {
   const response = await fetch(appPath('/api/ws-token'), { cache: 'no-store', headers: { 'Accept-Language': getLocale() } });
-  if (!response.ok) throw new Error(t('WebSocket-Anmeldung fehlgeschlagen ({status})', { status: response.status }));
+  if (!response.ok) throw new Error(t('app.websocketSignInFailedStatus', { status: response.status }));
   const { token } = (await response.json()) as { token: string };
   return token;
 }

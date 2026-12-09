@@ -21,7 +21,7 @@ export function SwitchCard({ d }: { d: Device }) {
         // a plug that draws power (or has no meter) counts as running: its icon moves and glows brighter
         glow={on ? (w === null || w > 0 ? 0.8 : 0.35) : undefined}
         iconClass={on && (w === null || w > 0) ? runningIconClass(d.icon || 'plug') : ''}
-        sub={w !== null && on ? `${powerText(w)}${w > 0 ? ` · ${t('läuft')}` : ''}` : on ? t('An') : t('Aus')}
+        sub={w !== null && on ? `${powerText(w)}${w > 0 ? ` · ${t('common.running')}` : ''}` : on ? t('devices.on') : t('devices.off')}
         right={<Toggle checked={on} onChange={(x) => set(d.states.power, x)} label={d.name} />}
       />
     </div>

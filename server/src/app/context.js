@@ -1,10 +1,13 @@
 /**
- * The integrations of the server and the state they share at runtime.
+ * The integrations of the app and the state they share at runtime.
  *
- * {@link createContext} builds every integration once (in a fixed order: the configuration first) and
- * returns them together with the shared state – the active state source and the alert rules of the
- * current configuration – and a few helpers that combine them. The other modules of app/ get this
- * context instead of module-level variables.
+ * {@link createContext} builds every integration once – the configuration first, because the others read
+ * it – and returns them together with the shared state (the active state source, the alert rules of the
+ * current configuration) and a few helpers that combine several integrations. The other modules of app/
+ * get this context instead of module-level variables; runtime.js wires them together.
+ *
+ * Nothing connects while the context is created: app/apply-config.js starts the integrations according to
+ * the configuration, {@link stopIntegrations} stops them again.
  */
 import path from 'node:path';
 import { AlertMonitor, jsonFileStore } from '../alerts.js';
@@ -13,6 +16,7 @@ import { ConfigStore, DATA_DIR } from '../config.js';
 import { DemoSource } from '../demo.js';
 import { ExtensionRegistry } from '../extensions.js';
 import { History } from '../history.js';
+import { IntegrationRegistry } from '../integrations/index.js';
 import { IoBrokerSource } from '../iobroker.js';
 import { KIOSK_PREFIX, KioskHub, isKioskId } from '../kiosk.js';
 import { MotionHub } from '../motion.js';
@@ -24,70 +28,89 @@ import { VentilationService } from '../ventilation.js';
 import { WasteService } from '../waste.js';
 import { WeatherService, demoForecast, validCoords } from '../weather.js';
 
+/** Unacknowledged alarms are kept here, so they survive a restart. */
+const ALERTS_FILE = 'alerts.json';
+/** Folder of the user's own integration profiles (see integrations/profiles.js). */
+const PROFILES_DIR = 'profiles';
+
 /**
  * Creates the integrations; nothing is connected before the configuration is applied (see apply-config.js).
- * @param {{adapter?: ioBroker.Adapter|null, systemLanguage?: string, moduleDir?: string}} [options]
- *   `adapter`: the adapter object web gave the extension (null without ioBroker, e.g. the dev server),
- *   `systemLanguage`: the ioBroker system language (texts without a browser, see i18n/index.js),
- *   `moduleDir`: folder of the installed external modules (default `<DATA_DIR>/modules`)
+ * @param {object} [options]
+ * @param {ioBroker.Adapter|null} [options.adapter] the adapter object web gave the extension (null without
+ *   ioBroker, e.g. the development server)
+ * @param {string} [options.systemLanguage] the ioBroker system language (texts without a browser, see
+ *   i18n/index.js)
+ * @param {string} [options.moduleDir] folder of the installed external modules (default `<DATA_DIR>/modules`)
  */
 export function createContext({ adapter = null, systemLanguage = '', moduleDir = path.join(DATA_DIR, 'modules') } = {}) {
-  const store = new ConfigStore(); // persisted configuration
-  // external modules installed through the settings page
-  const extensions = new ExtensionRegistry({ dir: path.resolve(moduleDir) }).load();
-  store.setExtensions(extensions);
-  for (const item of extensions.list()) if (item.error) console.error(`External module "${item.id}" is broken: ${item.error}`);
+  const store = new ConfigStore();
+  const extensions = loadExtensions(store, moduleDir);
+  // which ioBroker adapters the discovery knows (built-in and own profiles) and their state
+  const integrations = new IntegrationRegistry({ ownDir: path.join(DATA_DIR, PROFILES_DIR) });
   const iobroker = new IoBrokerSource(adapter); // the ioBroker states, through the adapter object of web
-  const demo = new DemoSource(); // simulated installation for demo mode
-  const surveillance = new SurveillanceClient();
+  const demo = new DemoSource(); // simulated installation of the demo mode
+  const surveillance = new SurveillanceClient(); // Synology Surveillance Station: cameras and motion events
   const history = new History(); // minute-resolution time series of numeric states
   const weather = new WeatherService(); // internet forecast, place search, radar index
   const printer = new PrinterService(); // 3D printer (OctoPrint or Bambu Lab, or a simulated one in demo mode)
   const spotify = new SpotifyService(); // Spotify Connect (Web API, or a simulated player in demo mode)
-  const motion = new MotionHub(
-    () => store.effective,
-    (id) => cameraList().find((c) => c.id === String(id))?.name,
-  ); // merges motion signals from all sources
-  /** The currently active state source: `iobroker` or `demo`. */
-  let source = demo;
   const kiosk = new KioskHub(); // local, read-only datapoints of the wall display agents (homeapp.kiosk.*)
-  /** Current value of any datapoint: kiosk sensors are local, everything else comes from the source. */
-  const stateValue = (id) => (isKioskId(id) ? kiosk.states.get(id) : source.states.get(id))?.val;
-  /** Alert rules of the current configuration (cached: they are checked on every state change). */
-  let alertRules = [];
-  const alerts = new AlertMonitor(
-    () => alertRules,
-    stateValue,
-    jsonFileStore(path.join(DATA_DIR, 'alerts.json')), // unacknowledged alarms survive a restart
-  ); // user-defined notifications
   const waste = new WasteService({ dataDir: DATA_DIR }); // waste collection calendar (ICS) -> hints
-  const ventilation = new VentilationService({
-    getConfig: () => store.effective,
-    getValue: stateValue,
-    // outdoor values when there is no weather station: current conditions of the internet weather
-    fetchOutdoor: async () => {
-      if (!store.effective.modules.weather) return null;
-      const w = store.effective.weather;
-      const pos = validCoords(w?.latitude, w?.longitude);
-      const f = pos ? await weather.forecast(pos.lat, pos.lon) : store.isDemo ? demoForecast() : null;
-      return f ? { temperature: f.current.temp, humidity: f.current.humidity } : null;
-    },
-    // wall displays that ever reported CO₂ take part automatically (an offline one has no current value)
-    getKioskAgents: () => kiosk.list().filter((a) => kiosk.states.has(`${KIOSK_PREFIX}${a.id}.co2`)),
-  });
   const pushover = new PushoverService(); // push notifications to phones
   /** Live notifications as last seen by the push notifications (new ones are sent, ended ones may send an all-clear). */
   const pushTracker = new AlertTracker();
 
+  /** The active state source: `iobroker` or `demo` (switched by apply-config.js). */
+  let source = demo;
+  /** Alert rules of the current configuration (cached: they are checked on every state change). */
+  let alertRules = [];
+
+  /** Current value of any datapoint: kiosk sensors are local, everything else comes from the source. */
+  const stateValue = (id) => (isKioskId(id) ? kiosk.states.get(id) : source.states.get(id))?.val;
+
   /** Cameras as shown in the app (Surveillance Station / demo + the user's overrides), see cameras.js. */
-  function cameraList() {
-    return buildCameraList({ configured: store.effective.cameras, isDemo: store.isDemo, reported: surveillance.cameras, recentMotion: motion.recent });
+  const cameraList = () =>
+    buildCameraList({ configured: store.effective.cameras, isDemo: store.isDemo, reported: surveillance.cameras, recentMotion: motion.recent });
+
+  /** Merges motion signals from all sources (Surveillance Station, webhook, ioBroker states). */
+  const motion = new MotionHub(
+    () => store.effective,
+    (id) => cameraList().find((camera) => camera.id === String(id))?.name,
+  );
+  /** User-defined notifications. */
+  const alerts = new AlertMonitor(() => alertRules, stateValue, jsonFileStore(path.join(DATA_DIR, ALERTS_FILE)));
+
+  /**
+   * Outdoor temperature and humidity for the ventilation advice when there is no weather station: the
+   * current conditions of the internet weather (the sample forecast in demo mode), null without a location.
+   */
+  async function outdoorConditions() {
+    const cfg = store.effective;
+    if (!cfg.modules.weather) return null;
+    const position = validCoords(cfg.weather?.latitude, cfg.weather?.longitude);
+    const forecast = position ? await weather.forecast(position.lat, position.lon) : store.isDemo ? demoForecast() : null;
+    return forecast ? { temperature: forecast.current.temp, humidity: forecast.current.humidity } : null;
   }
+
+  const ventilation = new VentilationService({
+    getConfig: () => store.effective,
+    getValue: stateValue,
+    fetchOutdoor: outdoorConditions,
+    // wall displays that ever reported CO₂ take part automatically (an offline one has no current value)
+    getKioskAgents: () => kiosk.list().filter((agent) => kiosk.states.has(`${KIOSK_PREFIX}${agent.id}.co2`)),
+  });
+
+  /** Connection state of the cameras; the demo cameras need no Surveillance Station. */
+  const surveillanceStatus = () =>
+    store.isDemo
+      ? { enabled: true, connected: true, error: null, cameras: store.effective.cameras.length, demo: true }
+      : surveillance.status();
 
   return {
     store,
     systemLanguage,
     extensions,
+    integrations,
     iobroker,
     demo,
     surveillance,
@@ -102,12 +125,14 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
     ventilation,
     pushover,
     pushTracker,
+    /** The active state source (`iobroker` or `demo`). */
     get source() {
       return source;
     },
     set source(next) {
       source = next;
     },
+    /** Alert rules of the current configuration (set by apply-config.js). */
     get alertRules() {
       return alertRules;
     },
@@ -122,7 +147,7 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
     statusPayload: () => ({
       demo: store.isDemo,
       source: source.status(),
-      surveillance: store.isDemo ? { enabled: true, connected: true, error: null, cameras: store.effective.cameras.length, demo: true } : surveillance.status(),
+      surveillance: surveillanceStatus(),
       printer: printer.status(),
       spotify: spotify.status(),
     }),
@@ -130,15 +155,31 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
 }
 
 /**
- * Stops every integration of a context (timers, connections) and persists the history. Used on shutdown by
- * the standalone server (index.js) and the ioBroker web extension (lib/web.js); the simulated wall display
- * (demo-kiosk.js) is not part of the context and is stopped by the caller.
+ * Loads the external modules installed through the settings page and attaches them to the configuration
+ * (their settings are cleaned against the manifests). A broken module is logged and listed with its error.
+ * @param {ConfigStore} store
+ * @param {string} moduleDir
+ */
+function loadExtensions(store, moduleDir) {
+  const extensions = new ExtensionRegistry({ dir: path.resolve(moduleDir) }).load();
+  store.setExtensions(extensions);
+  for (const item of extensions.list()) {
+    if (item.error) console.error(`External module "${item.id}" is broken: ${item.error}`);
+  }
+  return extensions;
+}
+
+/**
+ * Stops every integration of a context (timers, connections) and persists the history. The simulated wall
+ * display of the demo mode (demo-kiosk.js) is not part of the context and is stopped by its owner
+ * (runtime.js).
  * @param {ReturnType<typeof createContext>} ctx
  */
 export function stopIntegrations(ctx) {
   ctx.history.stop();
   ctx.iobroker.stop();
   ctx.demo.stop();
+  ctx.surveillance.stop();
   ctx.alerts.stop();
   ctx.printer.stop();
   ctx.spotify.stop();

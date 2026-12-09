@@ -19,10 +19,10 @@ const DEFAULT_WASTE: WasteConfig = { enabled: false, url: '', remindFrom: '17:00
 function ExpiryNote({ last }: { last: string | null | undefined }) {
   if (!last) return null;
   const left = daysUntil(last, new Date());
-  if (left > 21) return <p className="text-xs text-muted mt-1">{t('Termine bis {date}.', { date: new Date(`${last}T12:00`).toLocaleDateString(intlLocale()) })}</p>;
+  if (left > 21) return <p className="text-xs text-muted mt-1">{t('settings.waste.datesThroughDate', { date: new Date(`${last}T12:00`).toLocaleDateString(intlLocale()) })}</p>;
   return (
     <p className="text-xs text-amber-400 mt-1">
-      {t(left < 0 ? 'Der Kalender enthält keine künftigen Termine mehr' : 'Der Kalender endet in {count} Tagen', { count: left })} {t('– bitte die Adresse für das neue Jahr beim Entsorger abrufen und hier eintragen.')}
+      {t(left < 0 ? 'settings.waste.theCalendarHasNoFuture' : 'settings.waste.theCalendarEndsInCount', { count: left })} {t('settings.waste.pleaseGetTheAddressFor')}
     </p>
   );
 }
@@ -52,7 +52,7 @@ export function WasteTab({ draft, setDraft }: TabProps) {
         const p = await api.wastePreview(w.url);
         setPreview(p);
         if (p.url !== w.url) set({ url: p.url });
-        toast(t('{count} Termine gefunden', { count: p.count }), 'success');
+        toast(t('settings.waste.countDatesFound', { count: p.count }), 'success');
       },
       () => setPreview(null),
     );
@@ -61,7 +61,7 @@ export function WasteTab({ draft, setDraft }: TabProps) {
       const d = await api.wasteRefresh();
       setServer(d);
       if (d.error) toast(d.error, 'error');
-      else toast(t('Abfuhrkalender aktualisiert'), 'success');
+      else toast(t('settings.waste.wasteCalendarRefreshed'), 'success');
     });
 
   // kinds of waste: from the check of a new address, otherwise from the calendar the server holds
@@ -70,22 +70,22 @@ export function WasteTab({ draft, setDraft }: TabProps) {
   const last = preview ? preview.last : server?.last;
   return (
     <>
-      <Card title={t('Abfuhrkalender')} right={<Toggle checked={w.enabled} onChange={(v) => set({ enabled: v })} label={t('Müllabfuhr anzeigen')} />}>
+      <Card title={t('settings.waste.collectionCalendar')} right={<Toggle checked={w.enabled} onChange={(v) => set({ enabled: v })} label={t('settings.waste.showWasteCollection')} />}>
         <div className={`grid gap-4 ${dimUnless(w.enabled)}`}>
           <Field
-            label={t('Kalender-Adresse (ICS oder webcal)')}
-            hint={t('Beim Entsorger den Abfuhrkalender für die eigene Straße als „Kalender abonnieren“ / iCal-Link kopieren, z. B. https://entsorger.example/abfuhrkalender/…/ics')}
+            label={t('settings.waste.calendarUrlIcsOrWebcal')}
+            hint={t('settings.waste.copyTheIcalSubscriptionLink')}
             note={<ExpiryNote last={last} />}
           >
             <div className="flex gap-2">
               <input className="field flex-1" value={w.url} placeholder="https://…/ics" onChange={(e) => { set({ url: e.target.value }); setPreview(null); }} />
-              <button className="btn" disabled={busy || !w.url.trim()} onClick={test}><CalendarCheck size={15} /> {t('Testen')}</button>
+              <button className="btn" disabled={busy || !w.url.trim()} onClick={test}><CalendarCheck size={15} /> {t('settings.waste.test')}</button>
             </div>
           </Field>
-          {server?.error && !preview && <p className="text-xs text-amber-400">{t('Letzter Abruf: {error}', { error: server.error })}</p>}
+          {server?.error && !preview && <p className="text-xs text-amber-400">{t('settings.waste.lastFetchError', { error: server.error })}</p>}
           {next.length > 0 && (
             <div>
-              <div className="lbl">{t(preview ? 'Nächste Termine (Test)' : 'Nächste Termine')}{server?.demo && !preview ? ` – ${t('Beispielkalender (Demo-Modus)')}` : ''}</div>
+              <div className="lbl">{t(preview ? 'settings.waste.upcomingDatesTest' : 'settings.waste.upcomingDates')}{server?.demo && !preview ? ' – ' + t('settings.waste.sampleCalendarDemoMode') : ''}</div>
               <ul className="grid gap-1 text-sm">
                 {next.map((d) => (
                   <li key={d.date} className="flex items-center gap-3">
@@ -97,32 +97,32 @@ export function WasteTab({ draft, setDraft }: TabProps) {
             </div>
           )}
           <div>
-            <button className="btn !py-1 !text-xs" disabled={busy || !server?.enabled} onClick={refresh}><RotateCw size={13} /> {t('Jetzt neu abrufen')}</button>
+            <button className="btn !py-1 !text-xs" disabled={busy || !server?.enabled} onClick={refresh}><RotateCw size={13} /> {t('settings.waste.refreshNow')}</button>
             <span className="text-xs text-muted ml-2">
-              {server?.fetchedAt ? t('Zuletzt abgerufen {time};', { time: new Date(server.fetchedAt).toLocaleString(intlLocale(), { dateStyle: 'short', timeStyle: 'short' }) }) : ''}
-              {' '}{t('automatisch alle 6 Stunden (gespeicherte Adresse).')}
+              {server?.fetchedAt ? t('settings.waste.lastFetchedTime', { time: new Date(server.fetchedAt).toLocaleString(intlLocale(), { dateStyle: 'short', timeStyle: 'short' }) }) : ''}
+              {' '}{t('settings.waste.automaticallyEvery6HoursSaved')}
             </span>
           </div>
         </div>
       </Card>
 
-      <Card title={t('Erinnerung')}>
+      <Card title={t('settings.waste.reminder')}>
         <div className={`grid sm:grid-cols-3 gap-4 ${dimUnless(w.enabled)}`}>
-          <Field label={t('Am Vorabend ab')} hint={t('Hinweis „Morgen: …“')}>
+          <Field label={t('settings.waste.onTheEveningBeforeFrom')} hint={t('settings.waste.tomorrowNotice')}>
             <input className="field" type="time" value={w.remindFrom} onChange={(e) => set({ remindFrom: e.target.value || '17:00' })} />
           </Field>
-          <Field label={t('Am Abholtag bis')} hint={t('Hinweis „Heute: …“')}>
+          <Field label={t('settings.waste.onCollectionDayUntil')} hint={t('settings.waste.todayNotice')}>
             <input className="field" type="time" value={w.remindUntil} onChange={(e) => set({ remindUntil: e.target.value || '10:00' })} />
           </Field>
-          <Field label={t('Darstellung')}>
+          <Field label={t('common.display')}>
             <select className="field" value={w.severity} onChange={(e) => set({ severity: e.target.value as WasteConfig['severity'] })}>
-              <option value="warning">{t('Banner + Meldung (auffällig)')}</option>
-              <option value="info">{t('Nur in den Benachrichtigungen')}</option>
+              <option value="warning">{t('common.bannerNotificationProminent')}</option>
+              <option value="info">{t('common.onlyInNotifications')}</option>
             </select>
           </Field>
           <div className="sm:col-span-3">
-            <div className="lbl">{t('Erinnern an')}</div>
-            {kinds.length === 0 ? <p className="text-xs text-muted">{t('Nach dem Testen oder Speichern erscheinen hier die Abfallarten des Kalenders.')}</p> : (
+            <div className="lbl">{t('settings.waste.remindAbout')}</div>
+            {kinds.length === 0 ? <p className="text-xs text-muted">{t('settings.waste.wasteTypesFromTheCalendar')}</p> : (
               <div className="flex flex-wrap gap-2">
                 {kinds.map((k) => (
                   <label key={k.key} className={`chip cursor-pointer ${w.hidden.includes(k.key) ? '' : 'on'}`} title={k.summary}>
@@ -132,7 +132,7 @@ export function WasteTab({ draft, setDraft }: TabProps) {
                 ))}
               </div>
             )}
-            <p className="text-[0.7rem] text-muted mt-2">{t('Ausgeblendete Arten erscheinen weder als Hinweis noch im Widget.')}</p>
+            <p className="text-[0.7rem] text-muted mt-2">{t('settings.waste.hiddenWasteTypesAppearNeither')}</p>
           </div>
         </div>
       </Card>

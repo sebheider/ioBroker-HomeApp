@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
+import { localizeResponses } from '../src/i18n/index.js';
 import { registerApiRoutes } from '../src/routes/index.js';
 
 test('disabled modules reject direct API requests', async (t) => {
@@ -30,6 +31,7 @@ test('API routes use the active source and only accept configured state ids', as
   };
   const app = express();
   app.use(express.json());
+  app.use(localizeResponses());
   registerApiRoutes(app, {
     store: {
       publicConfig: () => ({ appName: 'Test' }),
@@ -57,10 +59,18 @@ test('API routes use the active source and only accept configured state ids', as
 
   const invalid = await fetch(`${base}/api/state`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'accept-language': 'en-GB,en;q=0.9' },
     body: JSON.stringify({ id: 'system.unknown', value: true }),
   });
   assert.equal(invalid.status, 400);
+  // the error is worded in the language of the request
+  assert.deepEqual(await invalid.json(), { error: 'Unknown datapoint' });
+  const german = await fetch(`${base}/api/state?lang=de`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id: 'system.unknown', value: true }),
+  });
+  assert.deepEqual([german.status, await german.json()], [400, { error: 'Unbekannter Datenpunkt' }]);
   assert.deepEqual(writes, []);
 
   const valid = await fetch(`${base}/api/state`, {

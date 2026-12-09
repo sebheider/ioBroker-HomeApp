@@ -34,7 +34,7 @@ A module can provide **its own page** (a navigation item at `#ext-<id>`) and/or 
 - **`cards`** – ready-made cards (value, switch, slider, button, text) that the app renders in its own design. A single `module.json` is all you need; no programming is required.
 - **`entry`** – a custom HTML page (with CSS, JavaScript, images, fonts). It runs in an isolated sandbox frame and communicates with the app exclusively through the Module SDK.
 
-Datapoints (ioBroker states) are **never** embedded in the module. Instead, the module declares named “slots” (for example, `water` for water temperature), and the administrator maps them to the actual datapoints in their installation under Settings. This allows the same module to work with ioBroker, Home Assistant and demo mode.
+Datapoints (ioBroker states) are **never** embedded in the module. Instead, the module declares named “slots” (for example, `water` for water temperature), and the administrator maps them to the actual datapoints in their installation under Settings. This allows the same module to work in any ioBroker installation and in demo mode.
 
 **Intentionally unsupported:** running code on the server, creating custom API routes or background services, accessing credentials, other settings or unmapped datapoints, and creating notifications or scenes. For these use cases, create a built-in module by changing the app source code.
 
@@ -131,7 +131,7 @@ Common fields: `key` (required, unique; letters, digits and `_`), `label` (requi
 
 | `type` | Display | Fields |
 |--------|---------|--------|
-| `value` | Datapoint value (numbers formatted using the German locale; `true`/`false` shown as “on”/“off”) | `datapoint`, `label`, `unit`, `decimals` (0–4) |
+| `value` | Datapoint value (numbers formatted in the regional format of the interface language; `true`/`false` shown as “on”/“off”) | `datapoint`, `label`, `unit`, `decimals` (0–4) |
 | `switch` | On/off switch | `datapoint` (with `write: true`), `label` |
 | `slider` | Slider | `datapoint` (with `write: true`), `label`, `min` (0), `max` (100), `step` (1), `unit` |
 | `button` | Button that writes a fixed value; the datapoint slot name is shown to its left | `datapoint` (with `write: true`), `label` (button text, defaults to “Trigger”), `value` (required), `confirm` (confirmation prompt) |
@@ -213,7 +213,7 @@ If you do not want to use the SDK, you can communicate directly using the `homea
 
 - **Update:** Install the same module (same `id`) with a higher or any other `version`. The files are replaced, while activation and settings are preserved; settings removed from the new version are deleted. If validation fails, the old version remains active.
 - **Remove:** Deletes the module files and its saved settings.
-- Packages are stored in `<DATA_DIR>/modules/<id>/` (in a container: `/data/modules`). Set `MODULES_DIR` to use a different directory. Module directories copied there manually are loaded at startup; invalid modules appear in the list with their error messages.
+- Packages are stored in the data folder of the HomeApp instance, `iobroker-data/homeapp.<n>/modules/<id>/`, and are therefore included in the ioBroker backup. Module directories copied there manually are loaded when HomeApp starts (for example, after restarting the web instance); invalid modules appear in the list with their error messages.
 
 ---
 

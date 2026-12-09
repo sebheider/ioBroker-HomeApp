@@ -30,15 +30,15 @@ export function MowerPanel({ d, compact = false }: { d: Device; compact?: boolea
   const beside = compact && size.w > size.h * 1.3;
   const kpis = (
     <div className={beside ? 'kiosk-kpis grid grid-rows-3 gap-2 w-[6.5rem] shrink-0 content-center' : 'grid grid-cols-3 gap-2 mt-2'}>
-      <Kpi label={t('Fortschritt')} value={progress == null ? '–' : `${num(progress, 0)} %`} color={status.color} />
-      <Kpi label={t('Akku')} value={battery == null ? '–' : `${num(battery, 0)} %`} color={battery != null && battery <= 20 ? C.alert : C.cyan} />
-      <Kpi label={t('Gemäht')} value={areaText(area)} color={C.amber} />
+      <Kpi label={t('common.progress')} value={progress == null ? '–' : `${num(progress, 0)} %`} color={status.color} />
+      <Kpi label={t('common.battery2')} value={battery == null ? '–' : `${num(battery, 0)} %`} color={battery != null && battery <= 20 ? C.alert : C.cyan} />
+      <Kpi label={t('dashboard.mowed')} value={areaText(area)} color={C.amber} />
     </div>
   );
   const map = hasMapData(v) ? (
     <MowerMap d={d} values={v} className={compact ? 'mower-map-fill' : 'mower-map-overview'} />
   ) : (
-    <span className="text-sm text-muted p-6">{t('Noch keine Kartendaten')}</span>
+    <span className="text-sm text-muted p-6">{t('dashboard.noMapDataYet')}</span>
   );
   return (
     <HudPanel

@@ -44,7 +44,7 @@ export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a
 
 /** Converts a hardware position range to the UI's 0..100 percent and back. */
 export function positionScale(min: number, max: number, invert = false) {
-  if (max <= min) throw new Error(t('Ungültiger Positionsbereich: Maximum muss größer als Minimum sein.'));
+  if (max <= min) throw new Error(t('format.invalidPositionRangeMaximumMust'));
   return {
     percent: (value: unknown) => {
       const percent = clamp((toNum(value, min) - min) / (max - min) * 100, 0, 100);
@@ -63,11 +63,11 @@ export const clockTime = (t: number | Date) => new Intl.DateTimeFormat(intlLocal
 /** Greeting that matches the time of day. */
 export function greeting(d = new Date()) {
   const h = d.getHours();
-  if (h < 5) return t('Gute Nacht');
-  if (h < 11) return t('Guten Morgen');
-  if (h < 17) return t('Guten Tag');
-  if (h < 22) return t('Guten Abend');
-  return t('Gute Nacht');
+  if (h < 5) return t('format.goodNight');
+  if (h < 11) return t('format.goodMorning');
+  if (h < 17) return t('format.goodAfternoon');
+  if (h < 22) return t('format.goodEvening');
+  return t('format.goodNight');
 }
 
 /** Relative time in seconds / minutes / hours, e.g. "vor 5 min". */

@@ -95,14 +95,14 @@ export function StandardDashboard() {
       {o.lightsOn.length > 0 && (
         <Rise>
           <SectionTitle
-            action={{ label: 'Alle Lichter', onClick: () => setView('lights') }}
+            action={{ label: 'dashboard.allLights', onClick: () => setView('lights') }}
             extra={
               <button className="btn !py-1.5 !text-xs" onClick={() => switchAllOff(o.lightsOn, set)}>
-                <Power size={13} /> {t('Alle aus')}
+                <Power size={13} /> {t('common.allOff')}
               </button>
             }
           >
-            {t('Eingeschaltet')}
+            {t('common.switchedOn')}
           </SectionTitle>
           <div className="grid-cards">
             <DeviceTiles devices={o.lightsOn.slice(0, 8)} />
@@ -112,7 +112,7 @@ export function StandardDashboard() {
 
       {o.devices.length === 0 && (
         <Rise>
-          <Empty icon={<LayoutGrid size={28} />} title={t('Noch keine Geräte eingerichtet')} text={t('Öffne die Einstellungen und lasse deine ioBroker-Installation automatisch erkennen.')}>
+          <Empty icon={<LayoutGrid size={28} />} title={t('dashboard.noDevicesConfiguredYet')} text={t('dashboard.openSettingsAndRunAutomatic')}>
             <OpenSettingsButton />
           </Empty>
         </Rise>

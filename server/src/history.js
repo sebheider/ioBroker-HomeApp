@@ -1,21 +1,36 @@
 /**
- * Time series store.
+ * Time series of the numeric datapoints, for the charts of the app.
  *
- * ioBroker only delivers current values, so the server records every numeric
- * state once per minute (48 h, in memory) and persists it every five minutes to
- * `<DATA_DIR>/history.json`. The charts of the app read from here, which works
- * independent of any history adapter in ioBroker.
+ * ioBroker only delivers current values, so the app records every numeric state once per minute and keeps
+ * the last 48 hours in memory; it works without any history adapter in ioBroker. The series are persisted
+ * every five minutes (and on shutdown) to `<DATA_DIR>/history.json`, so a restart keeps them.
+ *
+ * File format (also the in-memory format of {@link History#data}): `{ "<state id>": [[timestamp, value], …] }`,
+ * oldest point first, timestamps in ms, values rounded to two decimals.
+ *
+ * The runtime (app/runtime.js) starts the sampling with the states of the active source and of the wall
+ * displays; `GET /api/history` (routes/core.js) reads them with {@link History#query}.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR } from './config.js';
+import { DATA_DIR } from './config/paths.js';
 import { writeFileAtomic } from './util/fs.js';
 import { round } from './util/number.js';
 
 const FILE = path.join(DATA_DIR, 'history.json');
-const KEEP_MS = 48 * 3600 * 1000; // retention
-const SAMPLE_MS = 60 * 1000; // one sample per state and minute
-const FLUSH_MS = 5 * 60 * 1000; // write to disk at most every five minutes
+const HOUR_MS = 3600 * 1000;
+/** Retention of the series. */
+const HISTORY_HOURS = 48;
+const KEEP_MS = HISTORY_HOURS * HOUR_MS;
+/** One sample per state and minute. */
+const SAMPLE_MS = 60 * 1000;
+/** The series are written to disk at most this often. */
+const FLUSH_MS = 5 * 60 * 1000;
+/** Decimals of a stored value. */
+const DIGITS = 2;
+
+/** True for a `[timestamp, value]` pair of finite numbers. */
+const isPoint = (p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]);
 
 /**
  * Reads the persisted series; a missing or broken file (or entries that are no series) start empty instead
@@ -33,14 +48,34 @@ function loadSeries() {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return data;
   for (const [id, series] of Object.entries(parsed)) {
     if (!Array.isArray(series)) continue;
-    const points = series.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+    const points = series.filter(isPoint);
     if (points.length) data[id] = points;
   }
   return data;
 }
 
 /**
- * Lightweight in-process time series store for numeric states (minute resolution, 48 h).
+ * Reduces a series to at most `maxPoints` equal-width time buckets between `from` and `to`; each bucket is
+ * represented by its last timestamp and the mean of its values.
+ * @param {[number, number][]} points oldest first, all within [from, to]
+ * @returns {[number, number][]}
+ */
+function downsample(points, from, to, maxPoints) {
+  const width = (to - from) / maxPoints;
+  const buckets = new Map();
+  for (const [t, v] of points) {
+    const index = Math.floor((t - from) / width);
+    const bucket = buckets.get(index) ?? { t: 0, sum: 0, n: 0 };
+    bucket.t = t;
+    bucket.sum += v;
+    bucket.n++;
+    buckets.set(index, bucket);
+  }
+  return [...buckets.values()].map((b) => [b.t, round(b.sum / b.n, DIGITS)]);
+}
+
+/**
+ * In-process time series store for numeric states (minute resolution, {@link HISTORY_HOURS} hours).
  * `data` maps a state id to `[timestamp, value][]`, oldest first.
  */
 export class History {
@@ -51,7 +86,10 @@ export class History {
     this.dirty = false;
   }
 
-  /** @param {() => Iterable<[string, {val: unknown}]>} getStates current states of the active source */
+  /**
+   * Starts sampling (every minute) and persisting (every five minutes).
+   * @param {() => Iterable<[string, {val: unknown}]>} getStates the current states to record
+   */
   start(getStates) {
     // a second start must not leave the timers of the first one running
     clearInterval(this.timer);
@@ -62,49 +100,38 @@ export class History {
   }
 
   /**
-   * Appends the current value of every numeric state and drops samples older than KEEP_MS – also of the
-   * series that are no longer sampled (datapoint removed from the configuration), which disappear once empty.
+   * Appends the current value of every numeric state and drops samples older than the retention – also of
+   * the series that are no longer sampled (datapoint removed from the configuration), which disappear once empty.
    */
   sample() {
     const now = Date.now();
-    const cut = now - KEEP_MS;
-    for (const [id, st] of this.getStates()) {
-      const v = typeof st.val === 'number' ? st.val : null;
-      if (v === null || !Number.isFinite(v)) continue;
-      (this.data[id] ??= []).push([now, round(v, 2)]);
+    for (const [id, state] of this.getStates()) {
+      if (typeof state.val === 'number' && Number.isFinite(state.val)) (this.data[id] ??= []).push([now, round(state.val, DIGITS)]);
     }
-    for (const [id, arr] of Object.entries(this.data)) {
+    const cut = now - KEEP_MS;
+    for (const [id, series] of Object.entries(this.data)) {
       // oldest first: everything before the first point to keep goes
-      const keep = arr.findIndex((p) => p[0] >= cut);
+      const keep = series.findIndex((p) => p[0] >= cut);
       if (keep === -1) delete this.data[id];
-      else if (keep > 0) arr.splice(0, keep);
+      else if (keep > 0) series.splice(0, keep);
     }
     this.dirty = true;
   }
 
-  /** Returns the series of the given ids for the last `hours`, reduced to at most `maxPoints` by averaging buckets. */
+  /**
+   * The series of the given ids for the last `hours`.
+   * @param {string[]} ids
+   * @param {number} [hours]
+   * @param {number} [maxPoints] longer series are reduced to this many averaged points
+   * @returns {Record<string, [number, number][]>} an entry per id (empty without data)
+   */
   query(ids, hours = 24, maxPoints = 240) {
     const now = Date.now();
-    const from = now - hours * 3600 * 1000;
+    const from = now - hours * HOUR_MS;
     const out = {};
     for (const id of ids) {
-      const pts = (this.data[id] || []).filter((p) => p[0] >= from);
-      if (pts.length <= maxPoints) {
-        out[id] = pts;
-        continue;
-      }
-      // equal-width time buckets; each bucket is represented by its last timestamp and its mean value
-      const bucket = (now - from) / maxPoints;
-      const grouped = new Map();
-      for (const [t, v] of pts) {
-        const b = Math.floor((t - from) / bucket);
-        const g = grouped.get(b) || { t: 0, sum: 0, n: 0 };
-        g.t = t;
-        g.sum += v;
-        g.n++;
-        grouped.set(b, g);
-      }
-      out[id] = [...grouped.values()].map((g) => [g.t, round(g.sum / g.n, 2)]);
+      const points = (this.data[id] || []).filter((p) => p[0] >= from);
+      out[id] = points.length <= maxPoints ? points : downsample(points, from, now, maxPoints);
     }
     return out;
   }
@@ -116,7 +143,7 @@ export class History {
       writeFileAtomic(FILE, JSON.stringify(this.data));
       this.dirty = false;
     } catch (err) {
-      console.error('History konnte nicht gespeichert werden:', err.message);
+      console.error(`History could not be saved: ${err.message}`);
     }
   }
 

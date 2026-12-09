@@ -23,7 +23,7 @@ export function HudCamera({ cam }: { cam: CameraInfo }) {
       <div className="absolute inset-x-0 top-0 z-[3] px-3 pt-2.5 pb-5 flex items-center gap-1.5 text-[0.68rem] font-semibold text-white bg-gradient-to-b from-black/65 to-transparent">
         <span className="w-1.5 h-1.5 rounded-full bg-red-500 anim-breathe" />
         <span className="truncate">{cam.name}</span>
-        <span className="ml-auto opacity-70 tracking-[0.2em]">LIVE</span>
+        <span className="ml-auto opacity-70 tracking-[0.2em] uppercase">{t('common.live')}</span>
       </div>
       {evt && (
         <div className="absolute bottom-2 left-2 z-[3] hud-chip !text-[0.65rem] !py-0.5 backdrop-blur" style={toneStyle(color)}>
@@ -44,8 +44,8 @@ function ActivityTimeline({ events, now, hours = 6, hideEmpty = false }: { event
   return (
     <div className="hud-activity mt-3">
       <div className="flex justify-between text-[0.65rem] uppercase tracking-[0.18em] text-muted mb-1.5">
-        <span>{t('Aktivität · {hours} h', { hours })}</span>
-        <span>{t(list.length === 1 ? '{count} Ereignis' : '{count} Ereignisse', { count: list.length })}</span>
+        <span>{t('dashboard.activityHoursH', { hours })}</span>
+        <span>{t(list.length === 1 ? 'dashboard.countEvent' : 'dashboard.countEvents', { count: list.length })}</span>
       </div>
       <div className="relative h-9 rounded-xl overflow-hidden border border-line" style={{ background: 'color-mix(in srgb, var(--tone) 7%, transparent)' }}>
         {Array.from({ length: hours - 1 }, (_, i) => <i key={i} className="absolute top-0 bottom-0 w-px bg-[var(--line)]" style={{ left: `${((i + 1) / hours) * 100}%` }} />)}
@@ -65,7 +65,7 @@ function ActivityTimeline({ events, now, hours = 6, hideEmpty = false }: { event
       </div>
       <div className="flex justify-between text-[0.6rem] text-muted mt-1">
         <span>−{hours} h</span>
-        <span>{t('jetzt')}</span>
+        <span>{t('dashboard.now')}</span>
       </div>
     </div>
   );
@@ -81,9 +81,9 @@ export function SecurityPanel({ contacts, compact = false }: { contacts: Overvie
   const shownContacts = compact ? contacts.filter((c) => c.open) : contacts;
   return (
     <HudPanel
-      title={t('Sicherheit')}
+      title={t('common.security')}
       color={recent ? C.alert : C.violet}
-      right={cameras.length ? t(cameras.length === 1 ? '{count} Kamera' : '{count} Kameras', { count: cameras.length }) : undefined}
+      right={cameras.length ? t(cameras.length === 1 ? 'common.countCamera' : 'common.countCameras', { count: cameras.length }) : undefined}
       className={compact ? `kiosk-security h-full min-h-0 flex flex-col ${shownContacts.length ? 'has-contacts' : ''}` : 'h-full'}
       bodyClassName={compact ? 'flex-1 min-h-0 flex flex-col justify-center' : ''}
     >
@@ -98,7 +98,7 @@ export function SecurityPanel({ contacts, compact = false }: { contacts: Overvie
         <div className="flex flex-wrap gap-2 mt-3">
           {shownContacts.map(({ d, open }) => (
             <span key={d.id} className="hud-chip" style={toneStyle(open ? C.alert : C.green)}>
-              {open ? <DoorOpen size={12} /> : <DoorClosed size={12} />} {open ? t('{name} offen', { name: d.name }) : t('{name} geschlossen', { name: d.name })}
+              {open ? <DoorOpen size={12} /> : <DoorClosed size={12} />} {open ? t('common.nameOpen', { name: d.name }) : t('dashboard.nameClosed', { name: d.name })}
             </span>
           ))}
         </div>

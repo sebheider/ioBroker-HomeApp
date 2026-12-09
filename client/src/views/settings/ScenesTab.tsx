@@ -19,20 +19,20 @@ export function ScenesTab({ draft, setDraft }: TabProps) {
     update(s.id, { actions: s.actions.filter((_, j) => j !== i) });
   };
   const updateAction = (s: Scene, i: number, p: Partial<SceneAction>) => update(s.id, { actions: s.actions.map((x, j) => (j === i ? { ...x, ...p } : x)) });
-  const addScene = () => setDraft({ ...draft, scenes: [...draft.scenes, { id: uid('szene', draft.scenes.map((s) => s.id)), name: 'Neue Szene', icon: 'sparkles', actions: [] }] });
+  const addScene = () => setDraft({ ...draft, scenes: [...draft.scenes, { id: uid('szene', draft.scenes.map((s) => s.id)), name: t('settings.scenes.newScene'), icon: 'sparkles', actions: [] }] });
   return (
     <>
       <div className="flex justify-end mb-4">
-        <button className="btn primary" onClick={addScene}><Plus size={16} />{' '}{t("Szene")}</button>
+        <button className="btn primary" onClick={addScene}><Plus size={16} />{' '}{t("settings.scenes.scene")}</button>
       </div>
-      {draft.scenes.length === 0 && <EmptyHint>{t("Szenen setzen mehrere Datenpunkte mit einem Tipp, z. B. „Filmabend“ oder „Alles aus“.")}</EmptyHint>}
+      {draft.scenes.length === 0 && <EmptyHint>{t("settings.scenes.scenesSetMultipleDatapointsWith")}</EmptyHint>}
       {draft.scenes.map((s) => (
-        <Card key={s.id} title={s.name || t('Szene')} right={<DeleteButton onClick={() => setDraft({ ...draft, scenes: draft.scenes.filter((x) => x.id !== s.id) })} />}>
+        <Card key={s.id} title={s.name || t('settings.scenes.scene')} right={<DeleteButton onClick={() => setDraft({ ...draft, scenes: draft.scenes.filter((x) => x.id !== s.id) })} />}>
           <div className="grid sm:grid-cols-2 gap-4 mb-4">
-            <Field label={t("Name")}><input className="field" value={s.name} onChange={(e) => update(s.id, { name: e.target.value })} /></Field>
-            <Field label={t("Symbol")}><IconPicker value={s.icon} onChange={(icon) => update(s.id, { icon })} /></Field>
+            <Field label={t("common.name")}><input className="field" value={s.name} onChange={(e) => update(s.id, { name: e.target.value })} /></Field>
+            <Field label={t("settings.scenes.icon")}><IconPicker value={s.icon} onChange={(icon) => update(s.id, { icon })} /></Field>
           </div>
-          <h3 className="section-title mb-2">{t("Aktionen")}</h3>
+          <h3 className="section-title mb-2">{t("settings.scenes.actions")}</h3>
           <div className="flex flex-col gap-2">
             {s.actions.map((a, i) => (
               <div key={rows.keyAt(i, s.id)} className="flex gap-2 items-start">
@@ -40,14 +40,14 @@ export function ScenesTab({ draft, setDraft }: TabProps) {
                 <input
                   className="field !w-28 font-mono !text-xs"
                   value={String(a.value)}
-                  title={t("Wert: true, false, Zahl oder Text")}
+                  title={t("settings.scenes.valueTrueFalseNumberOr")}
                   onChange={(e) => updateAction(s, i, { value: parseActionValue(e.target.value) })}
                 />
-                <button className="btn btn-icon danger" onClick={() => removeAction(s, i)} aria-label={t("Aktion entfernen")}><Trash2 size={14} /></button>
+                <button className="btn btn-icon danger" onClick={() => removeAction(s, i)} aria-label={t("settings.scenes.removeAction")}><Trash2 size={14} /></button>
               </div>
             ))}
           </div>
-          <button className="btn mt-3" onClick={() => update(s.id, { actions: [...s.actions, { state: '', value: true }] })}><Plus size={15} />{' '}{t("Aktion")}</button>
+          <button className="btn mt-3" onClick={() => update(s.id, { actions: [...s.actions, { state: '', value: true }] })}><Plus size={15} />{' '}{t("settings.scenes.action")}</button>
         </Card>
       ))}
     </>

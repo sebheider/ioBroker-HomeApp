@@ -30,8 +30,8 @@ test('power datapoints are converted to W according to the option "powerUnit"', 
 });
 
 test('operating state: running, ready or off (without an on/off datapoint: ready)', () => {
-  assert.equal(heatPumpState(hp({ power: 'x' }), { power: true }, true), 'Verdichter läuft');
-  assert.equal(heatPumpState(hp({ power: 'x' }), { power: true }, false), 'Bereit');
-  assert.equal(heatPumpState(hp({ power: 'x' }), { power: false }, false), 'Aus');
-  assert.equal(heatPumpState(hp({}), {}, false), 'Bereit');
+  assert.equal(heatPumpState(hp({ power: 'x' }), { power: true }, true), 'running');
+  assert.equal(heatPumpState(hp({ power: 'x' }), { power: true }, false), 'ready');
+  assert.equal(heatPumpState(hp({ power: 'x' }), { power: false }, false), 'off');
+  assert.equal(heatPumpState(hp({}), {}, false), 'ready');
 });

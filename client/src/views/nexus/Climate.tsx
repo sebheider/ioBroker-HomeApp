@@ -5,6 +5,7 @@ import { clamp, num } from '../../lib/format';
 import { OUTSIDE, type Overview } from '../../lib/overview';
 import { NX, tempColor } from '../../components/HomeTwin';
 import { Panel } from './Panel';
+import { t } from '../../lib/i18n';
 
 /** Temperatures of all rooms on a cold … hot bar with the setpoint as tick. */
 export function Climate({ o }: { o: Overview }) {
@@ -13,7 +14,7 @@ export function Climate({ o }: { o: Overview }) {
   if (!rows.length) return null;
   const x = (v: number) => `${(clamp((v - 16) / 10, 0, 1) * 100).toFixed(1)}%`;
   return (
-    <Panel title="Raumklima" right={o.avgTemp != null ? `Ø ${num(o.avgTemp, 1)} °C` : undefined} to="climate" className="nx-grow">
+    <Panel title={t('common.roomClimate')} right={o.avgTemp != null ? `Ø ${num(o.avgTemp, 1)} °C` : undefined} to="climate" className="nx-grow">
       <div className="nx-list">
         {rows.map((r) => {
           const c = tempColor(r.temp);

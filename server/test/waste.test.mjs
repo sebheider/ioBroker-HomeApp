@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { parseIcs, dayKey, shortLabel, wasteKind, groupByDay, wasteHints, sanitizeWaste, previewWaste, WasteService } from '../src/waste.js';
+import { parseIcs, dayKey, shortLabel, wasteKind, groupByDay, wasteHints, sanitizeWaste, previewWaste, WasteService, demoWasteEvents } from '../src/waste.js';
+import { getServerLocale, setServerLocale } from '../src/i18n/index.js';
 
 const SAMPLE = fs.readFileSync(new URL('./fixtures/waste-sample.ics', import.meta.url), 'utf8');
 const cfg = sanitizeWaste({ enabled: true, url: 'https://example.org/ics' });
@@ -61,15 +62,15 @@ test('hints: the evening before from remindFrom, on the pickup day until remindU
   assert.equal(evening.length, 1);
   assert.equal(evening[0].id, 'waste:2026-11-05');
   assert.equal(evening[0].severity, 'warning');
-  assert.match(evening[0].message, /^Morgen wird abgeholt: Biotonne und Restmülltonne/);
+  assert.match(evening[0].message.format('de'), /^Morgen wird abgeholt: Biotonne und Restmülltonne/);
   const morning = at(5, 9, 59);
-  assert.match(morning[0].message, /^Heute wird abgeholt/);
+  assert.match(morning[0].message.format('de'), /^Heute wird abgeholt/);
   // same id and start: a hint dismissed in the evening stays dismissed in the morning
   assert.equal(morning[0].since, evening[0].since);
   assert.deepEqual(at(5, 10), []);
   // hidden kinds do not cause hints
   const onlyRest = groupByDay(parseIcs(SAMPLE), ['bio']);
-  assert.match(wasteHints(onlyRest, cfg, new Date(2026, 10, 4, 20))[0].message, /: Restmülltonne – /);
+  assert.match(wasteHints(onlyRest, cfg, new Date(2026, 10, 4, 20))[0].message.format('de'), /: Restmülltonne – /);
   assert.deepEqual(wasteHints(onlyRest, cfg, new Date(2026, 10, 11, 20)), []);
 });
 
@@ -101,7 +102,7 @@ test('service fetches, caches and keeps the cache when the download fails', asyn
   const again = new WasteService({ dataDir: dir, fetchImpl, now });
   again.configure(cfg); // cache is fresh: no download
   await again.refresh(); // forced download fails
-  assert.match(again.data().error, /HTTP 503/);
+  assert.match(String(again.data().error), /HTTP 503/);
   assert.equal(again.data().upcoming.length > 0, true);
   again.stop();
 
@@ -151,5 +152,29 @@ test('previewWaste summarises a calendar', async () => {
   assert.equal(p.kinds.length, 4);
   assert.equal(p.next[0].date, '2026-11-26');
   await assert.rejects(previewWaste('ftp://x'), /http/);
-  await assert.rejects(previewWaste('https://x', { fetchImpl: async () => ({ ok: true, text: async () => '<html>' }) }), /kein iCalendar/);
+  await assert.rejects(previewWaste('https://x', { fetchImpl: async () => ({ ok: true, text: async () => '<html>' }) }), /not an iCalendar/);
+});
+
+test('hints are worded in the language of the receiver, the calendar names stay as they are', () => {
+  const [hint] = wasteHints(groupByDay(parseIcs(SAMPLE)), cfg, new Date(2026, 10, 4, 18));
+  assert.equal(hint.name.format('en'), 'Waste collection');
+  assert.equal(hint.name.format('de'), 'Müllabfuhr');
+  assert.equal(hint.message.format('en'), 'Collected tomorrow: Biotonne and Restmülltonne – please put them out');
+  assert.equal(hint.message.format('de'), 'Morgen wird abgeholt: Biotonne und Restmülltonne – bitte rausstellen');
+  assert.match(JSON.stringify(hint), /"message":"Morgen wird abgeholt/);
+});
+
+test('the demo calendar follows the server language and its kinds are recognised in both', () => {
+  const before = getServerLocale();
+  try {
+    for (const locale of ['de', 'en']) {
+      setServerLocale(locale);
+      const events = demoWasteEvents(new Date(2026, 10, 2));
+      assert.equal(events.length, 10 + 5 + 3 + 2);
+      assert.deepEqual(new Set(events.map((e) => wasteKind(e.summary).key)), new Set(['bio', 'rest', 'paper', 'yellow']), locale);
+    }
+    assert.equal(demoWasteEvents(new Date(2026, 10, 2))[0].summary, 'Organic waste bin');
+  } finally {
+    setServerLocale(before);
+  }
 });

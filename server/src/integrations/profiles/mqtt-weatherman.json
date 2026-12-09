@@ -1,0 +1,36 @@
+{
+  "id": "mqtt-weatherman",
+  "categories": ["weatherStation"],
+  "vendor": "WeatherMan (MQTT)",
+  "adapter": "mqtt",
+  "units": {
+    "anchor": ["^mqtt\\.\\d+\\..+\\.temperatur$", "^mqtt\\.\\d+\\.WeatherMan\\.[^.]+$"],
+    "base": "parent",
+    "accept": { "basePattern": "\\.WeatherMan$", "anyState": ["wind_mittel", "wind_spitze", "barometer", "regen_mm_heute"] }
+  },
+  "sensors": {
+    "id": "weather_{base}_{key}",
+    "legacyIds": { "mqtt.0.WeatherMan": "weather_{key}" },
+    "room": { "named": "discovery.roomWeather" },
+    "list": [
+      { "state": "temperatur", "name": "names.outdoorTemperature", "kind": "temperature" },
+      { "state": "feuchte_rel", "name": "discovery.outdoorHumidity", "kind": "humidity" },
+      { "state": "wind_mittel", "name": "names.wind", "kind": "wind" },
+      { "state": "regen_mm_heute", "name": "discovery.rainToday", "kind": "rain" },
+      { "state": "barometer", "name": "discovery.airPressure", "kind": "pressure" },
+      { "state": "lux", "name": "discovery.outdoorBrightness", "kind": "lux" }
+    ]
+  },
+  "weatherStates": {
+    "temperature": "temperatur",
+    "feelsLike": "windchill",
+    "dewPoint": "taupunkt",
+    "humidity": "feuchte_rel",
+    "pressure": "barometer",
+    "windSpeed": "wind_mittel",
+    "windGust": "wind_spitze",
+    "rainToday": "regen_mm_heute",
+    "rainLastHour": "regen_letzte_h",
+    "lux": "lux"
+  }
+}

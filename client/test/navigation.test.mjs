@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { adjacentPage, enabledPages, navigationDirection, pagePosition } from '../src/lib/navigation.ts';
+import { t } from '../src/lib/i18n.ts';
 
 test('enabled order is shared by positions, adjacency and navigation direction', () => {
   for (const weather of [true, false]) {
@@ -28,7 +29,7 @@ test('settings and disabled destinations are outside the swipe order', () => {
     assert.equal(navigationDirection(pages, 'home', view), 0);
     assert.equal(navigationDirection(pages, view, 'home'), 0);
   }
-  assert.equal(pagePosition(pages, 'settings').label, 'Einstellungen');
+  assert.equal(pagePosition(pages, 'settings').label, t('common.settings'));
 });
 
 test('rapid navigation and configuration changes derive direction afresh', () => {
@@ -43,12 +44,12 @@ test('the printer page only belongs to the navigation while a printer is set up'
   assert.equal(enabledPages().some((p) => p.id === 'printer'), false);
   const pages = enabledPages(true, true);
   assert.equal(pages.length, 8);
-  assert.deepEqual(pages.at(-1), { id: 'printer', label: '3D-Drucker' });
+  assert.deepEqual(pages.at(-1), { id: 'printer', label: 'common.n3dPrinter' });
   assert.equal(adjacentPage(pages, 'cameras', 1)?.id, 'printer');
   assert.equal(adjacentPage(pages, 'printer', 1), undefined);
-  assert.deepEqual(pagePosition(pages, 'printer'), { label: '3D-Drucker', ordinal: 8, total: 8 });
+  assert.deepEqual(pagePosition(pages, 'printer'), { label: 'common.n3dPrinter', ordinal: 8, total: 8 });
   // without a printer the page is outside the swipe order but keeps its name
-  assert.deepEqual(pagePosition(enabledPages(), 'printer'), { label: '3D-Drucker', ordinal: null, total: 7 });
+  assert.deepEqual(pagePosition(enabledPages(), 'printer'), { label: t('common.n3dPrinter'), ordinal: null, total: 7 });
   assert.equal(enabledPages(false, true).length, 7);
 });
 
@@ -56,7 +57,7 @@ test('the Spotify page sits between cameras and printer while Spotify is set up'
   assert.equal(enabledPages().some((p) => p.id === 'spotify'), false);
   const pages = enabledPages(true, true, true);
   assert.deepEqual(pages.map((p) => p.id).slice(-3), ['cameras', 'spotify', 'printer']);
-  assert.deepEqual(pagePosition(pages, 'spotify'), { label: 'Spotify', ordinal: 8, total: 9 });
+  assert.deepEqual(pagePosition(pages, 'spotify'), { label: 'common.spotify', ordinal: 8, total: 9 });
   assert.equal(adjacentPage(enabledPages(true, false, true), 'spotify', 1), undefined);
   assert.equal(navigationDirection(pages, 'spotify', 'printer'), 1);
 });
@@ -68,15 +69,15 @@ test('the mower page sits between printer and radar while a robotic mower is con
   assert.equal(adjacentPage(enabledPages(true, false, false, false, true), 'cameras', 1)?.id, 'mower');
   assert.equal(adjacentPage(enabledPages(true, false, false, false, true), 'mower', 1), undefined);
   // without a mower the page keeps its name (opened through the URL hash)
-  assert.deepEqual(pagePosition(enabledPages(), 'mower'), { label: 'Mähroboter', ordinal: null, total: 7 });
+  assert.deepEqual(pagePosition(enabledPages(), 'mower'), { label: t('common.lawnMower'), ordinal: null, total: 7 });
 });
 
 test('the radar page comes last once a presence radar reported', () => {
   assert.equal(enabledPages(true, true, true).some((p) => p.id === 'radar'), false);
   const pages = enabledPages(true, true, true, true);
-  assert.deepEqual(pages.at(-1), { id: 'radar', label: 'Radar' });
+  assert.deepEqual(pages.at(-1), { id: 'radar', label: 'common.radar' });
   assert.equal(adjacentPage(pages, 'printer', 1)?.id, 'radar');
   assert.equal(adjacentPage(enabledPages(true, false, false, true), 'cameras', 1)?.id, 'radar');
   // without a radar the page keeps its name (opened through the URL hash)
-  assert.deepEqual(pagePosition(enabledPages(), 'radar'), { label: 'Radar', ordinal: null, total: 7 });
+  assert.deepEqual(pagePosition(enabledPages(), 'radar'), { label: t('common.radar'), ordinal: null, total: 7 });
 });

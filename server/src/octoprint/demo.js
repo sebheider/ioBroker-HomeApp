@@ -1,18 +1,45 @@
 /**
- * Simulated printer of the demo mode (an OctoPrint printer, or a Bambu Lab printer, see bambu/demo.js).
+ * Simulated printer of the demo mode.
+ *
+ * {@link DemoPrinterSource} plays an endless cycle – 40 minutes printing, 5 minutes idle – with heating and
+ * cooling curves and a drawn webcam picture. It offers the source interface of the PrinterService
+ * (service.js): `read`, `temps`, `snapshot`, `openStream`, `command` and `close`. It plays either an
+ * OctoPrint printer or – with `bambu` – a Bambu Lab printer whose state is built by bambu/demo.js and whose
+ * light and speed commands work. File and printer names are sample data; labels are localized texts.
  */
-import { demoBambu } from '../bambu.js';
+import { demoBambu, isSpeedLevel } from '../bambu.js';
+import { LocalizedError, getServerLocale, intlTag, tr } from '../i18n/index.js';
 import { round1 } from '../util/number.js';
-import { LocalizedError } from '../i18n/index.js';
+import { defaultWebcam } from './webcam.js';
 
 /** Name of the simulated OctoPrint printer. */
 export const DEMO_NAME = 'Prusa MK4 (Demo)';
 /** Name of the simulated Bambu Lab printer. */
 export const DEMO_BAMBU_NAME = 'Bambu Lab P1S (Demo)';
 
-const DEMO_PRINT_MS = 40 * 60000;
-const DEMO_IDLE_MS = 5 * 60000;
+const MINUTE_MS = 60000;
+/** Duration of the simulated print and of the pause after it. */
+const DEMO_PRINT_MS = 40 * MINUTE_MS;
+const DEMO_IDLE_MS = 5 * MINUTE_MS;
+/** The demo starts in the middle of a print. */
+const DEMO_START_OFFSET_MS = 12 * MINUTE_MS;
 const DEMO_FILE = 'Benchy_0.2mm_PLA_MK4_40m.gcode';
+
+/** Temperatures (°C) and heating / cooling times of the simulation. */
+const AMBIENT = 25;
+const NOZZLE_TARGET = 215;
+const BED_TARGET = 60;
+const NOZZLE_HEAT_MS = 90000;
+const BED_HEAT_MS = 60000;
+/** Time constants of the exponential cooling after the print. */
+const NOZZLE_COOL_MS = 90000;
+const BED_COOL_MS = 240000;
+/** Span and resolution of the simulated temperature history. */
+const HISTORY_MS = 30 * MINUTE_MS;
+const HISTORY_STEP_MS = 10000;
+
+/** Commands of a running print, which the demo refuses. */
+const PRINT_ACTIONS = ['pause', 'resume', 'stop'];
 
 /** Picture of the simulated webcam: a print bed with a boat that grows with the progress. */
 function demoWebcamSvg(completion, printing, now) {
@@ -20,7 +47,8 @@ function demoWebcamSvg(completion, printing, now) {
   const top = 282 - h;
   const x = printing ? 320 + Math.sin(now / 650) * 58 : 450;
   const nozzleY = printing ? top - 30 : 90;
-  const time = new Date(now).toLocaleTimeString('de-DE');
+  // a picture has no receiver language: the clock follows the server language
+  const time = new Date(now).toLocaleTimeString(intlTag(getServerLocale()));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2433"/><stop offset="1" stop-color="#0b0f17"/></linearGradient>
@@ -44,35 +72,44 @@ function demoWebcamSvg(completion, printing, now) {
 </svg>`;
 }
 
-/**
- * Simulated printer for the demo mode: prints for 40 minutes, then rests for 5 minutes. With `bambu`
- * it plays a Bambu Lab printer (AMS, fans, light and speed, see demoBambu in bambu.js).
- */
+/** Simulated printer for the demo mode (see the module comment). */
 export class DemoPrinterSource {
+  /**
+   * @param {number} [now] start of the simulation
+   * @param {{bambu?: boolean}} [opts] `bambu`: play a Bambu Lab printer (AMS, fans, light and speed)
+   */
   constructor(now = Date.now(), { bambu = false } = {}) {
-    this.start = now - 12 * 60000; // the demo starts in the middle of a print
+    this.start = now - DEMO_START_OFFSET_MS;
+    /** Light and speed level set by commands (Bambu Lab only). */
     this.bambu = bambu ? { light: true, speed: 2 } : null;
   }
 
-  /** Phase of the endless demo cycle (printing, then idle) at `now`. */
+  /** Phase of the endless cycle at `now`: printing or idle, `t` = ms since the phase began. */
   phase(now) {
     const cycle = DEMO_PRINT_MS + DEMO_IDLE_MS;
     const t = (((now - this.start) % cycle) + cycle) % cycle;
     return t < DEMO_PRINT_MS ? { printing: true, t } : { printing: false, t: t - DEMO_PRINT_MS };
   }
 
-  /** Nozzle and bed: [actual, target]. */
+  /** Nozzle and bed at `now` as `[actual, target]`: heating up at the start, cooling down afterwards. */
   tempsAt(now) {
     const p = this.phase(now);
     if (p.printing) {
       const wobble = Math.sin(now / 9000) * 0.6;
-      const nozzle = p.t < 90000 ? 25 + 190 * (p.t / 90000) : 215 + wobble;
-      const bed = p.t < 60000 ? 25 + 35 * (p.t / 60000) : 60 + wobble / 3;
-      return { tool0: [nozzle, 215], bed: [bed, 60] };
+      const nozzle = p.t < NOZZLE_HEAT_MS ? AMBIENT + (NOZZLE_TARGET - AMBIENT) * (p.t / NOZZLE_HEAT_MS) : NOZZLE_TARGET + wobble;
+      const bed = p.t < BED_HEAT_MS ? AMBIENT + (BED_TARGET - AMBIENT) * (p.t / BED_HEAT_MS) : BED_TARGET + wobble / 3;
+      return { tool0: [nozzle, NOZZLE_TARGET], bed: [bed, BED_TARGET] };
     }
-    return { tool0: [25 + 190 * Math.exp(-p.t / 90000), 0], bed: [25 + 35 * Math.exp(-p.t / 240000), 0] };
+    return {
+      tool0: [AMBIENT + (NOZZLE_TARGET - AMBIENT) * Math.exp(-p.t / NOZZLE_COOL_MS), 0],
+      bed: [AMBIENT + (BED_TARGET - AMBIENT) * Math.exp(-p.t / BED_COOL_MS), 0],
+    };
   }
 
+  /**
+   * Printer state at `now` (the shape of OctoPrintSource#read, or of BambuSource#read with `bambu`).
+   * @param {number} [now]
+   */
   async read(now = Date.now()) {
     const p = this.phase(now);
     const t = this.tempsAt(now);
@@ -80,49 +117,67 @@ export class DemoPrinterSource {
     const done = p.printing ? p.t / 1000 : total;
     if (this.bambu) return demoBambu({ printing: p.printing, done, total, temps: t, settings: this.bambu, name: DEMO_BAMBU_NAME });
     return {
+      // OctoPrint's own state texts are English
       state: p.printing ? 'printing' : 'idle',
       stateText: p.printing ? 'Printing' : 'Operational',
       printerError: null,
       job: { file: DEMO_FILE, path: DEMO_FILE, origin: 'local', size: 2481337, user: 'demo', estimatedPrintTime: total, filament: 3812 },
-      progress: { completion: Math.round((done / total) * 1000) / 10, printTime: Math.round(done), printTimeLeft: Math.round(total - done), printTimeLeftOrigin: 'estimate' },
+      progress: {
+        completion: Math.round((done / total) * 1000) / 10,
+        printTime: Math.round(done),
+        printTimeLeft: Math.round(total - done),
+        printTimeLeftOrigin: 'estimate',
+      },
       temps: [
-        { key: 'tool0', label: 'Düse', actual: round1(t.tool0[0]), target: t.tool0[1] },
-        { key: 'bed', label: 'Bett', actual: round1(t.bed[0]), target: t.bed[1] },
+        { key: 'tool0', label: tr('printer.nozzle'), actual: round1(t.tool0[0]), target: t.tool0[1] },
+        { key: 'bed', label: tr('printer.bed'), actual: round1(t.bed[0]), target: t.bed[1] },
       ],
-      meta: { version: 'OctoPrint (Demo)', user: 'demo', name: DEMO_NAME, webcam: { enabled: true, streamUrl: '', snapshotUrl: '', flipH: false, flipV: false, rotate90: false, ratio: '16:9' } },
+      meta: { version: 'OctoPrint (Demo)', user: 'demo', name: DEMO_NAME, webcam: defaultWebcam() },
     };
   }
 
-  /** Last 30 minutes in steps of 10 seconds. */
+  /** Temperature curves of the last 30 minutes in steps of 10 seconds (shape of OctoPrintSource#temps). */
   async temps(now = Date.now()) {
-    const out = { tool0: { label: 'Düse', actual: [], target: [] }, bed: { label: 'Bett', actual: [], target: [] } };
-    for (let ts = now - 30 * 60000; ts <= now; ts += 10000) {
-      const v = this.tempsAt(ts);
-      for (const k of ['tool0', 'bed']) {
-        out[k].actual.push([ts, round1(v[k][0])]);
-        out[k].target.push([ts, v[k][1]]);
+    const out = {
+      tool0: { label: tr('printer.nozzle'), actual: [], target: [] },
+      bed: { label: tr('printer.bed'), actual: [], target: [] },
+    };
+    for (let ts = now - HISTORY_MS; ts <= now; ts += HISTORY_STEP_MS) {
+      const values = this.tempsAt(ts);
+      for (const key of ['tool0', 'bed']) {
+        out[key].actual.push([ts, round1(values[key][0])]);
+        out[key].target.push([ts, values[key][1]]);
       }
     }
     return out;
   }
 
+  /** The drawn webcam picture (SVG). */
   async snapshot(now = Date.now()) {
     const p = this.phase(now);
     const completion = p.printing ? (p.t / DEMO_PRINT_MS) * 100 : 100;
     return { body: Buffer.from(demoWebcamSvg(completion, p.printing, now)), type: 'image/svg+xml' };
   }
 
-  /** The demo has no camera stream. */
+  /**
+   * The demo has no camera stream.
+   * @throws {LocalizedError} always (status 404)
+   */
   async openStream() {
     throw new LocalizedError('cameras.noLiveStreamInDemo', {}, { status: 404 });
   }
 
-  /** Light and speed are simulated; a demo print cannot be paused or stopped. */
+  /**
+   * Light and speed are simulated; a demo print cannot be paused or stopped.
+   * @param {string} action `light` ({ on }) or `speed` ({ level })
+   * @param {{on?: boolean, level?: number}} [params]
+   * @throws {LocalizedError} for the OctoPrint demo, print commands and unknown commands (status 400)
+   */
   async command(action, params = {}) {
-    if (!this.bambu) throw new Error('Steuerung ist nur für Bambu-Lab-Drucker verfügbar');
+    if (!this.bambu) throw new LocalizedError('printer.controlsOnlyBambu');
     if (action === 'light') this.bambu.light = Boolean(params.on);
-    else if (action === 'speed' && [1, 2, 3, 4].includes(Number(params.level))) this.bambu.speed = Number(params.level);
-    else if (['pause', 'resume', 'stop'].includes(action)) throw new Error('Im Demo-Modus nicht möglich');
+    else if (action === 'speed' && isSpeedLevel(Number(params.level))) this.bambu.speed = Number(params.level);
+    else if (PRINT_ACTIONS.includes(action)) throw new LocalizedError('printer.notPossibleInDemo');
     else throw new LocalizedError('printer.unknownCommand', {}, { status: 400 });
   }
 

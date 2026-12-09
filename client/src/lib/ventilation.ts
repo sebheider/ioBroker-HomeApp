@@ -4,21 +4,21 @@
 import type { Device, Room, VentilationRoom, VentilationRoomState } from './types';
 import { t } from './i18n.ts';
 
-/** Label and colour of a room status. */
+/** Label (catalog key) and colour of a room status. */
 export const VENT_STATUS: Record<VentilationRoomState['status'], { label: string; color: string }> = {
-  ventilate: { label: 'Lüften', color: '#fbbf24' },
-  airing: { label: 'Wird gelüftet', color: '#22d3ee' },
-  close: { label: 'Fenster schließen', color: '#fb923c' },
-  ok: { label: 'Gut', color: '#34d399' },
-  unknown: { label: 'Keine Werte', color: '#64748b' },
+  ventilate: { label: 'common.ventilation2', color: '#fbbf24' },
+  airing: { label: 'ventilation.airing', color: '#22d3ee' },
+  close: { label: 'ventilation.closeWindow', color: '#fb923c' },
+  ok: { label: 'ventilation.good', color: '#34d399' },
+  unknown: { label: 'ventilation.noValues', color: '#64748b' },
 };
 
-/** Short reason texts. */
+/** Short reason texts (catalog keys). */
 export const VENT_REASON: Record<string, string> = {
-  co2: 'CO₂ hoch',
-  humidity: 'zu feucht',
-  cooling: 'abkühlen',
-  humidOutside: 'außen feuchter',
+  co2: 'ventilation.coHigh',
+  humidity: 'ventilation.tooHumid',
+  cooling: 'ventilation.coolDown',
+  humidOutside: 'ventilation.moreHumidOutside',
 };
 
 /** Rooms that should be aired now (most urgent first: warning before info, then CO₂). */
@@ -30,8 +30,8 @@ export function roomsToVentilate(rooms: VentilationRoomState[]): VentilationRoom
 /** Text of the overview chip: "Lüften: Büro, Bad" (at most `max` names). */
 export function ventilateText(rooms: VentilationRoomState[], max = 2): string {
   const names = rooms.map((r) => r.name);
-  const more = names.length > max ? t(' +{count}', { count: names.length - max }) : '';
-  return t('Lüften: {names}{more}', { names: names.slice(0, max).join(', '), more });
+  const more = names.length > max ? t('ventilation.count', { count: names.length - max }) : '';
+  return t('ventilation.ventilateNamesMore', { names: names.slice(0, max).join(', '), more });
 }
 
 const OUTSIDE = /außen|aussen|wetter|garten|terrasse|balkon/i;

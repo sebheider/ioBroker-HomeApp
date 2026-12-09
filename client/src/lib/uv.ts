@@ -4,14 +4,14 @@
  */
 import type { WeatherData } from './api';
 
-/** UV index scale (WHO): label, colour and short advice. */
+/** UV index scale (WHO): label, colour and short advice (both catalog keys). */
 export function uvLevel(uv: number | null | undefined) {
   const v = uv ?? 0;
-  if (v < 3) return { label: 'Niedrig', color: '#34d399', advice: 'Kein Sonnenschutz nötig.' };
-  if (v < 6) return { label: 'Mäßig', color: '#facc15', advice: 'Sonnenschutz empfohlen, Mittagssonne meiden.' };
-  if (v < 8) return { label: 'Hoch', color: '#fb923c', advice: 'Sonnenschutz nötig: Creme, Hut, Sonnenbrille.' };
-  if (v < 11) return { label: 'Sehr hoch', color: '#f43f5e', advice: 'Starker Schutz nötig, Aufenthalt in der Sonne begrenzen.' };
-  return { label: 'Extrem', color: '#a855f7', advice: 'Aufenthalt im Freien möglichst vermeiden.' };
+  if (v < 3) return { label: 'common.low2', color: '#34d399', advice: 'weather.noSunProtectionNeeded' };
+  if (v < 6) return { label: 'weather.moderate', color: '#facc15', advice: 'weather.sunProtectionRecommendedAvoidMidday' };
+  if (v < 8) return { label: 'common.high', color: '#fb923c', advice: 'weather.sunProtectionNeededCreamHat' };
+  if (v < 11) return { label: 'weather.veryHigh', color: '#f43f5e', advice: 'weather.strongProtectionNeededLimitTime' };
+  return { label: 'weather.extreme', color: '#a855f7', advice: 'weather.avoidBeingOutdoorsIfPossible' };
 }
 
 /** One hour of the internet forecast. */

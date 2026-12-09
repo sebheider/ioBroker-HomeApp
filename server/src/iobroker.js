@@ -30,8 +30,15 @@ const DISCOVERY_TYPES = ['channel', 'device', 'enum'];
 const ACL_BATCH = 20;
 /** js-controller's error text for a missing permission (ERROR_PERMISSION). */
 const PERMISSION_ERROR = 'permissionError';
+/** Key range of an object view that covers every id. */
+const allIds = () => ({ startkey: '', endkey: '\u9999' });
 
-/** Converts a value of the UI to the type of the target object, so a switch never writes "true" as text. */
+/**
+ * Converts a value of the UI to the type of the target object, so a switch never writes "true" as text.
+ * @param {unknown} value
+ * @param {string|undefined} type `common.type` of the object
+ * @returns {unknown} the converted value (unchanged for unknown types and non-numeric numbers)
+ */
 export function coerce(value, type) {
   if (type === 'boolean') return value === true || value === 1 || value === '1' || value === 'true';
   if (type === 'number') {
@@ -59,6 +66,9 @@ function searchEntry(id, common = {}) {
 
 /** True for js-controller's permission error, however it is wrapped. */
 const isPermissionError = (err) => String(err?.message ?? err).includes(PERMISSION_ERROR);
+
+/** Status text for an object list that could not be loaded. */
+const objectsNotLoaded = (err) => errorText(new LocalizedError('iobroker.objectsNotLoaded', { error: errorText(err) }));
 
 /** States of ioBroker, read and written through the adapter object of the web adapter. */
 export class IoBrokerSource extends EventEmitter {
@@ -90,7 +100,7 @@ export class IoBrokerSource extends EventEmitter {
     /** State ids the configuration needs. */
     this.wanted = new Set();
     this.connected = false;
-    /** User-facing text of the last problem, or null. */
+    /** User-facing text of the last problem (localized), or null. */
     this.error = null;
   }
 
@@ -120,7 +130,10 @@ export class IoBrokerSource extends EventEmitter {
     if (subscribed.length && this.#adapter) this.#enqueue(() => this.#adapter.unsubscribeForeignStatesAsync(subscribed));
   }
 
-  /** Sets the state ids the configuration needs and brings the subscriptions in line. */
+  /**
+   * Sets the state ids the configuration needs and brings the subscriptions in line.
+   * @param {Iterable<string>} ids
+   */
   setIds(ids) {
     this.wanted = new Set(ids);
     this.#sync();
@@ -129,6 +142,8 @@ export class IoBrokerSource extends EventEmitter {
   /**
    * A state changed in ioBroker (called by the `stateChange()` of the web extension for every change web
    * receives, also of ids subscribed by others – only the wanted ones are kept).
+   * @param {string} id
+   * @param {ioBroker.State|null|undefined} state
    */
   onStateChange(id, state) {
     if (!this.connected || !state || !this.wanted.has(id)) return;
@@ -161,8 +176,10 @@ export class IoBrokerSource extends EventEmitter {
       await this.#adapter.subscribeForeignStatesAsync(added);
       const values = (await this.#adapter.getForeignStatesAsync(added)) ?? {};
       if (generation !== this.#generation) return;
-      // a change that arrived in between is newer than the value read here
-      for (const [id, state] of Object.entries(values)) if (state && this.wanted.has(id) && !this.states.has(id)) this.#applyState(id, state);
+      for (const [id, state] of Object.entries(values)) {
+        // a change that arrived in between is newer than the value read here
+        if (state && this.wanted.has(id) && !this.states.has(id)) this.#applyState(id, state);
+      }
     });
   }
 
@@ -175,53 +192,76 @@ export class IoBrokerSource extends EventEmitter {
 
   /**
    * Loads the object list of the installation (datapoint search, discovery, value types) unless it is
-   * fresh. Concurrent calls share one load.
+   * fresh. Concurrent calls share one load; the promise is also available as `discoveryReady`. Failures are
+   * reported in the status, the promise never rejects.
    * @param {{force?: boolean}} [options] `force`: load even if the list is fresh
+   * @returns {Promise<void>}
    */
   refreshObjects({ force = false } = {}) {
     if (!this.#adapter) return Promise.resolve();
     if (this.#objectsLoading) return this.#objectsLoading;
     if (!force && Date.now() - this.#objectsLoadedAt < OBJECTS_MAX_AGE_MS) return Promise.resolve();
-    const load = async () => {
-      try {
-        const view = await this.#adapter.getObjectViewAsync('system', 'state', { startkey: '', endkey: '\u9999' });
-        const objects = new Map();
-        const discovery = new Map();
-        for (const row of view?.rows ?? []) {
-          const common = row.value?.common ?? {};
-          objects.set(row.id, searchEntry(row.id, common));
-          discovery.set(row.id, { ...row.value, _id: row.id, type: 'state', common });
-        }
-        // without the channels, devices or enums the search and the discovery still work on the states alone
-        let failed = null;
-        for (const type of DISCOVERY_TYPES) {
-          try {
-            const other = await this.#adapter.getObjectViewAsync('system', type, { startkey: '', endkey: '\u9999' });
-            for (const row of other?.rows ?? []) discovery.set(row.id, { ...row.value, _id: row.id, type });
-          } catch (err) {
-            failed ??= new LocalizedError('iobroker.objectsNotLoaded', { error: errorText(err) });
-          }
-        }
-        this.objects = objects;
-        this.discoveryObjects = discovery;
-        this.#objectsLoadedAt = Date.now();
-        if (failed) this.error = errorText(failed);
-        else if (this.connected) this.error = null;
-        this.emit('objects');
-        if (failed) this.emit('connection');
-      } catch (err) {
-        this.error = errorText(new LocalizedError('iobroker.objectsNotLoaded', { error: errorText(err) }));
-        this.emit('connection');
-      } finally {
-        this.#objectsLoading = null;
-      }
-    };
-    this.#objectsLoading = load();
+    this.#objectsLoading = this.#loadObjects().finally(() => {
+      this.#objectsLoading = null;
+    });
     this.discoveryReady = this.#objectsLoading;
     return this.#objectsLoading;
   }
 
-  /** Current value of any state (the discovery reads names and values with it). */
+  /**
+   * Loads the state objects (search entries and discovery) and the channel, device and enum objects (discovery
+   * only). Without the state objects nothing is replaced; without the others the states alone are used.
+   * Errors end up in the status, never in a rejection (the search refreshes in the background).
+   */
+  async #loadObjects() {
+    try {
+      const objects = new Map();
+      const discovery = new Map();
+      for (const row of await this.#objectView('state')) {
+        const common = row.value?.common ?? {};
+        objects.set(row.id, searchEntry(row.id, common));
+        discovery.set(row.id, { ...row.value, _id: row.id, type: 'state', common });
+      }
+      const failed = await this.#addDiscoveryObjects(discovery);
+      this.objects = objects;
+      this.discoveryObjects = discovery;
+      this.#objectsLoadedAt = Date.now();
+      if (failed) this.error = objectsNotLoaded(failed);
+      else if (this.connected) this.error = null;
+      this.emit('objects');
+      if (failed) this.emit('connection');
+    } catch (err) {
+      this.error = objectsNotLoaded(err);
+      this.emit('connection');
+    }
+  }
+
+  /**
+   * Adds the channel, device and enum objects to `discovery`. A type that can not be read is skipped.
+   * @returns {Promise<unknown>} the first error, or null
+   */
+  async #addDiscoveryObjects(discovery) {
+    let failed = null;
+    for (const type of DISCOVERY_TYPES) {
+      try {
+        for (const row of await this.#objectView(type)) discovery.set(row.id, { ...row.value, _id: row.id, type });
+      } catch (err) {
+        failed ??= err;
+      }
+    }
+    return failed;
+  }
+
+  /** Rows (`{id, value}`) of the `system` object view of one object type. */
+  async #objectView(type) {
+    return (await this.#adapter.getObjectViewAsync('system', type, allIds()))?.rows ?? [];
+  }
+
+  /**
+   * Current value of any state (the discovery reads names and values with it).
+   * @param {string} id
+   * @returns {Promise<unknown>} the value, or undefined if it can not be read
+   */
   async read(id) {
     if (!this.#adapter) return undefined;
     try {
@@ -231,7 +271,11 @@ export class IoBrokerSource extends EventEmitter {
     }
   }
 
-  /** Datapoint search over id and name (all terms must match); refreshes an outdated object list in the background. */
+  /**
+   * Datapoint search over id and name (all terms must match); refreshes an outdated object list in the background.
+   * @param {unknown} q search terms
+   * @param {number} [limit]
+   */
   search(q, limit = 30) {
     void this.refreshObjects();
     return searchObjects(this.objects.values(), q, limit);
@@ -242,21 +286,16 @@ export class IoBrokerSource extends EventEmitter {
    * @param {string} id
    * @param {unknown} value
    * @param {{user?: string}} [options] `user`: ioBroker user id whose rights apply (e.g. `system.user.admin`)
+   * @throws {LocalizedError} `iobroker.notAvailable` (503) while the source is not started,
+   *   `iobroker.writeDenied` (403) when js-controller refuses the write for missing rights
    */
   async set(id, value, { user } = {}) {
     if (!this.#adapter || !this.connected) throw new LocalizedError('iobroker.notAvailable', {}, { status: 503 });
-    let type = this.objects.get(id)?.type;
-    if (type === undefined) type = (await this.#adapter.getForeignObjectAsync(id))?.common?.type;
+    const type = this.objects.get(id)?.type ?? (await this.#adapter.getForeignObjectAsync(id))?.common?.type;
     try {
       await this.#adapter.setForeignStateAsync(id, { val: coerce(value, type), ack: false }, user ? { user } : undefined);
     } catch (err) {
-      if (isPermissionError(err)) {
-        throw new LocalizedError(
-          'iobroker.writeDenied',
-          {},
-          { status: 403, cause: err },
-        );
-      }
+      if (isPermissionError(err)) throw new LocalizedError('iobroker.writeDenied', {}, { status: 403, cause: err });
       throw err;
     }
   }
@@ -268,6 +307,8 @@ export class IoBrokerSource extends EventEmitter {
    * @param {string[]} ids
    * @param {string} userId e.g. `system.user.admin`
    * @returns {Promise<{userId: string, groups: string[], groupsAllowWrite: boolean, items: object[]}>}
+   *   `items`: per id `{id, found, owner, ownerGroup, state, writable, reason}`
+   * @throws {LocalizedError} `iobroker.notAvailable` (503) without an adapter
    */
   async checkWriteAccess(ids, userId) {
     if (!this.#adapter) throw new LocalizedError('iobroker.notAvailable', {}, { status: 503 });
@@ -276,19 +317,37 @@ export class IoBrokerSource extends EventEmitter {
     const groups = mine.map((group) => group._id);
     const admin = isAdministrator(userId, groups);
     const groupsAllowWrite = admin || mine.some((group) => group?.common?.acl?.state?.write);
+    const verdict = async (id) => {
+      const object = await this.#adapter.getForeignObjectAsync(id).catch(() => null);
+      const acl = object?.acl;
+      const access = admin ? { writable: true, reason: 'admin' } : analyseWrite(acl, userId, groups, groupsAllowWrite);
+      return { id, found: Boolean(object), owner: acl?.owner, ownerGroup: acl?.ownerGroup, state: acl?.state, ...access };
+    };
     const items = [];
-    for (let i = 0; i < ids.length; i += ACL_BATCH) {
-      const batch = await Promise.all(
-        ids.slice(i, i + ACL_BATCH).map(async (id) => {
-          const object = await this.#adapter.getForeignObjectAsync(id).catch(() => null);
-          const acl = object?.acl;
-          const verdict = admin ? { writable: true, reason: 'admin' } : analyseWrite(acl, userId, groups, groupsAllowWrite);
-          return { id, found: Boolean(object), owner: acl?.owner, ownerGroup: acl?.ownerGroup, state: acl?.state, ...verdict };
-        }),
-      );
-      items.push(...batch);
-    }
+    for (let i = 0; i < ids.length; i += ACL_BATCH) items.push(...(await Promise.all(ids.slice(i, i + ACL_BATCH).map(verdict))));
     return { userId, groups, groupsAllowWrite, items };
+  }
+
+  /**
+   * The instances of the given ioBroker adapters and whether they run, e.g. for `navimow`:
+   * `[{ id: 'navimow.0', enabled: true, alive: true }]`. Adapters without an instance get an empty list.
+   * @param {string[]} adapters adapter names
+   * @returns {Promise<Map<string, {id: string, enabled: boolean, alive: boolean}[]>|null>} null without ioBroker
+   */
+  async adapterInstances(adapters) {
+    if (!this.#adapter) return null;
+    const wanted = new Set(adapters);
+    const prefix = 'system.adapter.';
+    const view = await this.#adapter.getObjectViewAsync('system', 'instance', { startkey: prefix, endkey: `${prefix}\u9999` });
+    const instances = (view?.rows ?? [])
+      .map((row) => ({ id: row.id.slice(prefix.length), enabled: row.value?.common?.enabled !== false }))
+      .filter(({ id }) => wanted.has(id.split('.')[0]));
+    const alive = instances.length ? ((await this.#adapter.getForeignStatesAsync(instances.map(({ id }) => `${prefix}${id}.alive`))) ?? {}) : {};
+    const result = new Map(adapters.map((name) => [name, []]));
+    for (const instance of instances) {
+      result.get(instance.id.split('.')[0]).push({ ...instance, alive: alive[`${prefix}${instance.id}.alive`]?.val === true });
+    }
+    return result;
   }
 
   /** Connection info for the status display of the browser. */

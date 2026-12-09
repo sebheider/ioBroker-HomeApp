@@ -8,8 +8,8 @@ import { MOTION_LABEL, type CameraInfo, type MotionEvent } from '../../lib/types
 import { recentMotionCameras } from '../../lib/cameraPopups';
 import { KindIcon, SnapshotImage, useRecentMotion } from '../../components/Cameras';
 import { NX } from '../../components/HomeTwin';
-import { tc, Panel } from './Panel';
-import { intlLocale } from '../../lib/i18n';
+import { tc, Panel, upper } from './Panel';
+import { intlLocale, t } from '../../lib/i18n';
 
 /** Live clock for the camera overlays (keeps the per-second re-render out of the picture). */
 function CamClock() {
@@ -24,12 +24,12 @@ function NexusCam({ cam, refresh, event }: { cam: CameraInfo; refresh: number; e
   const recent = useRecentMotion(cam.id);
   const evt = event ?? recent;
   return (
-    <button className={`nx-cam ${evt ? 'alert' : ''}`} onClick={() => open(cam.id)} aria-label={`Kamera ${cam.name}`}>
+    <button className={`nx-cam ${evt ? 'alert' : ''}`} onClick={() => open(cam.id)} aria-label={t('nexus.cameraName', { name: cam.name })}>
       <SnapshotImage id={cam.id} seconds={refresh} quality="low" className="absolute inset-0" />
       <i className="nx-ret" />
       <span className="nx-cam-ov">
-        <span className="a"><span>{cam.name}</span><span className="nx-live-tag">Live</span></span>
-        {evt ? <span className="nx-det"><KindIcon kind={evt.kind} size={10} /> {MOTION_LABEL[evt.kind]}{event ? ` · ${timeAgo(evt.ts)}` : ''}</span> : <CamClock />}
+        <span className="a"><span>{cam.name}</span><span className="nx-live-tag">{t('common.live')}</span></span>
+        {evt ? <span className="nx-det"><KindIcon kind={evt.kind} size={10} /> {t(MOTION_LABEL[evt.kind])}{event ? ` · ${timeAgo(evt.ts)}` : ''}</span> : <CamClock />}
       </span>
     </button>
   );
@@ -46,7 +46,7 @@ export function Security({ o, fill }: { o: Overview; fill: boolean }) {
   const contacts = [...o.contacts].filter((c) => !fill || c.open).sort((a, b) => Number(b.open) - Number(a.open)).slice(0, fill ? 2 : 8);
   const openCount = o.openContacts.length;
   return (
-    <Panel title="Sicherheit" right={cameras.length ? `${cameras.length} ${cameras.length === 1 ? 'KAMERA' : 'KAMERAS'}` : openCount ? `${openCount} OFFEN` : 'ALLES ZU'} to="cameras" color={openCount ? NX.amber : NX.violet} className="nx-grow">
+    <Panel title={t('common.security')} right={cameras.length ? t(cameras.length === 1 ? 'common.countCamera' : 'common.countCameras', { count: cameras.length }) : openCount ? t('nexus.countOpen', { count: openCount }) : t('nexus.allClosed')} to="cameras" color={openCount ? NX.amber : NX.violet} className="nx-grow">
       {cameras.length > 0 && <div className="nx-cams">{cameras.slice(0, 4).map((c) => <NexusCam key={c.id} cam={c} refresh={refresh} />)}</div>}
       {contacts.length > 0 && (
         <div className="nx-access">
@@ -54,14 +54,14 @@ export function Security({ o, fill }: { o: Overview; fill: boolean }) {
             <div key={d.id} className="nx-acc" style={tc(open ? NX.amber : NX.green)}>
               {open ? <DoorOpen size={15} /> : <DoorClosed size={15} />}
               <span>{d.name}</span>
-              <em>{open ? 'OFFEN' : 'ZU'}</em>
+              <em>{upper(t(open ? 'devices.open' : 'nexus.closed'))}</em>
             </div>
           ))}
         </div>
       )}
       {last && !fill && (
         <div className="nx-last">
-          <span style={{ color: NX.amber }}>◆</span> Letzte Erkennung: <b>{MOTION_LABEL[last.kind]} · {last.name}</b> · {timeAgo(last.ts)}
+          <span style={{ color: NX.amber }}>◆</span> {t('nexus.lastDetection')} <b>{t(MOTION_LABEL[last.kind])} · {last.name}</b> · {timeAgo(last.ts)}
         </div>
       )}
     </Panel>
@@ -87,7 +87,7 @@ export function Alerts({ o, cams }: { o: Overview; cams: { event: MotionEvent; c
   if (!cams.length && !o.openContacts.length) return null;
   const open = o.openContacts.slice(0, cams.length ? 2 : 4);
   return (
-    <Panel title="Sicherheit" right={cams.length ? 'BEWEGUNG' : `${o.openContacts.length} OFFEN`} to="cameras" color={NX.amber}>
+    <Panel title={t('common.security')} right={cams.length ? t('common.motion') : t('nexus.countOpen', { count: o.openContacts.length })} to="cameras" color={NX.amber}>
       {cams.length > 0 && <div className={`nx-cams ${cams.length === 1 ? 'one' : ''}`}>{cams.map(({ cam, event }) => <NexusCam key={cam.id} cam={cam} refresh={refresh} event={event} />)}</div>}
       {open.length > 0 && (
         <div className="nx-access">
@@ -95,7 +95,7 @@ export function Alerts({ o, cams }: { o: Overview; cams: { event: MotionEvent; c
             <div key={d.id} className="nx-acc" style={tc(NX.amber)}>
               <DoorOpen size={15} />
               <span>{d.name}</span>
-              <em>OFFEN</em>
+              <em>{upper(t('devices.open'))}</em>
             </div>
           ))}
         </div>

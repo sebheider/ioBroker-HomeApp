@@ -32,8 +32,8 @@ export function FpsMeter() {
     <div className="fps-meter" aria-hidden>
       <b style={{ color: tone }}>{stats.fps} fps</b>
       <span>max {stats.worst} ms</span>
-      <span>{t('{value} % ruckelig', { value: Math.round(stats.jank * 100) })}</span>
-      <span>{t('{count} Animationen', { count: stats.anims })}</span>
+      <span>{t('display.valueJanky', { value: Math.round(stats.jank * 100) })}</span>
+      <span>{t('display.countAnimations', { count: stats.anims })}</span>
     </div>
   );
 }

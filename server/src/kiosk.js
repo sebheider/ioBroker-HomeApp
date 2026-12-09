@@ -25,9 +25,12 @@
  *   kiosk/hub.js       KioskHub: agents, datapoints, wake-ups, live radar
  *   kiosk/routes.js    agent endpoints (report, events, radar)
  *   kiosk/demo.js      simulated wall display of the demo mode
+ *
+ * Texts: the names of the kiosk datapoints are localized per receiver; error answers to the agents and
+ * the titles of the wake events (agents have no language of their own) use the server language.
  */
 export { KIOSK_PREFIX, KIOSK_VALUES, agentId, cleanRadar, isKioskId } from './kiosk/readings.js';
 export { WAKE_SEVERITIES, sanitizeKiosk, sanitizeWindows } from './kiosk/settings.js';
 export { KioskHub, freshAlerts } from './kiosk/hub.js';
 export { registerKioskReport } from './kiosk/routes.js';
-export { demoKioskReport, demoRadarFrame } from './kiosk/demo.js';
+export { DEMO_KIOSK_ID, demoKioskReport, demoRadarFrame } from './kiosk/demo.js';

@@ -9,6 +9,6 @@ import { t } from '../../../lib/i18n';
 /** One gauge of the overview (`kind` option), or a hint if its data is missing. */
 export function GaugeWidget({ o, energy, w }: { o: Overview; energy: EnergyValues; w: Widget }) {
   const tile = useGaugeTiles(o, energy, true).find((t) => t.key === w.options.kind);
-  const label = t(widgetPart(w)?.label ?? 'Messinstrument');
-  return tile ?? <WidgetNote type="gauge" title={label} text={t('Für dieses Messinstrument fehlen die Daten.')} />;
+  const label = t(widgetPart(w)?.label ?? 'customDashboard.gauge');
+  return tile ?? <WidgetNote type="gauge" title={label} text={t('customDashboard.dataIsMissingForThis')} />;
 }

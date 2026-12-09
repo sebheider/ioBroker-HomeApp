@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { Bell, BellRing, Camera, ChevronDown, CloudOff, CloudSun, Fan, Info, LayoutGrid, LayoutList, LifeBuoy, MonitorSmartphone, Music, Network, Plug, Printer3d, Puzzle, Radar, RotateCw, Save, Search, Sparkles, Trash2, Zap, type LucideIcon } from 'lucide-react';
-import { api, type EnvDefault } from '../lib/api';
+import { api } from '../lib/api';
 import { useStore } from '../lib/store';
 import type { AppConfig } from '../lib/types';
 import { Empty, Loading, Modal, PageHeader } from '../components/ui';
@@ -34,25 +34,25 @@ type Tab = 'modules' | 'connection' | 'devices' | 'rooms' | 'layout' | 'scenes' 
 
 /** Tabs in display order with their components. */
 const TABS: { id: Tab; label: string; group: string; description: string; icon: LucideIcon; Component: ComponentType<TabProps> }[] = [
-  { id: 'display', label: 'Anzeige & Bedienung', group: 'Im Alltag', description: 'Design, Animationsdetails, Menü, Kioskmodus, Nachtabdunkelung und Bildschirmschoner für dieses Gerät.', icon: MonitorSmartphone, Component: DisplayTab },
-  { id: 'layout', label: 'Seiten & Reihenfolge', group: 'Im Alltag', description: 'Licht und Klima gruppieren, Geräte sortieren und ein- oder ausblenden.', icon: LayoutList, Component: LayoutTab },
-  { id: 'alerts', label: 'Benachrichtigungen', group: 'Im Alltag', description: 'Alarme und Hinweise festlegen.', icon: Bell, Component: AlertsTab },
-  { id: 'pushover', label: 'Pushover (Handy)', group: 'Im Alltag', description: 'Push-Nachrichten aufs Handy: Alarme, Warnungen, Sensoren, Müll, Lüftung, 3D-Drucker und Kameras – je Ereignis mit Priorität und Ruhezeit.', icon: BellRing, Component: PushoverTab },
-  { id: 'rooms', label: 'Räume', group: 'Mein Zuhause', description: 'Räume benennen, Etagen zuordnen und die Reihenfolge ändern.', icon: LayoutGrid, Component: RoomsTab },
-  { id: 'devices', label: 'Geräte', group: 'Mein Zuhause', description: 'Geräte finden, Datenpunkte zuordnen und Räume auswählen.', icon: Plug, Component: DevicesTab },
-  { id: 'scenes', label: 'Szenen', group: 'Mein Zuhause', description: 'Mehrere Aktionen mit einem Tipp ausführen.', icon: Sparkles, Component: ScenesTab },
-  { id: 'cameras', label: 'Kameras & Einblendungen', group: 'Funktionen', description: 'Kameras, Bewegungserkennung, Vorschaubilder und Popup-Zeitpläne einstellen.', icon: Camera, Component: CamerasTab },
-  { id: 'printer', label: '3D-Drucker', group: 'Funktionen', description: 'OctoPrint oder Bambu Lab verbinden, Webcam einrichten und die Anzeige während des Drucks festlegen.', icon: Printer3d, Component: PrinterTab },
-  { id: 'spotify', label: 'Spotify', group: 'Funktionen', description: 'Spotify-Konto verbinden, Verstärker wählen und den Mini-Player der Übersicht einstellen.', icon: Music, Component: SpotifyTab },
-  { id: 'weather', label: 'Wetter', group: 'Funktionen', description: 'Standort, Wetterstation, Vorhersage und Regenradar einstellen.', icon: CloudSun, Component: WeatherTab },
-  { id: 'waste', label: 'Müllabfuhr', group: 'Funktionen', description: 'Abfuhrkalender (ICS/webcal) abonnieren und an die Tonnen erinnern.', icon: Trash2, Component: WasteTab },
-  { id: 'ventilation', label: 'Lüftung', group: 'Funktionen', description: 'Lüftungsempfehlung aus Luftfeuchte, CO₂ und Außenluft; Schwellen und Räume.', icon: Fan, Component: VentilationTab },
-  { id: 'kiosk', label: 'Kiosk-Sensoren', group: 'Funktionen', description: 'Präsenzradar LD2410, Lichtsensor und CO₂-Sensor am Raspberry Pi: Display aus bei Abwesenheit, Helligkeit nach Umgebungslicht.', icon: Radar, Component: KioskTab },
-  { id: 'energy', label: 'Energie', group: 'Funktionen', description: 'Solar, Batterie, Stromnetz und Verbrauch zuordnen.', icon: Zap, Component: EnergyTab },
-  { id: 'general', label: 'Allgemein & App', group: 'System', description: 'App-Name, Version, Neuigkeiten und Installation.', icon: Info, Component: GeneralTab },
-  { id: 'modules', label: 'Module', group: 'System', description: 'Integrierte Module deaktivieren, externe Module installieren, aktivieren und einrichten.', icon: Puzzle, Component: ModulesTab },
-  { id: 'connection', label: 'Verbindungen & Zugriff', group: 'System', description: 'Datenquelle und Surveillance Station einrichten.', icon: Network, Component: ConnectionTab },
-  { id: 'help', label: 'Hilfe', group: 'System', description: 'Erste Schritte, Tipps, häufige Fragen und Anleitung.', icon: LifeBuoy, Component: HelpTab },
+  { id: 'display', label: 'common.displayControls', group: 'settings.everydayUse', description: 'settings.designAnimationDetailMenuKiosk', icon: MonitorSmartphone, Component: DisplayTab },
+  { id: 'layout', label: 'settings.pagesOrder', group: 'settings.everydayUse', description: 'settings.groupLightsAndClimateSort', icon: LayoutList, Component: LayoutTab },
+  { id: 'alerts', label: 'common.notifications', group: 'settings.everydayUse', description: 'settings.configureAlertsAndNotices', icon: Bell, Component: AlertsTab },
+  { id: 'pushover', label: 'settings.pushoverPhone', group: 'settings.everydayUse', description: 'settings.pushNotificationsOnYourPhone', icon: BellRing, Component: PushoverTab },
+  { id: 'rooms', label: 'common.rooms', group: 'settings.myHome', description: 'settings.nameRoomsAssignFloorsAnd', icon: LayoutGrid, Component: RoomsTab },
+  { id: 'devices', label: 'common.devices', group: 'settings.myHome', description: 'settings.findDevicesMapDatapointsAnd', icon: Plug, Component: DevicesTab },
+  { id: 'scenes', label: 'common.scenes', group: 'settings.myHome', description: 'settings.runSeveralActionsWithOne', icon: Sparkles, Component: ScenesTab },
+  { id: 'cameras', label: 'settings.camerasPopUps', group: 'settings.features', description: 'settings.configureCamerasMotionDetectionPreviews', icon: Camera, Component: CamerasTab },
+  { id: 'printer', label: 'common.n3dPrinter', group: 'settings.features', description: 'settings.connectOctoprintOrBambuLab', icon: Printer3d, Component: PrinterTab },
+  { id: 'spotify', label: 'common.spotify', group: 'settings.features', description: 'settings.connectASpotifyAccountChoose', icon: Music, Component: SpotifyTab },
+  { id: 'weather', label: 'common.weather', group: 'settings.features', description: 'settings.configureTheLocationWeatherStation', icon: CloudSun, Component: WeatherTab },
+  { id: 'waste', label: 'common.wasteCollection', group: 'settings.features', description: 'settings.subscribeToACollectionCalendar', icon: Trash2, Component: WasteTab },
+  { id: 'ventilation', label: 'common.ventilation', group: 'settings.features', description: 'settings.ventilationAdviceBasedOnHumidity', icon: Fan, Component: VentilationTab },
+  { id: 'kiosk', label: 'common.kioskSensors', group: 'settings.features', description: 'settings.ld2410PresenceRadarLightSensor', icon: Radar, Component: KioskTab },
+  { id: 'energy', label: 'common.energy', group: 'settings.features', description: 'settings.mapSolarBatteryGridAnd', icon: Zap, Component: EnergyTab },
+  { id: 'general', label: 'settings.generalApp', group: 'settings.system', description: 'settings.appNameVersionReleaseNotes', icon: Info, Component: GeneralTab },
+  { id: 'modules', label: 'common.modules', group: 'settings.system', description: 'settings.disableBuiltInModulesInstall', icon: Puzzle, Component: ModulesTab },
+  { id: 'connection', label: 'common.connectionsAccess', group: 'settings.system', description: 'settings.configureTheDataSourceAnd', icon: Network, Component: ConnectionTab },
+  { id: 'help', label: 'settings.helpTitle', group: 'settings.system', description: 'settings.gettingStartedTipsFrequentlyAsked', icon: LifeBuoy, Component: HelpTab },
 ];
 /** Group headings in the order of their first area. */
 const GROUPS = [...new Set(TABS.map((t) => t.group))];
@@ -72,8 +72,8 @@ function useLoginResult() {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const result = params.get('spotify');
-    if (result === 'connected') toast(t('Spotify verbunden'), 'success');
-    else if (result === 'error') toast(`Spotify: ${params.get('message') || t('Verbindung fehlgeschlagen')}`, 'error');
+    if (result === 'connected') toast(t('settings.spotifyConnected'), 'success');
+    else if (result === 'error') toast('Spotify: ' + (params.get('message') || t('settings.connectionFailed')), 'error');
     if (params.has('tab') || result) history.replaceState(null, '', `${location.pathname}${location.hash}`);
   }, []);
 }
@@ -91,7 +91,7 @@ function TabSearch({ query, setQuery, autoFocus = false }: { query: string; setQ
   return (
     <div className="relative">
       <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
-      <input className="field !pl-9" type="search" placeholder={t('Bereich finden …')} aria-label={t('Einstellungsbereiche durchsuchen')} value={query} onChange={(e) => setQuery(e.target.value)} autoFocus={autoFocus} />
+      <input className="field !pl-9" type="search" placeholder={t('settings.findASection')} aria-label={t('settings.searchSettingsSections')} value={query} onChange={(e) => setQuery(e.target.value)} autoFocus={autoFocus} />
     </div>
   );
 }
@@ -112,16 +112,16 @@ function TabPicker({ active, onPick }: { active: TabInfo; onPick: (tab: Tab) => 
   };
   return (
     <div className="settings-select lg:hidden min-w-0">
-      <button className="settings-picker glass w-full" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t('Einstellungsbereich: {label} – Bereich wechseln', { label: t(active.label) })}>
+      <button className="settings-picker glass w-full" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={t('settings.settingsSectionLabelChangeSection', { label: t(active.label) })}>
         <span className="icon-bubble on tone-violet"><ActiveIcon size={20} /></span>
         <span className="flex-1 min-w-0 text-left">
           <span className="block text-xs text-muted">{t(active.group)}</span>
           <span className="block font-semibold truncate">{t(active.label)}</span>
         </span>
-        <span className="hidden sm:inline text-sm text-muted">{t('Bereich wechseln')}</span>
+        <span className="hidden sm:inline text-sm text-muted">{t('settings.changeSection')}</span>
         <ChevronDown size={18} className="text-muted shrink-0" />
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title={t('Einstellungsbereich')} wide>
+      <Modal open={open} onClose={() => setOpen(false)} title={t('settings.settingsSection')} wide>
         <div className="grid gap-5">
           <TabSearch query={query} setQuery={setQuery} />
           {groupTabs(matches).map(({ group, entries }) => (
@@ -144,7 +144,7 @@ function TabPicker({ active, onPick }: { active: TabInfo; onPick: (tab: Tab) => 
               </div>
             </section>
           ))}
-          {matches.length === 0 && <p className="text-sm text-muted" role="status">{t('Kein passender Bereich gefunden.')}</p>}
+          {matches.length === 0 && <p className="text-sm text-muted" role="status">{t('settings.noMatchingSectionFound')}</p>}
         </div>
       </Modal>
     </div>
@@ -158,8 +158,6 @@ export function SettingsView() {
   const [saved, setSaved] = useState<string>('');
   const [webhookToken, setToken] = useState('');
   const [kioskToken, setKioskToken] = useState('');
-  const [envDefaults, setEnvDefaults] = useState<EnvDefault[]>([]);
-  const [resetEnv, setResetEnv] = useState<string[]>([]);
   const toast = useStore((s) => s.toast);
   const [tab, setTab] = useState<Tab>(tabFromAddress);
   useLoginResult();
@@ -168,21 +166,18 @@ export function SettingsView() {
   const [loadError, setLoadError] = useState('');
   const savingRef = useRef(false);
   // serialising the whole draft is not free, so only redo it when the draft changes
-  const changed = useMemo(() => draft !== null && JSON.stringify(draft) !== saved, [draft, saved]);
-  const dirty = changed || (draft !== null && resetEnv.length > 0);
+  const dirty = useMemo(() => draft !== null && JSON.stringify(draft) !== saved, [draft, saved]);
 
   const load = () =>
-    api.getConfig().then(({ config, webhookToken, kioskToken, envDefaults }) => {
+    api.getConfig().then(({ config, webhookToken, kioskToken }) => {
       setDraft(config);
       setSaved(JSON.stringify(config));
       setToken(webhookToken);
       setKioskToken(kioskToken ?? '');
-      setEnvDefaults(envDefaults);
-      setResetEnv([]);
     });
   const initialLoad = () => {
     setLoadError('');
-    load().catch((e: Error) => setLoadError(e.message || t('Die Konfiguration konnte nicht geladen werden.')));
+    load().catch((e: Error) => setLoadError(e.message || t('settings.theConfigurationCouldNotBe')));
   };
   useEffect(initialLoad, []);
   useEffect(() => {
@@ -196,9 +191,9 @@ export function SettingsView() {
     if (!loadError) return <Loading />;
     return (
       <div>
-        <PageHeader title={t('Einstellungen')} />
-        <Empty icon={<CloudOff size={28} />} title={t('Einstellungen nicht verfügbar')} text={t(loadError)}>
-          <button className="btn primary" onClick={initialLoad}><RotateCw size={15} /> {t('Erneut versuchen')}</button>
+        <PageHeader title={t('common.settings')} />
+        <Empty icon={<CloudOff size={28} />} title={t('settings.settingsUnavailable')} text={t(loadError)}>
+          <button className="btn primary" onClick={initialLoad}><RotateCw size={15} /> {t('common.tryAgain')}</button>
         </Empty>
       </div>
     );
@@ -209,9 +204,9 @@ export function SettingsView() {
     savingRef.current = true;
     setSaving(true);
     try {
-      await api.saveConfig(draft, resetEnv);
-      toast(t('Einstellungen gespeichert'), 'success');
-      // reload so that secrets / env-derived values reflect what the server stored
+      await api.saveConfig(draft);
+      toast(t('settings.settingsSaved'), 'success');
+      // reload so that masked secrets reflect what the server stored
       await load();
     } catch (e) {
       toast((e as Error).message, 'error');
@@ -221,21 +216,7 @@ export function SettingsView() {
     }
   };
 
-  /** Marks a field to go back to its environment default (and shows that value right away), or undoes that. */
-  const toggleReset = (field: string) => {
-    if (resetEnv.includes(field)) {
-      setResetEnv(resetEnv.filter((f) => f !== field));
-      return;
-    }
-    setResetEnv([...resetEnv, field]);
-    const d = envDefaults.find((x) => x.field === field);
-    if (d && d.value !== undefined) {
-      const [section, key] = field.split('.') as ['iobroker' | 'surveillance', string];
-      setDraft({ ...draft, [section]: { ...draft[section], [key]: d.value } });
-    }
-  };
-
-  const props: TabProps = { draft, setDraft, webhookToken, kioskToken, envDefaults, resetEnv, toggleReset };
+  const props: TabProps = { draft, setDraft, webhookToken, kioskToken };
   const active = TABS.find((t) => t.id === tab)!;
   const Active = active.Component;
   const matches = searchTabs(query);
@@ -246,12 +227,12 @@ export function SettingsView() {
   };
   return (
     <div>
-      <PageHeader title={t('Einstellungen')} subtitle={t('Dein Zuhause und deine Bedienoberfläche')}>
-        <button className="btn primary" disabled={!dirty || saving} onClick={save}><Save size={16} /> {saving ? t('Speichert …') : t('Speichern')}</button>
+      <PageHeader title={t('common.settings')} subtitle={t('settings.yourHomeAndYourInterface')}>
+        <button className="btn primary" disabled={!dirty || saving} onClick={save}><Save size={16} /> {saving ? t('settings.saving') : t('common.save')}</button>
       </PageHeader>
       <div className="settings-grid grid lg:grid-cols-[15rem_minmax(0,1fr)] gap-5 items-start">
         <TabPicker active={active} onPick={pickTab} />
-        <nav aria-label={t('Einstellungsbereiche durchsuchen')} className="settings-nav glass p-3 hidden lg:block">
+        <nav aria-label={t('settings.searchSettingsSections')} className="settings-nav glass p-3 hidden lg:block">
           <div className="mb-4"><TabSearch query={query} setQuery={setQuery} /></div>
           <div className="grid gap-4">
             {groupTabs(matches).map(({ group, entries }) => (
@@ -266,13 +247,13 @@ export function SettingsView() {
               </div>
             ))}
           </div>
-          {matches.length === 0 && <p className="text-sm text-muted p-2" role="status">{t('Kein passender Bereich gefunden.')}</p>}
+          {matches.length === 0 && <p className="text-sm text-muted p-2" role="status">{t('settings.noMatchingSectionFound')}</p>}
         </nav>
         <section id="settings-content" aria-labelledby="settings-heading" className="min-w-0 max-w-5xl">
           <div className="mb-4">
             <h2 id="settings-heading" className="text-xl font-semibold">{t(active.label)}</h2>
             <p className="text-sm text-muted mt-1">{t(active.description)}</p>
-            <p className="text-xs text-muted mt-2">{tab === 'display' ? t('Nur dieses Gerät · Änderungen wirken sofort.') : t('Für alle Geräte · Änderungen mit „Speichern“ übernehmen.')}</p>
+            <p className="text-xs text-muted mt-2">{tab === 'display' ? t('settings.thisDeviceOnlyChangesTake') : t('settings.allDevicesClickSaveTo')}</p>
           </div>
           <fieldset disabled={saving} className="min-w-0">
             <Active {...props} />
@@ -281,8 +262,8 @@ export function SettingsView() {
       </div>
       {dirty && (
         <div className="sticky bottom-3 z-20 glass !bg-[var(--bg2)] p-3 mt-4 flex flex-wrap items-center justify-between gap-3" role="status">
-          <span className="text-sm">{t('Ungespeicherte Änderungen für alle Geräte')}</span>
-          <button className="btn primary" disabled={saving} onClick={save}><Save size={16} /> {saving ? t('Speichert …') : t('Änderungen speichern')}</button>
+          <span className="text-sm">{t('settings.unsavedChangesForAllDevices')}</span>
+          <button className="btn primary" disabled={saving} onClick={save}><Save size={16} /> {saving ? t('settings.saving') : t('settings.saveChanges')}</button>
         </div>
       )}
     </div>

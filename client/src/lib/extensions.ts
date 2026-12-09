@@ -3,7 +3,7 @@
  * Pure helpers shared by the navigation, the module pages / widgets and the bridge to sandboxed module pages.
  */
 import type { StateEntry } from './types';
-import { intlLocale } from './i18n.ts';
+import { intlLocale, t } from './i18n.ts';
 
 /** Kinds of settings slots a module can declare. */
 export type ExtensionSettingType = 'datapoint' | 'text' | 'number' | 'boolean' | 'select';
@@ -191,20 +191,20 @@ export function parseBridgeMessage(data: unknown): BridgeRequest | null {
  */
 export function resolveWrite(manifest: ExtensionManifest, cfg: ExtensionConfig, key: string, value: unknown): { id: string } | { error: string } {
   const s = manifest.settings.find((x) => x.key === key);
-  if (!s || s.type !== 'datapoint') return { error: `Unbekannter Datenpunkt "${key}"` };
-  if (!s.write) return { error: `"${key}" darf nur gelesen werden` };
+  if (!s || s.type !== 'datapoint') return { error: t('extensions.unknownDatapointKey', { key }) };
+  if (!s.write) return { error: t('extensions.keyIsReadOnly', { key }) };
   const id = datapointOf(manifest, cfg, key);
-  if (!id) return { error: `"${key}" ist keinem Datenpunkt zugeordnet` };
+  if (!id) return { error: t('extensions.keyIsNotMapped', { key }) };
   const ok = value === null || typeof value === 'boolean' || typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value));
-  if (!ok) return { error: 'Nur Text, Zahl, true/false oder null können geschrieben werden' };
-  if (typeof value === 'string' && value.length > 1000) return { error: 'Der Text ist zu lang' };
+  if (!ok) return { error: t('extensions.onlyTextNumbersBooleansOrNull') };
+  if (typeof value === 'string' && value.length > 1000) return { error: t('extensions.theTextIsTooLong') };
   return { id };
 }
 
-/** Value of a card as text ("21,5 °C", "an", "–"). */
+/** Value of a card as text ("21,5 °C", "on", "–"). */
 export function formatCardValue(val: unknown, unit = '', decimals?: number): string {
   if (val === null || val === undefined || val === '') return '–';
-  if (typeof val === 'boolean') return val ? 'an' : 'aus';
+  if (typeof val === 'boolean') return t(val ? 'common.on' : 'common.off');
   if (typeof val === 'number') {
     const text = decimals === undefined ? val.toLocaleString(intlLocale(), { maximumFractionDigits: 2 }) : val.toLocaleString(intlLocale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     return unit ? `${text} ${unit}` : text;

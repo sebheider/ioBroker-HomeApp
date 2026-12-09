@@ -26,5 +26,11 @@ export function clearTimeouts(timers) {
   timers.clear();
 }
 
-/** Next pause of an exponential back-off: `initial` first, then doubled up to `max`. */
+/**
+ * Next pause of an exponential back-off: `initial` first, then doubled up to `max`.
+ * @param {number} previous the previous pause (0 or nothing before the first retry)
+ * @param {number} initial
+ * @param {number} max
+ * @returns {number}
+ */
 export const nextDelay = (previous, initial, max) => Math.min(max, previous ? previous * 2 : initial);

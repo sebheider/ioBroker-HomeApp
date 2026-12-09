@@ -35,7 +35,7 @@ export function SpotifyTab({ draft, setDraft }: TabProps) {
   const logout = async () => {
     try {
       await api.spotifyLogout();
-      toast(t('Spotify-Konto getrennt'), 'success');
+      toast(t('settings.spotify.spotifyAccountDisconnected'), 'success');
     } catch (e) {
       toast((e as Error).message, 'error');
     }
@@ -43,54 +43,54 @@ export function SpotifyTab({ draft, setDraft }: TabProps) {
 
   return (
     <>
-      <Card title={t("Spotify-Konto")} right={<Toggle checked={sp.enabled} onChange={(v) => set({ enabled: v })} label={t("Spotify")} />}>
+      <Card title={t("settings.spotify.spotifyAccount")} right={<Toggle checked={sp.enabled} onChange={(v) => set({ enabled: v })} label={t("common.spotify")} />}>
         {connected ? (
           <p className={`text-sm mb-3 ${status?.error ? 'text-rose-400' : 'text-emerald-400'}`}>
-            {status?.error ?? (account ? t('✓ Verbunden als {account}', { account }) : t('✓ Verbunden'))}
+            {status?.error ?? (account ? t('common.connectedAsAccount', { account }) : t('common.connected'))}
           </p>
         ) : (
-          sp.enabled && <p className="text-sm text-muted mb-3">{t("Noch nicht verbunden.")}</p>
+          sp.enabled && <p className="text-sm text-muted mb-3">{t("settings.spotify.notConnectedYet")}</p>
         )}
-        {status?.demo && <p className="text-sm text-muted mb-3">{t("Im Demo-Modus spielt ein simulierter Player, solange kein Spotify-Konto verbunden ist.")}</p>}
+        {status?.demo && <p className="text-sm text-muted mb-3">{t("settings.spotify.inDemoModeASimulated")}</p>}
         <div className={dimUnless(sp.enabled)}>
           <ol className="text-sm text-muted list-decimal pl-5 space-y-1.5 mb-4">
-            <li>{t("Im")}{' '}<a className="underline hover:text-fg inline-flex items-center gap-1" href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">{t("Spotify-Developer-Dashboard")}{' '}<ExternalLink size={12} /></a>{' '}{t("eine App anlegen (API:")}{' '}<b>{t("Web API")}</b>{t(") und als Redirect-URI genau diese Adresse eintragen:")}<CopyUrl label="" url={spotifyRedirectUri()} />{t("Spotify verlangt HTTPS (wie HomeApp es standardmäßig nutzt). Verbinde dich über dieselbe Adresse, unter der du die App jetzt geöffnet hast.")}{location.protocol === 'http:' && !/^(127\.0\.0\.1|\[::1\])$/.test(location.hostname) && (
-                <span className="block mt-1 text-amber-400">{t("Diese Adresse nutzt HTTP – Spotify lehnt sie ab. Öffne HomeApp über https:// (oder lokal über http://127.0.0.1) und verbinde dich dort.")}</span>
+            <li>{t("settings.spotify.inDemoMode")}{' '}<a className="underline hover:text-fg inline-flex items-center gap-1" href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">{t("settings.spotify.spotifyDeveloperDashboard")}{' '}<ExternalLink size={12} /></a>{' '}{t("settings.spotify.createAnAppApi")}{' '}<b>{t("settings.spotify.webApi")}</b>{t("settings.spotify.andEnterThisExactAddress")}<CopyUrl label="" url={spotifyRedirectUri()} />{t("settings.spotify.spotifyRequiresHttpsWhichHomeapp")}{location.protocol === 'http:' && !/^(127\.0\.0\.1|\[::1\])$/.test(location.hostname) && (
+                <span className="block mt-1 text-amber-400">{t("settings.spotify.thisAddressUsesHttpWhich")}</span>
               )}
             </li>
-            <li>{t("Die")}{' '}<b>{t("Client-ID")}</b>{' '}{t("der App unten eintragen und speichern. Ein Client-Secret ist nicht nötig.")}</li>
-            <li>{t("„Mit Spotify verbinden“ wählen und den Zugriff erlauben. Gehört das Konto nicht dem Besitzer der App, trage es im Dashboard unter")}{' '}<i>{t("User Management")}</i>{' '}{t("ein.")}</li>
+            <li>{t("settings.spotify.the")}{' '}<b>{t("settings.spotify.clientId")}</b>{' '}{t("settings.spotify.belowAndSaveAClient")}</li>
+            <li>{t("settings.spotify.selectConnectToSpotifyAnd")}{' '}<i>{t("settings.spotify.userManagement")}</i>{' '}{t("settings.spotify.in")}</li>
           </ol>
-          <p className="text-xs text-muted mb-4">{t("Seit Februar 2026 braucht der Besitzer der App Spotify Premium; zum Steuern der Wiedergabe ist Premium ebenfalls nötig.")}</p>
+          <p className="text-xs text-muted mb-4">{t("settings.spotify.sinceFebruary2026TheApp")}</p>
           <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] gap-3 items-end">
-            <Field label={t("Client-ID")}>
-              <input className="field font-mono" autoComplete="off" spellCheck={false} value={sp.clientId} placeholder={t("z. B. 1a2b3c4d5e6f…")} onChange={(e) => set({ clientId: e.target.value.trim() })} />
+            <Field label={t("settings.spotify.clientId")}>
+              <input className="field font-mono" autoComplete="off" spellCheck={false} value={sp.clientId} placeholder={t("settings.spotify.eG1a2b3c4d5e6f")} onChange={(e) => set({ clientId: e.target.value.trim() })} />
             </Field>
             <div className="flex gap-2">
               <button
                 className="btn primary"
                 disabled={!canConnect}
-                title={canConnect ? undefined : unsaved ? t('Erst speichern') : t('Erst die Client-ID eintragen')}
+                title={canConnect ? undefined : unsaved ? t('settings.spotify.saveFirst') : t('settings.spotify.enterTheClientIdFirst')}
                 onClick={() => {
                   window.location.href = spotifyLoginUrl();
                 }}
               >
-                <Link2 size={15} /> {connected ? t('Neu verbinden') : t('Mit Spotify verbinden')}
+                <Link2 size={15} /> {connected ? t('settings.spotify.reconnect') : t('settings.spotify.connectToSpotify')}
               </button>
-              {connected && <button className="btn" onClick={logout}><LogOut size={15} />{' '}{t("Trennen")}</button>}
+              {connected && <button className="btn" onClick={logout}><LogOut size={15} />{' '}{t("settings.spotify.disconnect")}</button>}
             </div>
           </div>
-          {unsaved && sp.enabled && sp.clientId && <p className="text-xs text-muted mt-2">{t("Speichere zuerst, dann kannst du dich verbinden.")}</p>}
-          <p className="text-xs text-muted mt-2">{t("Eine andere Client-ID trennt das verbundene Konto.")}</p>
+          {unsaved && sp.enabled && sp.clientId && <p className="text-xs text-muted mt-2">{t("settings.spotify.saveFirstThenConnect")}</p>}
+          <p className="text-xs text-muted mt-2">{t("settings.spotify.changingTheClientIdDisconnects")}</p>
         </div>
       </Card>
 
-      <Card title={t("Gerät & Übersicht")}>
+      <Card title={t("settings.spotify.deviceOverview")}>
         <div className="grid sm:grid-cols-2 gap-4">
-          <Field label={t("Gerät (z. B. dein Verstärker)")} hint={t("Darauf startet die Wiedergabe, wenn gerade nichts läuft. Spotify zeigt Geräte, die eingeschaltet und mit dem Konto verbunden sind.")}>
+          <Field label={t("settings.spotify.deviceEGYourAmplifier")} hint={t("settings.spotify.playbackStartsOnThisDevice")}>
             <div className="flex gap-2">
-              <input className="field" list="spotify-devices" value={sp.device} placeholder={t("z. B. AV-Receiver Wohnzimmer")} onChange={(e) => set({ device: e.target.value })} />
-              <button className="btn btn-icon" onClick={loadDevices} disabled={!live} aria-label={t("Geräte suchen")} title={t("Geräte suchen")}><RotateCw size={15} /></button>
+              <input className="field" list="spotify-devices" value={sp.device} placeholder={t("settings.spotify.eGLivingRoomAv")} onChange={(e) => set({ device: e.target.value })} />
+              <button className="btn btn-icon" onClick={loadDevices} disabled={!live} aria-label={t("settings.spotify.findDevices")} title={t("settings.spotify.findDevices")}><RotateCw size={15} /></button>
             </div>
             <datalist id="spotify-devices">
               {(devices ?? []).map((d) => <option key={d.id} value={d.name} />)}
@@ -98,21 +98,21 @@ export function SpotifyTab({ draft, setDraft }: TabProps) {
             {devices && devices.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {devices.map((d) => (
-                  <button key={d.id} className={`chip !text-xs ${d.name === sp.device ? 'on' : ''}`} onClick={() => set({ device: d.name })}>{d.name}{d.active ? t(' · aktiv') : ''}</button>
+                  <button key={d.id} className={`chip !text-xs ${d.name === sp.device ? 'on' : ''}`} onClick={() => set({ device: d.name })}>{d.name}{d.active ? t('settings.spotify.active') : ''}</button>
                 ))}
               </div>
             )}
             {devicesError && <p className="text-xs text-rose-400 mt-1">{devicesError}</p>}
           </Field>
-          <Field label={t("Abfrage-Intervall (Sekunden)")} hint={t("Wie oft der Wiedergabestatus gelesen wird (2–30).")}>
+          <Field label={t("common.pollingIntervalSeconds")} hint={t("settings.spotify.howOftenToReadPlayback")}>
             <NumInput value={sp.pollSeconds} onChange={(v) => set({ pollSeconds: v ?? 3 })} />
           </Field>
         </div>
         <div className="mt-3">
-          <Switch label={t("Mini-Player auf den Übersichten anzeigen, solange Musik läuft")} checked={sp.dashboard} onChange={(v) => set({ dashboard: v })} />
+          <Switch label={t("settings.spotify.showTheMiniPlayerOn")} checked={sp.dashboard} onChange={(v) => set({ dashboard: v })} />
           <div className={dimUnless(sp.dashboard)}>
-            <Switch label={t("Nur anzeigen, wenn auf dem gewählten Gerät gespielt wird")} checked={sp.onlyDevice} onChange={(v) => set({ onlyDevice: v })} />
-            <Field label={t("Nach dem Pausieren noch anzeigen (Minuten)")} hint={t("So lässt sich die Musik von der Übersicht aus fortsetzen; 0 = sofort ausblenden.")} className="max-w-md mt-2">
+            <Switch label={t("settings.spotify.showOnlyWhenPlayingOn")} checked={sp.onlyDevice} onChange={(v) => set({ onlyDevice: v })} />
+            <Field label={t("settings.spotify.keepShowingAfterPausingMinutes")} hint={t("settings.spotify.thisLetsYouResumeMusic")} className="max-w-md mt-2">
               <NumInput value={sp.pauseMinutes} onChange={(v) => set({ pauseMinutes: v ?? 5 })} />
             </Field>
           </div>

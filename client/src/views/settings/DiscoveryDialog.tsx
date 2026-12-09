@@ -43,7 +43,7 @@ export function DiscoveryDialog({ draft, setDraft, onClose }: { draft: AppConfig
       // weather datapoints mapped by hand win over discovered ones
       weather: found.weather ? { ...draft.weather, states: { ...found.weather.states, ...draft.weather.states } } : draft.weather,
     });
-    toast(t('Erkannte Geräte übernommen – jetzt speichern'), 'success');
+    toast(t('settings.devices.discoveredDevicesImportedSaveNow'), 'success');
     onClose();
   };
 
@@ -51,22 +51,22 @@ export function DiscoveryDialog({ draft, setDraft, onClose }: { draft: AppConfig
   const types = found ? Object.entries(found.devices.reduce<Record<string, number>>((a, d) => ({ ...a, [d.type]: (a[d.type] ?? 0) + 1 }), {})) : [];
 
   return (
-    <Modal open onClose={onClose} title={t("Automatische Erkennung")}>
+    <Modal open onClose={onClose} title={t("settings.devices.automaticDiscovery")}>
       {error && <p className="text-rose-400 text-sm">{error}</p>}
-      {!error && !found && <p className="text-muted text-sm">{t("Durchsuche die Datenquelle … das kann einen Moment dauern.")}</p>}
+      {!error && !found && <p className="text-muted text-sm">{t("settings.devices.searchingTheDataSourceThis")}</p>}
       {found && (
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted">{found.energy
-            ? t('Gefunden wurden {devices} Geräte in {rooms} Räumen, {scenes} Szenen und ein Energiesystem.', { devices: found.devices.length, rooms: found.rooms.length, scenes: found.scenes.length })
-            : t('Gefunden wurden {devices} Geräte in {rooms} Räumen, {scenes} Szenen.', { devices: found.devices.length, rooms: found.rooms.length, scenes: found.scenes.length })}</p>
+            ? t('settings.devices.foundDevicesDevicesInRooms', { devices: found.devices.length, rooms: found.rooms.length, scenes: found.scenes.length })
+            : t('settings.devices.foundDevicesDevicesInRoomsRooms', { devices: found.devices.length, rooms: found.rooms.length, scenes: found.scenes.length })}</p>
           <div className="flex flex-wrap gap-2">
             {types.map(([type, n]) => <span key={type} className="chip">{DEVICE_TYPES[type as DeviceType] ? t(DEVICE_TYPES[type as DeviceType].label) : type}: {n}</span>)}
           </div>
-          <Switch label={t("Bestehende Konfiguration ersetzen (sonst werden Einträge ergänzt)")} checked={replace} onChange={setReplace} />
-          <p className="text-xs text-muted">{t("Die Vorschläge werden erst nach dem Speichern aktiv. Namen und Räume kannst du danach beliebig anpassen.")}</p>
+          <Switch label={t("settings.devices.replaceExistingConfigurationOtherwiseEntries")} checked={replace} onChange={setReplace} />
+          <p className="text-xs text-muted">{t("settings.devices.suggestionsTakeEffectAfterSaving")}</p>
           <div className="flex justify-end gap-2">
-            <button className="btn" onClick={onClose}>{t("Abbrechen")}</button>
-            <button className="btn primary" onClick={apply}><Download size={15} />{' '}{t("Übernehmen")}</button>
+            <button className="btn" onClick={onClose}>{t("common.cancel")}</button>
+            <button className="btn primary" onClick={apply}><Download size={15} />{' '}{t("settings.devices.apply")}</button>
           </div>
         </div>
       )}

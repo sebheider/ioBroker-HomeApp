@@ -1,8 +1,13 @@
-// Motion hub: cooldown per camera and kind, pop-up decision, rising edges of ioBroker datapoints.
+// Motion hub: cooldown per camera and kind, pop-up decision, rising edges of ioBroker datapoints;
+// Surveillance Station: event classification, login and camera list against a fake DSM.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import http from 'node:http';
 import { MotionHub, normalizeKind } from '../src/motion.js';
 import { kindPopupAllowed } from '../src/popup-rules.js';
+import { SurveillanceClient } from '../src/synology.js';
+import { MotionEventTracker } from '../src/synology/motion-events.js';
 
 const config = (app = {}, cameras = []) => ({
   app: { motionPopup: true, peoplePopup: true, popupRules: [], ...app },
@@ -86,4 +91,92 @@ test('ioBroker datapoints fire only on a rising edge', () => {
     ['5', 'motion', 'ioBroker'],
     ['5', 'people', 'ioBroker'],
   ]);
+});
+
+test('Surveillance Station events: the first poll only records, new ones are classified by reason', () => {
+  const tracker = new MotionEventTracker();
+  const cfg = { eventReasons: '2, 3', peopleReasons: '7' };
+  assert.deepEqual(tracker.update([{ id: 1, reason: 2, cameraId: 5 }], cfg), []);
+  const list = [
+    { id: 1, reason: 2, cameraId: 5 }, // already known
+    { id: 2, reason: 7, camera_id: 6 },
+    { id: 3, reason: 0, cameraId: 5 }, // continuous recording
+    { id: 4, reason: 3, camId: 7 },
+  ];
+  assert.deepEqual(tracker.update(list, cfg, 1000), [
+    { cameraId: '6', kind: 'people', reason: '7' },
+    { cameraId: '7', kind: 'motion', reason: '3' },
+  ]);
+  assert.deepEqual(tracker.reasonStats, { 0: { count: 1, last: 1000 }, 3: { count: 1, last: 1000 }, 7: { count: 1, last: 1000 } });
+  assert.deepEqual(tracker.update(list, cfg), [], 'nothing new');
+});
+
+/** Fake DSM: API discovery, login (answered by `login`) and the camera list. */
+async function fakeDsm(t, login) {
+  const logins = [];
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://dsm');
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const params = Object.fromEntries(new URLSearchParams(body || url.search));
+    const api = (path, maxVersion) => ({ path, maxVersion, minVersion: 1 });
+    let answer = { success: false, error: { code: 103 } };
+    if (url.pathname === '/webapi/query.cgi') {
+      answer = { success: true, data: { 'SYNO.API.Auth': api('auth.cgi', 7), 'SYNO.SurveillanceStation.Camera': api('entry.cgi', 9) } };
+    } else if (url.pathname === '/webapi/auth.cgi') {
+      logins.push(params);
+      answer = login(params);
+    } else if (params.method === 'List' && params._sid === 'S1') {
+      answer = { success: true, data: { cameras: [{ id: 3, newName: 'Hof' }, { id: 4 }] } };
+    }
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(answer));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  return { logins, cfg: { enabled: true, host: '127.0.0.1', port: server.address().port, account: 'cam', password: 'pw' } };
+}
+
+test('SurveillanceClient: a rejected login is a localized status error and stops the retries', async (t) => {
+  const dsm = await fakeDsm(t, () => ({ success: false, error: { code: 400 } }));
+  const client = new SurveillanceClient();
+  t.after(() => client.stop());
+  client.configure(dsm.cfg);
+  await once(client, 'status');
+  const { connected, error } = client.status();
+  assert.equal(connected, false);
+  assert.equal(error.format('en'), 'Wrong user name or password');
+  assert.equal(error.format('de'), 'Benutzername oder Passwort falsch');
+  await client.refreshCameras();
+  assert.equal(dsm.logins.length, 1, 'credential problems are not retried');
+  await assert.rejects(new SurveillanceClient().snapshot('1'), { message: 'The Surveillance Station is not set up' });
+});
+
+test('SurveillanceClient: camera list and a 2-factor code that is used only once', async (t) => {
+  const dsm = await fakeDsm(t, () => ({ success: true, data: { sid: 'S1', did: 'D1' } }));
+  const client = new SurveillanceClient();
+  t.after(() => client.stop());
+  const deviceIds = [];
+  client.on('deviceId', (id) => deviceIds.push(id));
+  client.configure({ ...dsm.cfg }, '123 456');
+  await once(client, 'status');
+  assert.deepEqual(client.status().error, null);
+  assert.deepEqual(client.cameras, [
+    { id: '3', name: 'Hof', enabled: true },
+    { id: '4', name: 'Kamera 4', enabled: true },
+  ]);
+  assert.deepEqual(deviceIds, ['D1']);
+  client.session.dropLogin();
+  await client.refreshCameras();
+  assert.deepEqual(
+    dsm.logins.map((p) => [p.otp_code, p.device_id]),
+    [
+      ['123456', undefined],
+      [undefined, 'D1'],
+    ],
+    'the renewal sends the device token instead of the code',
+  );
 });
