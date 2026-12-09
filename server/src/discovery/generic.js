@@ -1,7 +1,9 @@
 /**
- * Adapter-independent controls from ioBroker roles and function enums (@iobroker/type-detector).
- * Adapter-specific mappings remain intact; only datapoints no other module claimed are added. Rooms are
- * guessed from the names unless a room enum names them (see discovery.js).
+ * Adapter-independent discovery from the ioBroker standard roles and function enums
+ * (@iobroker/type-detector): lights, sockets, blinds, thermostats, sensors and air conditioners of any
+ * adapter that sets the roles, plus a local weather station recognised by its measurement roles.
+ * Adapter-specific mappings (hue, homematic, integration profiles) run first; only datapoints none of them
+ * claimed are added here. Rooms are guessed from the names unless a room enum names them (see discovery.js).
  */
 import ChannelDetector from '@iobroker/type-detector';
 import { ENTERTAINMENT, HEATING_ACTUATOR, objectName, parentOf, slug } from './names.js';
@@ -19,7 +21,44 @@ const SENSOR_TYPES = {
   floodAlarm: ['ACTUAL', 'water'],
 };
 /** Detector types the discovery turns into devices. */
-const ALLOWED_TYPES = ['light', 'dimmer', 'rgbSingle', 'socket', 'blind', 'thermostat', ...Object.keys(SENSOR_TYPES)];
+const ALLOWED_TYPES = ['light', 'dimmer', 'rgbSingle', 'socket', 'blind', 'thermostat', 'airCondition', ...Object.keys(SENSOR_TYPES)];
+
+/**
+ * Operating modes of an air conditioner (texts of the mode datapoint's `common.states`, normalised to lower
+ * case without separators): catalog key of the label, icon and the setpoint field the mode uses.
+ */
+const AC_MODES = {
+  auto: ['names.modeAuto', 'sparkles', 'targetAuto'],
+  cool: ['names.modeCool', 'snowflake', 'targetCool'],
+  cooling: ['names.modeCool', 'snowflake', 'targetCool'],
+  heat: ['names.modeHeat', 'flame', 'targetHeat'],
+  heating: ['names.modeHeat', 'flame', 'targetHeat'],
+  dry: ['names.modeDry', 'droplets'],
+  fan: ['names.modeFan', 'fan'],
+  fanonly: ['names.modeFan', 'fan'],
+};
+/** Fan speeds of an air conditioner (normalised texts): catalog key of the label. */
+const AC_FAN_SPEEDS = { auto: 'names.fanAuto', quiet: 'names.fanQuiet' };
+const normalise = (text) => String(text).toLowerCase().replace(/[^a-z]/g, '');
+
+/**
+ * Measurement roles of a local weather station (ioBroker role definitions) -> datapoint key of the weather
+ * block. A channel counts as a station when it has a temperature and a wind or rain value (outdoor
+ * measurements); channels with a weather icon or condition text are internet forecasts and are skipped.
+ */
+const STATION_ROLES = [
+  [/^value\.temperature$/, 'temperature'],
+  [/^value\.temperature\.(windchill|feelslike)$/, 'feelsLike'],
+  [/^value\.temperature\.dewpoint$/, 'dewPoint'],
+  [/^value\.humidity$/, 'humidity'],
+  [/^value\.pressure$/, 'pressure'],
+  [/^value\.speed\.wind$/, 'windSpeed'],
+  [/^value\.speed\.wind\.gust$/, 'windGust'],
+  [/^value\.rain\.today$/, 'rainToday'],
+  [/^value\.rain\.hour$/, 'rainLastHour'],
+  [/^value\.brightness$/, 'lux'],
+];
+const FORECAST_ROLES = /^(weather\.icon|weather\.state|weather\.title)/;
 
 /**
  * The object list in the form the type detector expects. Legacy sources supply only state info
@@ -37,13 +76,68 @@ function detectorObjectsOf(objects, byId) {
 }
 
 /**
- * Device of a light, socket, blind or thermostat control.
+ * Air conditioner of an `airCondition` control: power, mode, setpoints, room temperature and fan speed, the
+ * mode and fan choices from the `common.states` of their datapoints.
+ */
+function airConditioner(detected, byId, t) {
+  const states = {};
+  const put = (field, id) => id && (states[field] = id);
+  put('power', detected.POWER);
+  put('mode', detected.MODE);
+  put('current', detected.ACTUAL);
+  put('target', detected.SET);
+  put('targetHeat', detected.SET_HEATING);
+  put('targetCool', detected.SET_COOLING);
+  put('fan', detected.SPEED);
+  const setpoint = byId.get(states.target || states.targetHeat || states.targetCool);
+  const modes = Object.entries(byId.get(states.mode)?.states || {}).map(([value, text]) => {
+    const [label, icon, target] = AC_MODES[normalise(text)] ?? [null, 'sparkles'];
+    return { value, label: label ? t(label) : String(text), icon, ...(target && states[target] ? { target } : {}) };
+  });
+  const fanModes = Object.entries(byId.get(states.fan)?.states || {}).map(([value, text]) => {
+    const label = AC_FAN_SPEEDS[normalise(text)];
+    return { value, label: label ? t(label) : String(text) };
+  });
+  return { type: 'climate', states, options: { min: setpoint?.min ?? 16, max: setpoint?.max ?? 30, step: setpoint?.step ?? 0.5, modes, fanModes } };
+}
+
+/**
+ * The datapoints of the first local weather station recognised by its measurement roles (see
+ * STATION_ROLES); empty if there is none. A datapoint may be a sensor device and feed the weather block at
+ * the same time, so devices found before do not block it.
+ * @param {Map<string, object>} byId
+ * @returns {Record<string, string>} datapoint key of the weather block -> id
+ */
+function weatherStationByRoles(byId) {
+  const channels = new Map();
+  for (const [id, o] of byId) {
+    const parent = parentOf(id);
+    if (!channels.has(parent)) channels.set(parent, []);
+    channels.get(parent).push(o);
+  }
+  for (const parent of [...channels.keys()].sort()) {
+    const list = channels.get(parent);
+    if (list.some((o) => FORECAST_ROLES.test(o.role ?? ''))) continue;
+    const states = {};
+    for (const o of list) {
+      const key = STATION_ROLES.find(([re]) => re.test(o.role ?? ''))?.[1];
+      if (key && !states[key]) states[key] = o.id;
+    }
+    if (states.temperature && (states.windSpeed || states.rainToday || states.rainLastHour)) return states;
+  }
+  return {};
+}
+
+/**
+ * Device of a light, socket, blind, thermostat or air conditioner control.
  * @param {string} type detector type
  * @param {Record<string, string>} detected state name -> datapoint id
  * @param {Map<string, object>} byId
+ * @param {(key: string) => string} t catalog text in the language of the run
  * @returns {{type: string, states: Record<string, string>, options: object}|null}
  */
-function controlDevice(type, detected, byId) {
+function controlDevice(type, detected, byId, t) {
+  if (type === 'airCondition') return airConditioner(detected, byId, t);
   if (type === 'light') return { type: 'light', states: { power: detected.SET }, options: {} };
   if (type === 'dimmer' || type === 'rgbSingle') {
     const states = {};
@@ -83,10 +177,12 @@ function excluded(id, o) {
 
 /**
  * Adds the controls of every datapoint that is not claimed yet.
- * @param {import('../discovery.js').DiscoveryContext & {devices: object[]}} ctx `devices`: the devices found
- *   by the adapter-specific modules (their datapoints are claimed)
+ * @param {import('../discovery.js').DiscoveryContext & {devices: object[], weatherClaimed?: boolean}} ctx
+ *   `devices`: the devices found by the adapter-specific modules (their datapoints are claimed);
+ *   `weatherClaimed`: a profile already provided the weather station (no search by roles)
+ * @returns {{weatherStates: Record<string, string>}} the weather station found by its roles (empty if none)
  */
-export function discoverGeneric({ objects, byId, rooms, add, devices, locale }) {
+export function discoverGeneric({ objects, byId, rooms, add, devices, locale, t, weatherClaimed = false }) {
   const detectorObjects = detectorObjectsOf(objects, byId);
   const keys = Object.keys(detectorObjects).sort();
   const usedIds = [...new Set(devices.flatMap((d) => Object.values(d.states)))];
@@ -125,10 +221,10 @@ export function discoverGeneric({ objects, byId, rooms, add, devices, locale }) 
         continue;
       }
       if (control.type === 'thermostat') sensor(detected.HUMIDITY, 'humidity');
-      const device = controlDevice(control.type, detected, byId);
+      const device = controlDevice(control.type, detected, byId, t);
       if (!device || !Object.values(device.states).some(Boolean)) continue;
       const { states } = device;
-      const primary = states.target || states.position || states.brightness || states.power || states.color;
+      const primary = states.target || states.targetHeat || states.position || states.brightness || states.mode || states.power || states.color;
       if (claimed.has(primary)) continue;
       const channel = detectorObjects[parentOf(primary)];
       const name = objectName(channel?.common?.name, locale) || byId.get(primary)?.name || parentOf(primary).split('.').pop();
@@ -136,4 +232,5 @@ export function discoverGeneric({ objects, byId, rooms, add, devices, locale }) 
       Object.values(states).forEach((state) => claimed.add(state));
     }
   }
+  return { weatherStates: weatherClaimed ? {} : weatherStationByRoles(byId) };
 }

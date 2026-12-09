@@ -230,6 +230,55 @@ test('generic controls use roles, function enums and inherited room enums withou
   assert.equal(new Set(ids).size, ids.length);
 });
 
+test('air conditioners of any adapter are found through the standard roles, with modes and setpoints', async () => {
+  const list = [
+    { _id: 'midea.0.bedroom', type: 'channel', common: { name: 'Schlafzimmer Klima' } },
+    state('midea.0.bedroom.power', 'switch.power', 'boolean', true),
+    state('midea.0.bedroom.mode', 'level.mode.airconditioner', 'number', true, { states: { 0: 'AUTO', 3: 'COOL', 7: 'HEAT', 8: 'OFF' } }),
+    state('midea.0.bedroom.target', 'level.temperature', 'number', true, { min: 17, max: 30, step: 1 }),
+    state('midea.0.bedroom.current', 'value.temperature', 'number', false),
+    state('midea.0.bedroom.fan', 'level.mode.fan', 'number', true, { states: { 0: 'AUTO', 2: 'LOW', 4: 'QUIET' } }),
+  ];
+  const proposal = await discover(installation(list), async () => undefined, { locale: 'en' });
+  const ac = proposal.devices.find((d) => d.type === 'climate');
+  assert.ok(ac, 'an air conditioner is proposed');
+  assert.deepEqual(ac.states, {
+    power: 'midea.0.bedroom.power',
+    mode: 'midea.0.bedroom.mode',
+    current: 'midea.0.bedroom.current',
+    target: 'midea.0.bedroom.target',
+    fan: 'midea.0.bedroom.fan',
+  });
+  assert.deepEqual(ac.options.modes.map((m) => [m.value, m.label, m.icon]), [['0', 'Auto', 'sparkles'], ['3', 'Cool', 'snowflake'], ['7', 'Heat', 'flame'], ['8', 'OFF', 'sparkles']]);
+  assert.deepEqual(ac.options.fanModes.map((m) => m.label), ['Auto', 'LOW', 'Quiet']);
+  assert.deepEqual([ac.options.min, ac.options.max, ac.options.step], [17, 30, 1]);
+});
+
+test('a local weather station of any adapter is recognised by its measurement roles, forecasts are not', async () => {
+  const list = [
+    state('ecowitt.0.outdoor.temp', 'value.temperature', 'number', false),
+    state('ecowitt.0.outdoor.humidity', 'value.humidity', 'number', false),
+    state('ecowitt.0.outdoor.wind', 'value.speed.wind', 'number', false),
+    state('ecowitt.0.outdoor.gust', 'value.speed.wind.gust', 'number', false),
+    state('ecowitt.0.outdoor.rain', 'value.rain.today', 'number', false),
+    // an internet forecast has the same measurements plus a weather icon
+    state('daswetter.0.today.temp', 'value.temperature', 'number', false),
+    state('daswetter.0.today.wind', 'value.speed.wind', 'number', false),
+    state('daswetter.0.today.icon', 'weather.icon', 'string', false),
+  ];
+  const proposal = await discover(installation(list), async () => undefined);
+  assert.deepEqual(proposal.weather.states, {
+    temperature: 'ecowitt.0.outdoor.temp',
+    humidity: 'ecowitt.0.outdoor.humidity',
+    windSpeed: 'ecowitt.0.outdoor.wind',
+    windGust: 'ecowitt.0.outdoor.gust',
+    rainToday: 'ecowitt.0.outdoor.rain',
+  });
+  const forecastOnly = await discover(installation(list.filter((o) => o._id.startsWith('daswetter'))), async () => undefined);
+  assert.equal(forecastOnly.weather, null);
+  assert.deepEqual(forecastOnly.integrations, []);
+});
+
 test('legacy rules remain a fallback without roles, channels or enums', async () => {
   const sparse = new Map([...objects].map(([id, o]) => [id, { ...o, role: undefined }]));
   const proposal = await discover(sparse, read);

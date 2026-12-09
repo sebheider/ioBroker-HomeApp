@@ -157,11 +157,11 @@ test('every catalog has the same keys, non-empty texts and the same placeholders
   }
 });
 
-/** Every JavaScript file below server/src. */
+/** Every JavaScript file and integration profile (JSON) below server/src. */
 function sourceFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
-    return entry.isDirectory() ? sourceFiles(file) : file.endsWith('.js') ? [file] : [];
+    return entry.isDirectory() ? sourceFiles(file) : /\.(js|json)$/.test(file) ? [file] : [];
   });
 }
 
@@ -175,7 +175,8 @@ test('every key the server code names exists in the catalogs, and every catalog 
   const missing = [];
   for (const file of sourceFiles(src)) {
     const code = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    for (const [, text] of code.matchAll(/'([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)'/g)) {
+    // keys are quoted with ' in the code and with " in the profiles
+    for (const [, text] of code.matchAll(/['"]([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)['"]/g)) {
       // file names and configuration paths look like keys, too
       if (!namespaces.has(text.split('.')[0]) || NOT_KEYS.test(text)) continue;
       used.add(text);
