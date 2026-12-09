@@ -6,7 +6,7 @@ import { timeAgo } from '../lib/format';
 import { MOTION_LABEL } from '../lib/types';
 import { CameraTile, ColoredKindIcon, KIND_STYLE, motionKey } from '../components/Cameras';
 import { Empty, OpenSettingsButton, PageHeader, Rise, Stagger } from '../components/ui';
-import { getLocale, t } from '../lib/i18n';
+import { t, intlLocale } from '../lib/i18n';
 
 /** Camera wall with motion indicators and the list of recent motion events. */
 export function CamerasView() {
@@ -45,7 +45,7 @@ export function CamerasView() {
                   <span className="font-medium">{e.name}</span>
                   <span className="text-xs font-semibold" style={{ color: KIND_STYLE[e.kind].color }}>{t(MOTION_LABEL[e.kind])}</span>
                   <span className="text-xs text-muted hidden sm:inline">{e.source}{e.reason !== null && e.reason !== '' ? ` · ${t('Art {reason}', { reason: e.reason })}` : ''}</span>
-                  <span className="ml-auto text-xs text-muted whitespace-nowrap">{new Date(e.ts).toLocaleTimeString(getLocale())} · {timeAgo(e.ts)}</span>
+                  <span className="ml-auto text-xs text-muted whitespace-nowrap">{new Date(e.ts).toLocaleTimeString(intlLocale())} · {timeAgo(e.ts)}</span>
                 </button>
               ))}
             </div>

@@ -17,10 +17,10 @@ import { useScreensaver } from '../lib/displayHooks';
 import { clockTime, num } from '../lib/format';
 import { describeCode, useLocalWeather, useWeatherData } from '../lib/weather';
 import { MiniWeatherIcon } from './WeatherIcon';
-import { getLocale } from '../lib/i18n';
+import { intlLocale } from '../lib/i18n';
 
 const MINUTE = 60_000;
-const dateFormat = () => new Intl.DateTimeFormat(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+const dateFormat = () => new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** Current time, refreshed right after every full minute while `on`. */
 function useMinute(on: boolean) {

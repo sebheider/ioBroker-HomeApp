@@ -9,7 +9,7 @@ import { LoaderCircle, Settings, X } from 'lucide-react';
 import { clamp } from '../lib/format';
 import { useStore } from '../lib/store';
 import { useMedia } from '../lib/hooks';
-import { getLocale, t } from '../lib/i18n';
+import { t, intlLocale } from '../lib/i18n';
 
 /**
  * True inside subtrees that should render without continuous animations (e.g. thumbnails / previews);
@@ -330,7 +330,7 @@ export function Dial({
         <div className="absolute inset-0 grid place-items-center pointer-events-none pb-3">
           <div className="text-center leading-none">
             <div className="text-3xl font-bold tabular-nums">
-              {new Intl.NumberFormat(getLocale(), { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(value)}
+              {new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(value)}
               <span className="text-lg text-muted font-semibold">{unit}</span>
             </div>
             {sub && <div className="text-xs text-muted mt-1.5">{typeof sub === 'string' ? t(sub) : sub}</div>}

@@ -5,7 +5,7 @@ import type { WeatherData } from '../../lib/api';
 import { useNow } from '../../lib/hooks';
 import { NX } from '../../components/HomeTwin';
 import { Panel } from './Panel';
-import { getLocale } from '../../lib/i18n';
+import { intlLocale } from '../../lib/i18n';
 
 /** "HH:MM" -> hours as a fraction (null if not a time). */
 const hours = (t: string) => {
@@ -24,12 +24,12 @@ export function Chrono({ weather }: { weather: WeatherData | null }) {
   const riseH = rise ? hours(rise) : null;
   const setH = set ? hours(set) : null;
   return (
-    <Panel title="Lokalzeit" right={d.toLocaleDateString(getLocale(), { weekday: 'short' }).toUpperCase()}>
+    <Panel title="Lokalzeit" right={d.toLocaleDateString(intlLocale(), { weekday: 'short' }).toUpperCase()}>
       <div className="nx-clock">
         <div className="nx-hm">{pad2(d.getHours())}:{pad2(d.getMinutes())}</div>
         <div className="nx-sec"><b>{pad2(d.getSeconds())}</b><i>SEK</i></div>
       </div>
-      <div className="nx-date">{d.toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', ' ·')}</div>
+      <div className="nx-date">{d.toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', ' ·')}</div>
       <div className="nx-greet"><span>{greeting(d)}</span>.</div>
       <div className="nx-day">
         <div className="track" />

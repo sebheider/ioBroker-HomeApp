@@ -11,7 +11,7 @@ import { HeroClock } from './HeroClock';
 import { StatusChips } from './StatusChips';
 import { HeroWeather } from './HeroWeather';
 import { useHouseState, HouseCore } from './HouseCore';
-import { getLocale } from '../../lib/i18n';
+import { intlLocale } from '../../lib/i18n';
 
 /** Animated weather effects through the hero panel (effects level 'high' only). */
 function HeroPrecip() {
@@ -58,7 +58,7 @@ function HeroPrecip() {
 export function HeroPanel({ o, energy, compact = false, portrait = false }: { o: Overview; energy: EnergyValues; compact?: boolean; portrait?: boolean }) {
   const { state, color } = useHouseState();
   const alert = state === 'ok' ? null : state;
-  const today = new Date().toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const today = new Date().toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   if (portrait) {
     return (
       <HudPanel color={color} alert={alert} edge>

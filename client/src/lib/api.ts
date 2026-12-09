@@ -8,6 +8,7 @@
  */
 import type { CustomDashboard } from './widgets';
 import type { ExtensionManifest, InstalledExtension } from './extensions';
+import { getLocale, t } from './i18n.ts';
 import type {
   ActiveAlert, AppConfig, CameraInfo, Device, EnergyConfig, MotionEvent, ObjectHit, PrinterCommand, PrinterData, PrinterTempHistory, Room, Scene, Series, SpotifyCollection, SpotifyCommand,
   SpotifyDevice, SpotifySearchResult, SpotifyState, SpotifyTrack, StateEntry, Status, KioskAgent, PushoverConfig, PushoverStatus, VentilationData, WasteData, WasteDay, WasteItem,
@@ -19,15 +20,20 @@ export const appPath = (path: string) => `${import.meta.env.BASE_URL}${path.repl
 /**
  * JSON fetch wrapper; turns non-2xx responses into an Error carrying the server's `error` message.
  * Requests with a body are sent as JSON unless `init.headers` sets another content type (uploads).
+ * Every request names the language of the app, so the server answers (and words its errors) in it.
  * An empty answer (204) resolves to `undefined`.
  */
 async function request<T = unknown>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(appPath(url), {
     ...init,
-    headers: init?.body ? { 'Content-Type': 'application/json', ...init.headers } : init?.headers,
+    headers: {
+      'Accept-Language': getLocale(),
+      ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+      ...init?.headers,
+    },
   });
   if (!res.ok) {
-    let msg = `Fehler ${res.status}`;
+    let msg = t('Fehler {status}', { status: res.status });
     try {
       const body = (await res.json()) as { error?: unknown } | null;
       if (typeof body?.error === 'string' && body.error) msg = body.error;

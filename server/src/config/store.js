@@ -25,6 +25,7 @@ import { sanitizeSpotify } from '../spotify.js';
 import { sanitizeVentilation } from '../ventilation.js';
 import { sanitizeWaste } from '../waste.js';
 import { sanitizeWeather } from '../weather.js';
+import { getServerLocale, sanitizeLanguageSetting } from '../i18n/index.js';
 import { writeFileAtomic } from '../util/fs.js';
 import { getPath, isObj, merge, setPath } from '../util/object.js';
 import { POPUP_POSITIONS, POPUP_SIZES, defaults, refreshSeconds } from './defaults.js';
@@ -82,6 +83,7 @@ export class ConfigStore extends EventEmitter {
     /** The stored configuration (defaults filled in, sections cleaned). Replaced as a whole by {@link commit}. */
     this.raw = merge(defaults(), loaded);
     for (const [key, sanitize] of LOAD_SANITIZERS) this.raw[key] = sanitize(this.raw[key]);
+    this.raw.app.language = sanitizeLanguageSetting(this.raw.app.language);
     if (!isObj(this.raw.extensions)) this.raw.extensions = {};
     // files from before the tracking: derive the manually set fields once and remember them
     /** Paths of the fields set by hand in the settings (they win over the environment), see config/env.js. */
@@ -136,9 +138,12 @@ export class ConfigStore extends EventEmitter {
     this.#cache = null;
   }
 
-  /** Cache entry for the current stored configuration and environment (rebuilt when either changes). */
+  /**
+   * Cache entry for the current stored configuration, environment and server language (rebuilt when one of
+   * them changes; the sample installation of the demo mode is rendered in the server language).
+   */
   #current() {
-    const key = envKey();
+    const key = `${envKey()}\u0000${getServerLocale()}`;
     if (this.#cache?.key !== key) this.#cache = { key, cfg: buildEffective(this.raw, this.userSet, this.#extensions), ids: null };
     return this.#cache;
   }
@@ -274,6 +279,7 @@ export class ConfigStore extends EventEmitter {
     if (!next.pushover?.user) merged.pushover.user = this.raw.pushover.user;
     if (!next.pushover?.token) merged.pushover.token = this.raw.pushover.token;
     merged.devices = (merged.devices || []).filter((d) => d && d.id && d.type);
+    merged.app.language = sanitizeLanguageSetting(merged.app.language);
     merged.app.popupRules = sanitizeRules(merged.app.popupRules);
     if (!POPUP_POSITIONS.includes(merged.app.popupPosition)) merged.app.popupPosition = 'center';
     if (!POPUP_SIZES.includes(merged.app.popupSize)) merged.app.popupSize = 'large';

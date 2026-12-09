@@ -19,8 +19,8 @@ import { applyCommand } from './spotify';
 import { isView, viewFromHash, type Theme } from './store/views';
 import type { Store } from './store/types';
 import { DISMISSED_KEY, loadDismissed } from './store/alerts';
-import { ensureConnected } from './store/connection';
-import { t } from './i18n.ts';
+import { ensureConnected, sendLocale } from './store/connection';
+import { getLocale, setAppLocale, subscribeLocale, t } from './i18n.ts';
 
 export { viewFromHash } from './store/views';
 export type { BuiltinView, View, Theme } from './store/views';
@@ -114,6 +114,8 @@ export const useStore = create<Store>((set, get) => ({
         ventilation: b.ventilation ?? null,
         extensions: b.extensions ?? [],
       });
+      // the app's default language may differ from the one this page started with (see lib/i18n.ts)
+      setAppLocale(b.config.app?.language);
     } catch (err) {
       if (seq === bootSeq) set({ loadError: errorText(err) });
     }
@@ -294,3 +296,16 @@ export const useStore = create<Store>((set, get) => ({
     }, TOAST_MS);
   },
 }));
+
+/**
+ * The shown language changed (choice of this device or the app default): the push channel switches to it and
+ * the server data (notifications, status and error texts) is loaded again, now worded in the new language.
+ */
+let shownLocale = getLocale();
+subscribeLocale(() => {
+  const next = getLocale();
+  if (next === shownLocale) return;
+  shownLocale = next;
+  sendLocale();
+  if (useStore.getState().ready) void useStore.getState().boot();
+});

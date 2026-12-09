@@ -11,7 +11,7 @@ import type { WasteConfig, WasteData, WasteItem } from '../../lib/types';
 import { Toggle } from '../../components/ui';
 import { WasteBin } from '../../components/Waste';
 import { Card, Field, dimUnless, toggleItem, type TabProps, useBusyAction } from './shared';
-import { getLocale, t } from '../../lib/i18n';
+import { t, intlLocale } from '../../lib/i18n';
 
 const DEFAULT_WASTE: WasteConfig = { enabled: false, url: '', remindFrom: '17:00', remindUntil: '10:00', severity: 'warning', hidden: [] };
 
@@ -19,7 +19,7 @@ const DEFAULT_WASTE: WasteConfig = { enabled: false, url: '', remindFrom: '17:00
 function ExpiryNote({ last }: { last: string | null | undefined }) {
   if (!last) return null;
   const left = daysUntil(last, new Date());
-  if (left > 21) return <p className="text-xs text-muted mt-1">{t('Termine bis {date}.', { date: new Date(`${last}T12:00`).toLocaleDateString(getLocale()) })}</p>;
+  if (left > 21) return <p className="text-xs text-muted mt-1">{t('Termine bis {date}.', { date: new Date(`${last}T12:00`).toLocaleDateString(intlLocale()) })}</p>;
   return (
     <p className="text-xs text-amber-400 mt-1">
       {t(left < 0 ? 'Der Kalender enthält keine künftigen Termine mehr' : 'Der Kalender endet in {count} Tagen', { count: left })} {t('– bitte die Adresse für das neue Jahr beim Entsorger abrufen und hier eintragen.')}
@@ -99,7 +99,7 @@ export function WasteTab({ draft, setDraft }: TabProps) {
           <div>
             <button className="btn !py-1 !text-xs" disabled={busy || !server?.enabled} onClick={refresh}><RotateCw size={13} /> {t('Jetzt neu abrufen')}</button>
             <span className="text-xs text-muted ml-2">
-              {server?.fetchedAt ? t('Zuletzt abgerufen {time};', { time: new Date(server.fetchedAt).toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' }) }) : ''}
+              {server?.fetchedAt ? t('Zuletzt abgerufen {time};', { time: new Date(server.fetchedAt).toLocaleString(intlLocale(), { dateStyle: 'short', timeStyle: 'short' }) }) : ''}
               {' '}{t('automatisch alle 6 Stunden (gespeicherte Adresse).')}
             </span>
           </div>

@@ -2,6 +2,8 @@
  * Applying the configuration: every integration is (re)started according to the current configuration.
  */
 import { sanitizeAlerts } from '../alerts.js';
+import { systemLanguage } from '../config/env.js';
+import { setServerLocale } from '../i18n/index.js';
 import { isKioskId } from '../kiosk.js';
 
 /**
@@ -13,6 +15,8 @@ import { isKioskId } from '../kiosk.js';
  */
 export function applyConfig(ctx, { live, alertFanout, demoKiosk }) {
   const { store, iobroker, demo, surveillance, motion, printer, spotify, pushover, alerts, kiosk, waste, ventilation } = ctx;
+  // first: the effective configuration (demo content) and every text without a receiver use the server language
+  setServerLocale(store.effective.app.language, systemLanguage());
   const cfg = store.effective;
   iobroker.stop();
   demo.stop();

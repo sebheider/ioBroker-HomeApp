@@ -1,5 +1,5 @@
 /** Number, power, time and text formatting helpers. */
-import { getLocale, t } from './i18n.ts';
+import { t, intlLocale } from './i18n.ts';
 
 /** Placeholder shown for missing values. */
 export const NO_VALUE = '–';
@@ -7,9 +7,9 @@ export const NO_VALUE = '–';
 /** Number formatters by decimal count (creating an `Intl` formatter is expensive, values are formatted on every render). */
 const numberFormats = new Map<string, Intl.NumberFormat>();
 const nf = (d: number) => {
-  const key = `${getLocale()}:${d}`;
+  const key = `${intlLocale()}:${d}`;
   let f = numberFormats.get(key);
-  if (!f) numberFormats.set(key, (f = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: d, minimumFractionDigits: 0 })));
+  if (!f) numberFormats.set(key, (f = new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: d, minimumFractionDigits: 0 })));
   return f;
 };
 
@@ -58,7 +58,7 @@ export function positionScale(min: number, max: number, invert = false) {
 export const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** Local wall-clock time "HH:MM" of a timestamp or date. */
-export const clockTime = (t: number | Date) => new Intl.DateTimeFormat(getLocale(), { hour: '2-digit', minute: '2-digit' }).format(t);
+export const clockTime = (t: number | Date) => new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit' }).format(t);
 
 /** Greeting that matches the time of day. */
 export function greeting(d = new Date()) {
@@ -74,7 +74,7 @@ export function greeting(d = new Date()) {
 export const timeAgo = (ts: number) => {
   // never "vor -2 s" when the clocks of server and browser differ slightly
   const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
-  const relative = new Intl.RelativeTimeFormat(getLocale(), { numeric: 'always', style: 'short' });
+  const relative = new Intl.RelativeTimeFormat(intlLocale(), { numeric: 'always', style: 'short' });
   if (s < 60) return relative.format(-s, 'second');
   if (s < 3600) return relative.format(-Math.round(s / 60), 'minute');
   return relative.format(-Math.round(s / 3600), 'hour');

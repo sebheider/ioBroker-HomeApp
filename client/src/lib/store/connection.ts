@@ -10,6 +10,9 @@
  *
  * Exactly one socket (or one connection attempt / pending reconnect) exists at any time, see
  * {@link ensureConnected}.
+ *
+ * The socket is opened with the app language (`?lang=`); {@link sendLocale} tells the server when the user
+ * switches it, so pushed messages (notifications, status texts) follow the new language.
  */
 import { reloadIfUpdated } from '../pwa';
 import { shouldShowCameraPopup } from '../cameraPopups';
@@ -18,6 +21,7 @@ import type { CustomDashboard } from '../widgets';
 import type { ActiveAlert, MotionEvent, PrinterData, PrinterPopupEvent, RadarFrame, SpotifyState, StateEntry, Status, VentilationData, WasteData } from '../types';
 import { useStore } from '../store';
 import { appPath } from '../api';
+import { getLocale, t } from '../i18n';
 
 /** Messages pushed by the server over the WebSocket. */
 type ServerMessage =
@@ -66,8 +70,8 @@ function scheduleReconnect() {
 
 /** Fetches a one-time WebSocket token; the REST call carries the login of the ioBroker web adapter. */
 async function fetchToken(): Promise<string> {
-  const response = await fetch(appPath('/api/ws-token'), { cache: 'no-store' });
-  if (!response.ok) throw new Error(`WebSocket-Anmeldung fehlgeschlagen (${response.status})`);
+  const response = await fetch(appPath('/api/ws-token'), { cache: 'no-store', headers: { 'Accept-Language': getLocale() } });
+  if (!response.ok) throw new Error(t('WebSocket-Anmeldung fehlgeschlagen ({status})', { status: response.status }));
   const { token } = (await response.json()) as { token: string };
   return token;
 }
@@ -170,10 +174,12 @@ function handleMessage(msg: ServerMessage) {
 async function connect() {
   connecting = true;
   let socket: WebSocket;
+  let lang: string;
   try {
     const token = await fetchToken();
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    socket = new WebSocket(`${proto}://${location.host}${appPath('/ws')}?token=${encodeURIComponent(token)}`);
+    lang = getLocale();
+    socket = new WebSocket(`${proto}://${location.host}${appPath('/ws')}?${new URLSearchParams({ token, lang })}`);
   } catch {
     connecting = false;
     scheduleReconnect();
@@ -187,6 +193,8 @@ async function connect() {
     useStore.setState({ wsConnected: true });
     // the server forgets the radar subscription with the old socket
     if (radarWatchers > 0) sendRadarWatch();
+    // the language was switched while the socket was connecting
+    if (getLocale() !== lang) sendLocale();
     if (reconnect) {
       // pushes were missed while offline: load everything again
       void useStore.getState().boot();
@@ -222,6 +230,14 @@ export function ensureConnected() {
 /** Tells the server whether this browser shows a radar page (it then streams the live radar frames). */
 function sendRadarWatch() {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'radar', watch: radarWatchers > 0 }));
+}
+
+/**
+ * Tells the server the current app language, so further pushes arrive in it. A socket that is still
+ * connecting needs nothing: it is opened with the language of the moment (see {@link connect}).
+ */
+export function sendLocale() {
+  if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: 'locale', locale: getLocale() }));
 }
 
 /**

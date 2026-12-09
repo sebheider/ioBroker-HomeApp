@@ -6,11 +6,11 @@ import { HudPanel } from '../../../components/Hud';
 import { C } from '../../dashboard/colors';
 import { HeroClock } from '../../dashboard/HeroClock';
 import { StatusChips } from '../../dashboard/StatusChips';
-import { getLocale } from '../../../lib/i18n';
+import { intlLocale } from '../../../lib/i18n';
 
 /** Clock with greeting and date; `chips`: the status chips of the overview below it. */
 export function ClockWidget({ o, energy, chips }: { o: Overview; energy: EnergyValues; chips: boolean }) {
-  const today = new Date().toLocaleDateString(getLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const today = new Date().toLocaleDateString(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <HudPanel color={C.cyan}>
       <HeroClock compact />

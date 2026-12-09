@@ -9,7 +9,7 @@ import { useStore } from '../../lib/store';
 import type { PushEvent, PushPriority, PushoverConfig, PushoverStatus } from '../../lib/types';
 import { Toggle } from '../../components/ui';
 import { Card, Field, LONG_MASK, SecretInput, Switch, dimUnless, type TabProps, useBusyAction } from './shared';
-import { getLocale, t } from '../../lib/i18n';
+import { t, intlLocale } from '../../lib/i18n';
 
 const ev = (enabled: boolean, priority: PushPriority) => ({ enabled, priority });
 const DEFAULT_PUSHOVER: PushoverConfig = {
@@ -82,7 +82,7 @@ const GROUPS: { title: string; hint?: string; events: { key: PushEvent; label: s
 /** Status line: active, last message, last error. */
 function StatusLine({ status, enabled }: { status: PushoverStatus | null; enabled: boolean }) {
   if (!status || !enabled) return null;
-  const time = (ts: number) => new Date(ts).toLocaleString(getLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  const time = (ts: number) => new Date(ts).toLocaleString(intlLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   if (status.demo) return <p className="text-sm text-muted mb-3">{t('Im Demo-Modus werden keine Ereignisse gesendet – die Testnachricht funktioniert.')}</p>;
   return (
     <div className="text-sm mb-3 grid gap-0.5">

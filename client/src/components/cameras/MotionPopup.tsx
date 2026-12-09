@@ -9,7 +9,7 @@ import { MOTION_LABEL, type MotionEvent, type MotionKind, type PopupPosition, ty
 import { Modal } from '../ui';
 import { SnapshotImage, LiveImage } from './images';
 import { KIND_STYLE, motionKey, KindIcon } from './motion';
-import { getLocale, t } from '../../lib/i18n';
+import { t, intlLocale } from '../../lib/i18n';
 
 /**
  * Width of the pop-up per size. Centred pop-ups are also limited by the screen height, so the
@@ -149,7 +149,7 @@ function MotionPopupLayer({ popup, seconds, refresh, live, position, size, dismi
           <div className={`icon-bubble on anim-ring ${centered ? '!w-11 !h-11' : '!w-9 !h-9'}`}><KindIcon kind={kind} size={centered ? 22 : 18} /></div>
           <div className="min-w-0 flex-1">
             <div className={`font-semibold leading-tight truncate ${centered ? 'text-lg' : ''}`}>{MOTION_LABEL[kind]}: {popup.name}</div>
-            <div className="text-xs text-muted">{popup.source} · {new Date(popup.ts).toLocaleTimeString(getLocale())}</div>
+            <div className="text-xs text-muted">{popup.source} · {new Date(popup.ts).toLocaleTimeString(intlLocale())}</div>
           </div>
           <button type="button" className="btn btn-icon" onClick={dismiss} aria-label={t('Schließen')}><X size={centered ? 18 : 16} /></button>
         </div>

@@ -3,7 +3,7 @@
  * Pure helpers shared by the navigation, the module pages / widgets and the bridge to sandboxed module pages.
  */
 import type { StateEntry } from './types';
-import { getLocale } from './i18n.ts';
+import { intlLocale } from './i18n.ts';
 
 /** Kinds of settings slots a module can declare. */
 export type ExtensionSettingType = 'datapoint' | 'text' | 'number' | 'boolean' | 'select';
@@ -206,7 +206,7 @@ export function formatCardValue(val: unknown, unit = '', decimals?: number): str
   if (val === null || val === undefined || val === '') return '–';
   if (typeof val === 'boolean') return val ? 'an' : 'aus';
   if (typeof val === 'number') {
-    const text = decimals === undefined ? val.toLocaleString(getLocale(), { maximumFractionDigits: 2 }) : val.toLocaleString(getLocale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    const text = decimals === undefined ? val.toLocaleString(intlLocale(), { maximumFractionDigits: 2 }) : val.toLocaleString(intlLocale(), { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     return unit ? `${text} ${unit}` : text;
   }
   const text = String(val);

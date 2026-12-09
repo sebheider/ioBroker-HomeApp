@@ -28,7 +28,8 @@ export const refreshSeconds = (v, fallback) => clampNumber(v, REFRESH_MIN, REFRE
 export const defaults = () => ({
   version: 1,
   app: {
-    name: 'Zuhause',
+    name: '', // empty = the localized default name ("Zuhause" / "Home") of the frontend
+    language: 'auto', // default language: 'auto' (browser / ioBroker system language), 'de' or 'en', see i18n/index.js
     motionPopup: true, // pop-up for normal motion
     motionPopupSeconds: 30,
     peoplePopup: true, // pop-up for advanced detection (people)

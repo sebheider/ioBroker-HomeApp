@@ -8,7 +8,7 @@ import { WEATHER_FIELDS, type WeatherFieldKey } from './weatherFields';
 import { toNum } from './format';
 import { useStateValues, useStore } from './store';
 import { NO_STATES } from './selectors';
-import { getLocale, t } from './i18n.ts';
+import { getLocale, t, intlLocale } from './i18n.ts';
 
 /** Visual condition used to pick the animated icon and the colours. */
 export type Condition = 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'thunder';
@@ -68,13 +68,13 @@ const TIME_ONLY: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digi
 /** Date formatters by time zone and options (charts format dozens of values per render). */
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 function dateFormat(tz: string, opts: Intl.DateTimeFormatOptions) {
-  const key = `${getLocale()}|${tz}|${JSON.stringify(opts)}`;
+  const key = `${intlLocale()}|${tz}|${JSON.stringify(opts)}`;
   let f = dateFormats.get(key);
   if (!f) {
     try {
-      f = new Intl.DateTimeFormat(getLocale(), { timeZone: tz, ...opts });
+      f = new Intl.DateTimeFormat(intlLocale(), { timeZone: tz, ...opts });
     } catch {
-      f = new Intl.DateTimeFormat(getLocale(), opts);
+      f = new Intl.DateTimeFormat(intlLocale(), opts);
     }
     dateFormats.set(key, f);
   }

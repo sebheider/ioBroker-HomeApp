@@ -3,7 +3,7 @@
  * the commands that fit a state, and the parsing and geometry of the live map (track, map frame,
  * charging station, position). Coordinates are metres in the mower's own system (not GPS), y points up.
  */
-import { getLocale, t } from './i18n.ts';
+import { t, intlLocale } from './i18n.ts';
 
 /** What the mower is doing, derived from the adapter's state text (see {@link mowerActivity}). */
 export type MowerActivity =
@@ -270,5 +270,5 @@ export function appendTail(tail: MapPoint[], p: MapPoint, minDist = 0.05, max = 
 /** Area in square metres: "75,9 m²" (whole metres from 100 m²); '–' if unknown. */
 export function areaText(m2: number | null | undefined) {
   if (m2 == null || !Number.isFinite(m2)) return '–';
-  return `${new Intl.NumberFormat(getLocale(), { maximumFractionDigits: m2 >= 100 ? 0 : 1 }).format(m2)} m²`;
+  return `${new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: m2 >= 100 ? 0 : 1 }).format(m2)} m²`;
 }

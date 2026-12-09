@@ -4,7 +4,7 @@
  * "hide until this print ends", stored per browser).
  */
 import type { BambuDetails, PrinterData, PrinterPopupEvent, PrinterPopupReason, PrinterStateKey } from './types';
-import { getLocale, t } from './i18n.ts';
+import { t, intlLocale } from './i18n.ts';
 
 /** German label and accent colour per printer state. */
 export const PRINTER_STATE: Record<PrinterStateKey, { label: string; color: string }> = {
@@ -54,10 +54,10 @@ export function finishTime(secondsLeft: number | null | undefined, now = Date.no
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
   const days = Math.floor((end.getTime() - start.getTime()) / 86400000);
-  const time = new Intl.DateTimeFormat(getLocale(), { hour: '2-digit', minute: '2-digit' }).format(end);
+  const time = new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit' }).format(end);
   if (days <= 0) return time;
   if (days === 1) return `${t('morgen')} ${time}`;
-  return `${new Intl.DateTimeFormat(getLocale(), { weekday: 'short' }).format(end)} ${time}`;
+  return `${new Intl.DateTimeFormat(intlLocale(), { weekday: 'short' }).format(end)} ${time}`;
 }
 
 /** Progress in whole percent (0 … 100), null if unknown. */
@@ -119,7 +119,7 @@ export function isLightColor(hex: string | null | undefined): boolean {
 
 /** Filament length (mm) as "3,8 m". */
 export const filamentText = (mm: number | null | undefined) =>
-  mm == null ? null : `${new Intl.NumberFormat(getLocale(), { maximumFractionDigits: mm >= 10000 ? 0 : 1 }).format(mm / 1000)} m`;
+  mm == null ? null : `${new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: mm >= 10000 ? 0 : 1 }).format(mm / 1000)} m`;
 
 /** CSS transform that shows the webcam picture like OctoPrint does (mirrored / rotated by 90° anticlockwise). */
 export function webcamTransform(w: Pick<PrinterData['webcam'], 'flipH' | 'flipV' | 'rotate90'> | null | undefined): string | undefined {

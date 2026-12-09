@@ -2,7 +2,7 @@
  * Helpers for the waste collection calendar (data from the server, see server waste.js).
  */
 import type { WasteDay } from './types';
-import { getLocale, t } from './i18n.ts';
+import { t, intlLocale } from './i18n.ts';
 
 /** 'YYYY-MM-DD' -> local midnight. */
 const parseDay = (date: string) => {
@@ -23,7 +23,7 @@ export function pickupDay(date: string, now = new Date()): string {
   if (n === 1) return t('Morgen');
   if (n === 2) return t('Übermorgen');
   const d = parseDay(date);
-  return d.toLocaleDateString(getLocale(), n > 0 && n < 7
+  return d.toLocaleDateString(intlLocale(), n > 0 && n < 7
     ? { weekday: 'short' }
     : { weekday: 'short', day: '2-digit', month: '2-digit' })
     .replace(/(\p{L})\.(?=,|$)/u, '$1');

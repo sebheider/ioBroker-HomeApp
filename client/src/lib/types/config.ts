@@ -1,6 +1,7 @@
 /** The complete app configuration and its smaller sections (energy, weather, page layouts). */
 import type { CustomDashboard } from '../widgets';
 import type { ExtensionConfig } from '../extensions';
+import type { LocalePreference } from '../i18n';
 import type { Device, Room, Scene } from './devices';
 import type { CameraConfig, SurveillanceConfig, PopupPosition, PopupSize, PopupRule } from './cameras';
 import type { OctoPrintConfig, BambuConfig } from './printer';
@@ -51,7 +52,13 @@ export interface PageLayout {
 export interface AppConfig {
   version: number;
   app: {
+    /** Display name of the app; empty = the localized default ("Zuhause" / "Home"). */
     name: string;
+    /**
+     * Default language of all devices without a choice of their own and of push notifications; `auto` =
+     * browser language (push notifications: ioBroker system language). Missing with older servers.
+     */
+    language?: LocalePreference;
     motionPopup: boolean;
     motionPopupSeconds: number;
     peoplePopup: boolean;

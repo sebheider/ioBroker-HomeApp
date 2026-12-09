@@ -9,6 +9,7 @@ import { registerApiRoutes } from '../api.js';
 import { blockForeignWrites, safeEqual } from '../auth.js';
 import { discover } from '../discovery.js';
 import { registerExtensionRoutes } from '../extensions.js';
+import { localizeResponses } from '../i18n/index.js';
 import { registerKioskReport } from '../kiosk.js';
 import { normalizeKind } from '../motion.js';
 import { buildFixScript, controlIds } from '../permissions.js';
@@ -37,9 +38,14 @@ export function createApp(ctx, { authorized, broadcast, publicDir, wsToken }) {
   const { store, extensions, motion, kiosk } = ctx;
   const app = express();
   app.disable('x-powered-by');
+  // every JSON answer renders its localized texts in the language of the request (see i18n/index.js)
+  const localize = localizeResponses();
+  app.use(localize);
 
   // (named publicRouter: express 4 apps have a throwing `router` getter)
   const publicRouter = express.Router();
+  // inside ioBroker, lib/web.js calls the public router directly (without the app's middleware above)
+  publicRouter.use(localize);
   // parses here so the public routes also get a body when called directly; a second parser skips parsed bodies
   publicRouter.use(express.json({ limit: '1mb' }));
 

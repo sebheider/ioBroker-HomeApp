@@ -1,9 +1,10 @@
-/** Settings tab "Allgemein": app name, version and installation. */
+/** Settings tab "Allgemein": app name, default language, version and installation. */
 import { Download, Sparkles } from 'lucide-react';
 import { useStore } from '../../lib/store';
 import { VERSION } from '../../lib/version';
 import { isStandalone, useInstallPrompt } from '../../lib/pwa';
 import { Card, Field, sectionSetter, type TabProps } from './shared';
+import { LanguageSelect } from './LanguageSelect';
 import { t } from '../../lib/i18n';
 
 /** General app settings and installation information. */
@@ -12,9 +13,17 @@ export function GeneralTab({ draft, setDraft }: TabProps) {
   const set = sectionSetter(draft, setDraft, 'app');
   return (
     <>
-      <Card title={t('Allgemein')}>
+      <Card title="Allgemein">
         <div className="grid sm:grid-cols-2 gap-4">
-          <Field label={t('Name der App')}><input className="field" value={a.name} onChange={(e) => set({ name: e.target.value })} /></Field>
+          <Field label="Name der App">
+            <input className="field" value={a.name} placeholder={t('Zuhause')} onChange={(e) => set({ name: e.target.value })} />
+          </Field>
+          <Field
+            label="Standardsprache"
+            hint="Gilt für alle Geräte ohne eigene Sprachwahl (Einstellungen → Anzeige) und für Push-Nachrichten. Automatisch: Sprache des Browsers, für Push-Nachrichten die ioBroker-Systemsprache."
+          >
+            <LanguageSelect value={a.language ?? 'auto'} onChange={(language) => set({ language })} autoLabel={t('Automatisch (Browsersprache)')} />
+          </Field>
         </div>
       </Card>
       <AboutCard />

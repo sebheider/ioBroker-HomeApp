@@ -1,10 +1,16 @@
 /**
  * Live push to the browsers over a WebSocket on /ws: state changes (collected and sent in batches), status,
  * notifications, printer, Spotify … and the live radar frames for browsers that show the radar page.
+ *
+ * Every connection has a language (`?lang=` of the handshake, else its Accept-Language header, else the
+ * server language; the browser updates it with `{t: 'locale', locale}`). Messages may contain localized
+ * texts (see i18n/index.js); a broadcast renders them once per language in use and sends each browser the
+ * rendering in its own language.
  */
 import { WebSocketServer } from 'ws';
 import crypto from 'node:crypto';
 import { foreignRequest } from '../auth.js';
+import { getServerLocale, localizedSerializer, negotiate, normalizeLocale, stringifyLocalized } from '../i18n/index.js';
 
 const PUSH_DELAY_MS = 80; // state changes are collected this long before they are pushed
 const HEARTBEAT_MS = 30000;
@@ -34,13 +40,28 @@ export function createWebSocketTickets() {
   };
 }
 
+/**
+ * Language of a new connection: `?lang=` of the handshake URL, else the Accept-Language header, else the
+ * server language. (Browsers can not set headers on a WebSocket, so the app passes its language in the URL.)
+ * @param {import('node:http').IncomingMessage|undefined} req the upgrade request
+ */
+export function connectionLocale(req) {
+  let requested = null;
+  try {
+    requested = new URL(req?.url || '/', 'http://localhost').searchParams.get('lang');
+  } catch {
+    /* malformed URL: fall through to the header */
+  }
+  return normalizeLocale(requested) ?? negotiate(req?.headers?.['accept-language']);
+}
+
 /** The WebSocket server (not yet attached to the HTTP server, see {@link attachLivePush}) and its senders. */
 export function createLivePush() {
   const wss = new WebSocketServer({ noServer: true });
-  /** Sends a message to every connected browser. */
+  /** Sends a message to every connected browser, with its localized texts in the language of each browser. */
   const broadcast = (msg) => {
-    const data = JSON.stringify(msg);
-    for (const c of wss.clients) if (c.readyState === 1) c.send(data);
+    const serialize = localizedSerializer(msg);
+    for (const c of wss.clients) if (c.readyState === 1) c.send(serialize(c.locale ?? getServerLocale()));
   };
 
   // State changes are collected for 80 ms and sent as one message, so a burst of
@@ -97,7 +118,7 @@ export function attachLivePush(server, { wss }, { authorized, statusPayload, onR
       return socket.destroy();
     }
     try {
-      wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws));
+      wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
     } catch {
       socket.destroy();
     }
@@ -115,14 +136,16 @@ export function attachLivePush(server, { wss }, { authorized, statusPayload, onR
   // Node treats a request as an upgrade only while the server has an 'upgrade' listener
   const keepUpgrades = () => {};
   server.on('upgrade', keepUpgrades);
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
     ws.isAlive = true;
     ws.radarWatch = false;
+    ws.locale = connectionLocale(req);
     ws.on('pong', () => (ws.isAlive = true));
     // A broken connection (e.g. an invalid frame) emits 'error'; without a listener that would crash the
     // whole process. 'close' follows on its own.
     ws.on('error', () => {});
-    // the only message of the browser: `{t: 'radar', watch}` while it shows the radar page
+    // Messages of the browser: `{t: 'radar', watch}` while it shows the radar page, `{t: 'locale', locale}`
+    // when the user switches the language.
     ws.on('message', (data) => {
       let msg;
       try {
@@ -130,15 +153,18 @@ export function attachLivePush(server, { wss }, { authorized, statusPayload, onR
       } catch {
         return;
       }
-      if (msg?.t !== 'radar') return;
-      ws.radarWatch = msg.watch === true;
-      onRadarWatch();
+      if (msg?.t === 'radar') {
+        ws.radarWatch = msg.watch === true;
+        onRadarWatch();
+      } else if (msg?.t === 'locale') {
+        ws.locale = normalizeLocale(msg.locale) ?? ws.locale;
+      }
     });
     ws.on('close', () => {
       ws.radarWatch = false;
       onRadarWatch();
     });
-    ws.send(JSON.stringify({ t: 'status', status: statusPayload() }));
+    ws.send(stringifyLocalized({ t: 'status', status: statusPayload() }, ws.locale).json);
   });
   // Heartbeat: connections that do not answer a ping are dropped, so dead browser tabs do not pile up.
   const heartbeat = setInterval(() => {

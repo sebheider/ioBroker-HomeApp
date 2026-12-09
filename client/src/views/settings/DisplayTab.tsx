@@ -12,7 +12,8 @@ import { normalizeDashboard } from '../../lib/widgets';
 import { KIOSK_ZOOMS, kioskScale, kioskState, menuMode, menuModeSettings, screenHint, type DashboardDesign, type DisplaySettings, type EffectsLevel, type MenuMode } from '../../lib/display';
 import { useScreenInfo } from '../../lib/displayHooks';
 import { Card, Field, NumInput, Switch, dimUnless } from './shared';
-import { getLocale, setLocale, t, useLocale } from '../../lib/i18n';
+import { LanguageSelect } from './LanguageSelect';
+import { LOCALES, intlLocale, resolveLocale, setLocalePreference, t, useAppLocale, useLocalePreference } from '../../lib/i18n';
 
 const DIM_LEVELS = [
   { value: 0.3, label: 'Leicht' },
@@ -134,7 +135,7 @@ function ScreenDiagnostics({ zoom, kiosk }: { zoom: number; kiosk: boolean }) {
   const scale = kiosk && i.kioskFits ? kioskScale(i.w, i.h, zoom) : 1;
   const rows: [string, string][] = [
     ['Fenster', `${i.w} × ${i.h} px`],
-    ['Pixelverhältnis', new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 2 }).format(i.dpr)],
+    ['Pixelverhältnis', new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 2 }).format(i.dpr)],
     ['Physisch', `${Math.round(i.w * i.dpr)} × ${Math.round(i.h * i.dpr)} px`],
     ['Ausrichtung', i.portrait ? 'Hochformat' : 'Querformat'],
     ['Kiosk-Übersicht', !kiosk ? 'aus' : i.kioskFits ? 'aktiv' : 'zu klein'],
@@ -228,7 +229,8 @@ function PresenceCard({ d, set }: { d: DisplaySettings; set: (p: Partial<Display
 export function DisplayTab() {
   const d = useStore((s) => s.display);
   const setDisplay = useStore((s) => s.setDisplay);
-  const locale = useLocale();
+  const preference = useLocalePreference();
+  const appLocale = useAppLocale();
   const set = (p: Partial<DisplaySettings>) => setDisplay(p);
   const fullscreen = useFullscreen();
   const kioskUrl = `${location.origin}/?kiosk=1`;
@@ -236,13 +238,15 @@ export function DisplayTab() {
     <>
       <Card title="Sprache">
         <div className="grid sm:grid-cols-2 gap-4 items-end">
-          <Field label="Sprache dieser Oberfläche" hint="Die Sprache wird nur für dieses Gerät und diesen Browser gespeichert.">
-            <select className="field" value={locale} onChange={(e) => {
-              if (e.target.value === 'de' || e.target.value === 'en') setLocale(e.target.value);
-            }}>
-              <option value="de">Deutsch</option>
-              <option value="en">English</option>
-            </select>
+          <Field
+            label="Sprache dieser Oberfläche"
+            hint="Wird nur für dieses Gerät und diesen Browser gespeichert. Automatisch folgt der Standardsprache der App (Einstellungen → Allgemein), sonst der Sprache des Browsers."
+          >
+            <LanguageSelect
+              value={preference}
+              onChange={setLocalePreference}
+              autoLabel={t('Automatisch ({language})', { language: LOCALES[resolveLocale('auto', appLocale)].nativeName })}
+            />
           </Field>
         </div>
       </Card>

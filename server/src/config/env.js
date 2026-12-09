@@ -66,6 +66,12 @@ export function applyEnv(raw, userSet, e = currentEnv()) {
 /** Fingerprint of the environment variables that feed {@link applyEnv} (constant in production, tests change them). */
 export const envKey = (e = currentEnv()) => [...ENV_FIELDS.map(([env]) => e[env] ?? ''), e.DEMO_MODE ?? ''].join('\u0000');
 
+/**
+ * Language of the surrounding system: inside ioBroker the system language (`system.config` ->
+ * `common.language`, provided by lib/web.js), standalone the SYSTEM_LANGUAGE variable. Empty when unknown.
+ */
+export const systemLanguage = (e = currentEnv()) => String(e.SYSTEM_LANGUAGE ?? '').trim();
+
 /** For config files from before the tracking existed: a stored value that differs from the default counts as set by hand. */
 export function inferUserSet(raw) {
   const d = defaults();

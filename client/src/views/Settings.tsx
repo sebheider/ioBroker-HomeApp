@@ -28,7 +28,7 @@ import { VentilationTab } from './settings/VentilationTab';
 import { PushoverTab } from './settings/PushoverTab';
 import { ModulesTab } from './settings/ModulesTab';
 import { HelpTab } from './settings/HelpTab';
-import { getLocale, t } from '../lib/i18n';
+import { t, intlLocale } from '../lib/i18n';
 
 type Tab = 'modules' | 'connection' | 'devices' | 'rooms' | 'layout' | 'scenes' | 'cameras' | 'printer' | 'spotify' | 'energy' | 'weather' | 'alerts' | 'display' | 'general' | 'kiosk' | 'waste' | 'ventilation' | 'pushover' | 'help';
 
@@ -82,8 +82,8 @@ type TabInfo = (typeof TABS)[number];
 
 /** Areas whose label, group or description contain the search text. */
 const searchTabs = (query: string) => {
-  const q = query.trim().toLocaleLowerCase(getLocale());
-  return TABS.filter((tab) => `${t(tab.label)} ${t(tab.group)} ${t(tab.description)}`.toLocaleLowerCase(getLocale()).includes(q));
+  const q = query.trim().toLocaleLowerCase(intlLocale());
+  return TABS.filter((tab) => `${t(tab.label)} ${t(tab.group)} ${t(tab.description)}`.toLocaleLowerCase(intlLocale()).includes(q));
 };
 
 /** Search field over the settings areas. */
