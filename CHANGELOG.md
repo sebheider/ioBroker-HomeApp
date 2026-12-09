@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.10.0] – 2026-12-09
 
 ### New
 - **German and English interface.** Choose the language per device under Settings → Display & controls and a default for all devices under Settings → General & app; "Automatic" follows the browser. Push notifications use the default language, or the ioBroker system language.

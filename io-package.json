@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "homeapp",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "news": {
+      "0.10.0": {
+        "en": "German and English interface with central language files; HomeApp talks to ioBroker directly through the web adapter (no address or login to enter, web 9.5.0+); manufacturer-independent lawn mower, PV system, heat pump, air conditioner and weather station with integration profiles; Settings → Help shows which ioBroker adapters are needed and whether they run; standalone server mode removed",
+        "de": "Deutsche und englische Oberfläche mit zentralen Sprachdateien; HomeApp spricht direkt über den web-Adapter mit ioBroker (keine Adresse und kein Login mehr, web ab 9.5.0); herstellerunabhängiger Rasenmäher, PV-Anlage, Wärmepumpe, Klimaanlage und Wetterstation mit Integrationsprofilen; Einstellungen → Hilfe zeigt, welche ioBroker-Adapter nötig sind und ob sie laufen; eigenständiger Servermodus entfernt"
+      },
       "0.9.0": {
         "en": "First release as ioBroker.web extension: responsive dashboards, rooms, lights, climate, energy, cameras, weather and kiosk support",
         "de": "Erste Version als ioBroker.web-Erweiterung: responsive Dashboards, Räume, Licht, Klima, Energie, Kameras, Wetter und Kiosk-Unterstützung",
