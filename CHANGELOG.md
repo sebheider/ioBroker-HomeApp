@@ -15,6 +15,7 @@
 - Settings → Connections & access now only chooses the data source – live ioBroker data or the demo installation – next to the Surveillance Station. New installations start with live data; existing settings are taken over automatically.
 - Requires ioBroker.web 9.5.0 or newer. Log messages are in English.
 - The areas are named generically: "Rasenmäher" (lawn mower) instead of "Mähroboter", "PV-Anlage" (PV system) for the energy system settings; texts no longer assume Navimow.
+- Internal: the code is reorganised by area, documented with detailed English comments, formatted consistently (Prettier, checked in CI) and covered by more tests.
 
 ### Removed
 - The standalone server mode (own port, HTTPS, Basic Auth, environment variables) and the old socket connection to ioBroker.
