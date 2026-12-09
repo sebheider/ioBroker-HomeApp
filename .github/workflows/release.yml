@@ -3,7 +3,10 @@
 #   2. creates/updates the GitHub release (notes = "## [1.5.0] – …" section of CHANGELOG.md) and attaches
 #      the ioBroker repository file homeapp-repository.json (+ hash), which ioBroker reads from
 #      https://github.com/<repo>/releases/latest/download/homeapp-repository.json,
-#   3. publishes the package on npm (js-controller installs iobroker.homeapp@<version> from npm).
+#   3. attaches the installable package iobroker.homeapp-<version>.tgz (with the built interface) to the release –
+#      the automatic "Source code" archives cannot be installed: they lack the built interface, and js-controller
+#      only recognises the adapter name in file names of the form iobroker.<name>-<version>.tgz,
+#   4. publishes the package on npm (js-controller installs iobroker.homeapp@<version> from npm).
 # Prerelease versions (e.g. 1.5.0-beta.1) become GitHub prereleases and use the npm tag "next",
 # so they are never served as "latest". The workflow can be re-run safely for an existing tag.
 # npm publishing needs an NPM_TOKEN secret (always required for the very first publish) or
@@ -39,6 +42,13 @@ jobs:
       - name: Release notes and repository file
         run: |
           node scripts/release.mjs notes "$GITHUB_REF_NAME" > notes.md
+          version="${GITHUB_REF_NAME#v}"
+          {
+            echo
+            echo '---'
+            echo
+            echo "**Installation:** through the HomeApp repository in ioBroker Admin (with update notices), or on the ioBroker host with \`iobroker url iobroker.homeapp@${version}\`. Without internet access on the host, install the file \`iobroker.homeapp-${version}.tgz\` below. The \"Source code\" archives cannot be installed."
+          } >> notes.md
           node scripts/release.mjs repository dist-release --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
           cat notes.md
 
@@ -61,6 +71,18 @@ jobs:
 
       - name: Install and build
         run: npm ci
+
+      # The same files as on npm. The build step is dropped from the package: the interface is built already,
+      # and npm would otherwise list "prepare" as an install script waiting for approval.
+      - name: Attach the installable package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          npm pkg delete scripts.prepare
+          mkdir -p dist-pack
+          npm pack --ignore-scripts --pack-destination dist-pack
+          gh release upload "$GITHUB_REF_NAME" dist-pack/*.tgz --clobber
 
       - name: Publish on npm
         env:

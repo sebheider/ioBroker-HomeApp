@@ -56,9 +56,15 @@ iobroker update
 iobroker add homeapp
 ```
 
-### Direkt von GitHub
+### Ohne Repository
 
-Ohne das Repository lässt sich HomeApp auch direkt von GitHub installieren (dann ohne Update-Hinweise): Schalte in Admin den **Expertenmodus** ein, öffne **Adapter**, klicke auf das **GitHub-Symbol** („Installieren aus eigener URL“), wähle **Benutzerdefiniert**, gib `https://github.com/sebheider/ioBroker-HomeApp` ein und klicke auf **Installieren** – die Oberfläche wird dabei gebaut, das kann einige Minuten dauern. Alternativ führst du in `/opt/iobroker` die Befehle `npm install https://github.com/sebheider/ioBroker-HomeApp.git` und `iobroker add homeapp` aus. Fügst du das Repository später hinzu, bekommt auch diese Installation Updates.
+Ohne das Repository (dann ohne Update-Hinweise) installierst du das npm-Paket `iobroker.homeapp`, das die fertig gebaute Oberfläche enthält:
+
+- **Kommandozeile** auf dem ioBroker-Host: `iobroker url iobroker.homeapp` installiert die neueste Version, `iobroker url iobroker.homeapp@0.10.1` eine bestimmte. Danach legst du mit `iobroker add homeapp` eine Instanz an, falls es noch keine gibt.
+- **Admin:** Schalte den **Expertenmodus** ein, öffne **Adapter**, klicke auf das **GitHub-Symbol** („Installieren aus eigener URL“), wähle **Benutzerdefiniert** und trage die Paketadresse `https://registry.npmjs.org/iobroker.homeapp/-/iobroker.homeapp-<Version>.tgz` ein, z. B. mit `0.10.1` als Version.
+- **Ohne Internet am ioBroker-Host:** Lade aus den Assets des [GitHub-Releases](https://github.com/sebheider/ioBroker-HomeApp/releases/latest) die Datei `iobroker.homeapp-<Version>.tgz`, kopiere sie auf den Host und installiere sie mit `iobroker url /pfad/zu/iobroker.homeapp-<Version>.tgz` (oder über die Dateiinstallation von Admin). Der Dateiname muss so bleiben.
+
+Nicht installieren lassen sich die Archive **„Source code (zip/tar.gz)“** eines Releases und die GitHub-Adresse des Projekts: Sie enthalten die gebaute Oberfläche nicht, und der js-controller erkennt den Adapternamen nur an Namen der Form `iobroker.homeapp` – die Installation bricht dann mit „Cannot install …: 0“ ab. Fügst du das Repository später hinzu, bekommt auch eine Installation ohne Repository Updates.
 
 <a id="switching-from-homeapp-gui"></a>
 
@@ -277,6 +283,7 @@ Einstellungen, Verlauf und installierte Module liegen im Datenordner der Instanz
 | Nur Beispieldaten / keine Live-Werte | Unter **Einstellungen → Verbindungen & Zugriff** muss die Datenquelle **Live (ioBroker)** sein (gespeichert) und der Chip **Verbunden** zeigen. Prüfe, ob die web-Instanz läuft und ob es die unter **Einstellungen → Geräte** zugeordneten Datenpunkte gibt – **Schreibrechte prüfen** listet unbekannte IDs als „Nicht gefunden“. |
 | „Keine Schreibberechtigung für diesen Datenpunkt“ beim Schalten | Der an web angemeldete Benutzer – bzw. der **Standardbenutzer** von web, wenn web ohne Anmeldung läuft – darf diesen Datenpunkt nicht schreiben. Führe in diesem Browser **Schreibrechte prüfen** aus und wende eine der vorgeschlagenen Lösungen an. |
 | Rasenmäher, PV-Anlage oder Wetterstation wird nicht gefunden | Der ioBroker-Adapter des Herstellers muss installiert sein und laufen – **Einstellungen → Hilfe → Datenquellen & Adapter** zeigt seinen Zustand. Für andere Hersteller siehe [Datenquellen und Adapter](#datenquellen-und-adapter). |
+| „Cannot install …: 0“ beim Installieren | Es wurde ein Archiv „Source code“ oder die GitHub-Adresse installiert. Installiere stattdessen das npm-Paket wie unter [Ohne Repository](#ohne-repository) beschrieben – das ersetzt auch die abgebrochene Installation – und starte danach die web-Instanz neu. |
 | Automatische Erkennung oder Rechteprüfung nicht verfügbar | Beide brauchen Live-Daten; im Demo-Modus sind sie abgeschaltet. |
 | Falsche Sprache | Oberfläche: **Einstellungen → Anzeige & Bedienung → Sprache dieser Oberfläche** auf dem betroffenen Gerät. Push-Nachrichten: **Einstellungen → Allgemein & App → Standardsprache** (bei **Automatisch**: die ioBroker-Systemsprache). |
 | Kiosk-Agent meldet nichts | Kopiere die Melde-Adresse erneut aus **Einstellungen → Kiosk-Sensoren** und prüfe, ob der Pi den web-Port erreicht (Protokoll `http`/`https` wie in web eingestellt). |
