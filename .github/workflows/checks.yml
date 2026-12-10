@@ -35,3 +35,5 @@ jobs:
         run: npm --prefix client test
       - name: Kiosk-agent tests
         run: python3 -m unittest discover -s kiosk-agent/tests
+      - name: Package files (ioBroker repository rules)
+        run: npm run test:package

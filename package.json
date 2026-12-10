@@ -28,7 +28,8 @@
     "build": "npm --prefix client run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm --prefix server test && npm --prefix client test && python3 -m unittest discover -s kiosk-agent/tests && node --test scripts/test/*.test.mjs",
+    "test": "npm --prefix server test && npm --prefix client test && python3 -m unittest discover -s kiosk-agent/tests && node --test scripts/test/*.test.mjs && npm run test:package",
+    "test:package": "mocha test/package.js --exit",
     "release": "node scripts/release.mjs bump",
     "check:version": "node scripts/release.mjs check",
     "prepare": "npm --prefix client ci && npm --prefix client run build"
@@ -52,6 +53,8 @@
     "adapter": "homeapp"
   },
   "devDependencies": {
+    "@iobroker/testing": "^4.1.3",
+    "mocha": "^10.2.0",
     "prettier": "^3.10.2"
   }
 }
