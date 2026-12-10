@@ -62,10 +62,6 @@ jobs:
       matrix:
         node-version: [22.x, 24.x]
         os: [ubuntu-latest]
-    env:
-      # newer npm versions skip install scripts that were not approved; the integration test installs
-      # js-controller, whose install script creates the test installation
-      npm_config_dangerously_allow_all_scripts: true
     steps:
       - uses: ioBroker/testing-action-adapter@v1
         with:
