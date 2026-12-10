@@ -110,7 +110,7 @@ npm run release -- patch    # or minor, major, an explicit version like 1.2.0-be
 git push origin main v1.0.1 # the command prints the exact line
 ```
 
-`npm run release` turns `### **WORK IN PROGRESS**` into `### x.y.z (date)`, sets the version in all files, adds the English io-package news (add the other ten languages before pushing – the ioBroker repository expects all of them), commits and creates the tag `vx.y.z`. The pushed tag runs the deploy job of `.github/workflows/test-and-release.yml` after the tests: it publishes the package on npm, creates the GitHub release with the changelog entry and attaches `homeapp-repository.json` (the ioBroker repository file for update checks). Publishing needs either an `NPM_TOKEN` secret or npm trusted publishing for this repository and `test-and-release.yml`. Versions with a prerelease part go to the npm tag `next` and are not offered as updates.
+`npm run release` turns `### **WORK IN PROGRESS**` into `### x.y.z (date)`, sets the version in all files, adds the English io-package news (add the other ten languages before pushing – the ioBroker repository expects all of them), commits and creates the tag `vx.y.z`. The pushed tag runs the deploy job of `.github/workflows/test-and-release.yml` after the tests: it checks the versions, publishes the package on npm (`ioBroker/testing-action-deploy`), creates the GitHub release with the changelog entry and attaches `homeapp-repository.json` (the ioBroker repository file for update checks) and the installable `iobroker.homeapp-x.y.z.tgz`. Publishing uses npm trusted publishing, without a token: the package settings on npmjs.com must name this repository and the workflow `test-and-release.yml`. Versions with a prerelease part go to the npm tag `next` and are not offered as updates.
 
 ## Project layout
 
@@ -119,7 +119,7 @@ git push origin main v1.0.1 # the command prints the exact line
 - `lib/web.js` — ioBroker.web extension entry point
 - `io-package.json` — adapter metadata and web-extension configuration
 - `i18n/` — language catalogs, one folder per language (`frontend.json`, `server.json`)
-- `scripts/` — release and version tooling (`release.mjs`) and the development server (`dev-server.mjs`)
+- `scripts/` — release and version tooling (`release.mjs`), the development server (`dev-server.mjs`) and the test runner of the kiosk agent (`test-kiosk.mjs`)
 - `kiosk-agent/` — optional Raspberry Pi wall-display agent
 - `admin/` — adapter icon (`homeapp.svg` is the source) and instance settings page
 - `docs/en/`, `docs/de/` — user guide in English and German
@@ -142,7 +142,7 @@ Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 - The changelog lives in this README (format of the ioBroker repository), older entries in CHANGELOG_OLD.md; the app takes its version and "What's new" from it.
 - The instance settings are translated into all eleven ioBroker languages.
 - The timers of the server run through the adapter, so they end together with the web instance.
-- CI: the standard workflow `test-and-release.yml` with ESLint (`@iobroker/eslint-config`), the package file checks, unit and integration tests (`@iobroker/testing` 6) and the release job.
+- CI: the standard workflow `test-and-release.yml` with ESLint (`@iobroker/eslint-config`), the package file checks, unit and integration tests (`@iobroker/testing` 6) on Linux, Windows and macOS with Node.js 22, 24 and 26, and the release job with `ioBroker/testing-action-deploy` and npm trusted publishing.
 
 ### 1.3.0 (2026-12-10)
 

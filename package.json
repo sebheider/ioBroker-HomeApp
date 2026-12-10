@@ -30,7 +30,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "test": "npm run test:unit && npm run test:package",
-    "test:unit": "npm --prefix server test && npm --prefix src-www test && python3 -m unittest discover -s kiosk-agent/tests && node --test scripts/test/*.test.mjs",
+    "test:unit": "npm --prefix server test && npm --prefix src-www test && node scripts/test-kiosk.mjs && node --test scripts/test/*.test.mjs",
     "test:package": "mocha test/package.js --exit",
     "test:integration": "mocha test/integration.js --exit",
     "release": "node scripts/release.mjs bump",
