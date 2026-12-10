@@ -75,7 +75,7 @@ export interface InstalledExtension {
   error: string | null;
 }
 
-/** Message protocol between the app and the sandboxed module pages (client/public/module-sdk.js). */
+/** Message protocol between the app and the sandboxed module pages (src-www/public/module-sdk.js). */
 export const BRIDGE_PROTOCOL = 'homeapp-module/1';
 
 const VIEW_PREFIX = 'ext-';
@@ -179,7 +179,7 @@ export function initMessage(
   };
 }
 
-/** Requests a sandboxed module page may send (see client/public/module-sdk.js). */
+/** Requests a sandboxed module page may send (see src-www/public/module-sdk.js). */
 export type BridgeRequest =
   { type: 'ready' } | { type: 'resize'; height: number } | { type: 'set'; requestId: number; key: string; value: unknown };
 

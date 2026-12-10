@@ -12,11 +12,17 @@
 import crypto from 'node:crypto';
 import { fail } from './routes/respond.js';
 
-/** SHA-256 of a value as text (fixed 32-byte length for {@link safeEqual}). */
+/**
+ * SHA-256 of a value as text (fixed 32-byte length for {@link safeEqual}).
+ *
+ * @param {unknown} s value to hash (converted to text)
+ * @returns {Buffer}
+ */
 const digest = (s) => crypto.createHash('sha256').update(String(s)).digest();
 
 /**
  * Constant-time string comparison (for tokens).
+ *
  * @param {unknown} a
  * @param {unknown} b
  * @returns {boolean} whether both are the same text
@@ -30,6 +36,7 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
  * True for requests a browser sends on behalf of another site or of a sandboxed page (opaque origin
  * "null", e.g. the page of an external module). Such requests must not change anything – the browser
  * would otherwise attach the session cookie of the web adapter.
+ *
  * @param {import('node:http').IncomingHttpHeaders} headers
  * @returns {boolean}
  */
@@ -38,9 +45,12 @@ export const foreignRequest = (headers) => headers.origin === 'null' || headers[
 /**
  * Express middleware: rejects changing requests ({@link foreignRequest}) with 403; reading stays possible.
  * Browsers send `Sec-Fetch-Site` / `Origin` on their own, scripts in a page cannot forge them.
+ *
  * @type {import('express').RequestHandler}
  */
 export function blockForeignWrites(req, res, next) {
-  if (SAFE_METHODS.has(req.method) || !foreignRequest(req.headers)) return next();
+  if (SAFE_METHODS.has(req.method) || !foreignRequest(req.headers)) {
+    return next();
+  }
   fail(res, 403, 'api.foreignRequest');
 }

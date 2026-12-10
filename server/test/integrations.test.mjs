@@ -14,6 +14,9 @@ const profile = (id) => profiles.find((p) => p.id === id);
 
 /**
  * A discovery context over the given states (id -> common info) and values (for names read at runtime).
+ *
+ * @param {Record<string, object>} states common info of the states by id
+ * @param {Record<string, unknown>} [values] current values of the states by id
  * @returns {{ctx: object, devices: object[]}}
  */
 function context(states, values = {}) {
@@ -33,8 +36,12 @@ function context(states, values = {}) {
 test('the built-in profiles are valid and cover the generic areas', () => {
   assert.deepEqual(profiles.map((p) => p.id).sort(), ['daikin-cloud', 'e3dc-rscp', 'mqtt-weatherman', 'navimow']);
   const areas = new Set(profiles.flatMap((p) => p.categories));
-  for (const area of ['mower', 'pv', 'heatpump', 'climate', 'weatherStation']) assert.ok(areas.has(area), area);
-  for (const p of profiles) assert.ok(p.vendor && p.adapter, p.id);
+  for (const area of ['mower', 'pv', 'heatpump', 'climate', 'weatherStation']) {
+    assert.ok(areas.has(area), area);
+  }
+  for (const p of profiles) {
+    assert.ok(p.vendor && p.adapter, p.id);
+  }
 });
 
 test('a lawn mower profile maps the datapoints of each unit, reads the name and names the instance connection', async () => {

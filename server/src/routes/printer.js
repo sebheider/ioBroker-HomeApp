@@ -18,11 +18,18 @@ const PRINTER_COMMANDS = ['pause', 'resume', 'stop', 'light', 'speed'];
 
 /**
  * Registers the printer routes.
+ *
  * @param {import('express').Express} app
  * @param {import('./index.js').ApiDeps} deps uses `printer` and `streams`
  */
 export function registerPrinterRoutes(app, { printer, streams }) {
-  /** Routes below that need a configured printer answer 404 without one. */
+  /**
+   * Routes below that need a configured printer answer 404 without one.
+   *
+   * @param {import('express').Request} _req the request (unused)
+   * @param {import('express').Response} res the response
+   * @param {import('express').NextFunction} next continues with the route
+   */
   const requirePrinter = (_req, res, next) => (printer.status().enabled ? next() : fail(res, 404, 'printer.notConfigured'));
 
   app.get('/api/printer', (_req, res) => res.json(printer.data));
@@ -53,7 +60,9 @@ export function registerPrinterRoutes(app, { printer, streams }) {
 
   app.post('/api/printer/command', async (req, res) => {
     const { action, on, level } = req.body ?? {};
-    if (!PRINTER_COMMANDS.includes(action)) return fail(res, 400, 'printer.unknownCommand');
+    if (!PRINTER_COMMANDS.includes(action)) {
+      return fail(res, 400, 'printer.unknownCommand');
+    }
     try {
       await printer.command(action, { on: Boolean(on), level: Number(level) });
       res.json(printer.data);

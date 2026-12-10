@@ -39,6 +39,7 @@ import { writeFileAtomic } from './util/fs.js';
 import { clamp, round1 } from './util/number.js';
 import { isOn } from './util/states.js';
 import { trimText } from './util/text.js';
+import * as timers from './util/timers.js';
 
 /** Comparison operators of an alert rule ('on' / 'off' test switch states). */
 export const ALERT_OPS = ['>', '>=', '<', '<=', '==', '!=', 'on', 'off'];
@@ -55,21 +56,38 @@ const MAX_LENGTH = { id: 40, name: 60, state: 200, value: 60, message: 200, room
 /** Placeholder of a message that is replaced by the current value. */
 const VALUE_PLACEHOLDER = '{value}';
 
-/** A number from a number or a numeric text; NaN for anything else. */
+/**
+ * A number from a number or a numeric text; NaN for anything else.
+ *
+ * @param {unknown} v value to convert
+ */
 const toNumber = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN);
 
-/** Equality of a value and the value of a rule: numerically if both are numbers, otherwise as text. */
+/**
+ * Equality of a value and the value of a rule: numerically if both are numbers, otherwise as text.
+ *
+ * @param {unknown} val current value of the datapoint
+ * @param {number|string} expected comparison value of the rule
+ */
 function valuesEqual(val, expected) {
   const a = toNumber(val);
   const b = toNumber(expected);
   return Number.isFinite(a) && Number.isFinite(b) ? a === b : String(val) === String(expected);
 }
 
-/** Numeric comparison of a rule; while active, the limit moves back by the hysteresis. */
+/**
+ * Numeric comparison of a rule; while active, the limit moves back by the hysteresis.
+ *
+ * @param {object} rule sanitized rule with a numeric operator
+ * @param {unknown} val current value of the datapoint
+ * @param {boolean} active whether the alert is currently active (applies the hysteresis)
+ */
 function compareNumeric(rule, val, active) {
   const v = toNumber(val);
   const limit = toNumber(rule.value);
-  if (!Number.isFinite(v) || !Number.isFinite(limit)) return false;
+  if (!Number.isFinite(v) || !Number.isFinite(limit)) {
+    return false;
+  }
   // small fluctuations around the limit must not clear an active alert
   const h = active ? rule.hysteresis || 0 : 0;
   switch (rule.op) {
@@ -86,13 +104,16 @@ function compareNumeric(rule, val, active) {
 
 /**
  * Whether the condition of a rule holds for `val`.
+ *
  * @param {object} rule sanitized rule
  * @param {unknown} val current value of the datapoint
  * @param {boolean} [active] whether the alert is currently active (applies the hysteresis)
  * @returns {boolean}
  */
 export function conditionHolds(rule, val, active = false) {
-  if (val === undefined || val === null) return false;
+  if (val === undefined || val === null) {
+    return false;
+  }
   switch (rule.op) {
     case 'on':
       return isOn(val);
@@ -119,24 +140,41 @@ function numberFormat(locale) {
 
 /**
  * Formats a value for a message: numbers with at most one decimal, switch states as on / off.
+ *
  * @param {unknown} val
  * @param {string} [locale] language of the text (default: the server language)
  * @returns {string} e.g. `21,5` / `an` in German, `21.5` / `on` in English
  */
 export function formatValue(val, locale = getServerLocale()) {
-  if (typeof val === 'number') return numberFormat(locale).format(round1(val));
-  if (typeof val === 'boolean') return translate(locale, val ? 'alerts.valueOn' : 'alerts.valueOff');
+  if (typeof val === 'number') {
+    return numberFormat(locale).format(round1(val));
+  }
+  if (typeof val === 'boolean') {
+    return translate(locale, val ? 'alerts.valueOn' : 'alerts.valueOff');
+  }
   return String(val ?? '');
 }
 
-/** The comparison value of a rule: a number for numeric operators, otherwise a number or a text. */
+/**
+ * The comparison value of a rule: a number for numeric operators, otherwise a number or a text.
+ *
+ * @param {string} op comparison operator of the rule (one of {@link ALERT_OPS})
+ * @param {unknown} value raw comparison value from the settings editor
+ */
 function ruleValue(op, value) {
-  if (!NUMERIC_OPS.has(op)) return typeof value === 'number' ? value : trimText(value, MAX_LENGTH.value);
+  if (!NUMERIC_OPS.has(op)) {
+    return typeof value === 'number' ? value : trimText(value, MAX_LENGTH.value);
+  }
   const n = toNumber(value);
   return Number.isFinite(n) ? n : 0;
 }
 
-/** One cleaned rule; `index` numbers the defaults of id and name. */
+/**
+ * One cleaned rule; `index` numbers the defaults of id and name.
+ *
+ * @param {Record<string, unknown>} r raw rule from the settings editor
+ * @param {number} index position of the rule in the list (0-based)
+ */
 function sanitizeRule(r, index) {
   const op = ALERT_OPS.includes(r.op) ? r.op : '>';
   const severity = SEVERITIES.includes(r.severity) ? r.severity : 'warning';
@@ -161,23 +199,31 @@ function sanitizeRule(r, index) {
 
 /**
  * Cleans the alert rules coming from the settings editor (types, ranges, unknown fields).
+ *
  * @param {unknown} rules
  * @returns {object[]} at most MAX_RULES sanitized rules
  */
 export function sanitizeAlerts(rules) {
-  if (!Array.isArray(rules)) return [];
+  if (!Array.isArray(rules)) {
+    return [];
+  }
   return rules
     .slice(0, MAX_RULES)
     .filter((r) => r && typeof r === 'object')
     .map(sanitizeRule);
 }
 
-/** True for an alert that waits for its acknowledgement. */
+/**
+ * True for an alert that waits for its acknowledgement.
+ *
+ * @param {object|null|undefined} a alert (may be missing)
+ */
 export const needsAck = (a) => Boolean(a?.requireAck && !a.acked);
 
 /**
  * Persistence of the unacknowledged alerts as a JSON file (written atomically). Localized parts of the
  * alerts are stored in the server language.
+ *
  * @param {string} file path of the file
  * @returns {{load: () => object[], save: (list: object[]) => void}}
  */
@@ -218,13 +264,18 @@ export class AlertMonitor extends EventEmitter {
     this.active = new Map();
     /** Rule id -> timer of a condition that waits for its delay. */
     this.pending = new Map();
-    for (const a of store?.load() ?? []) if (needsAck(a)) this.active.set(a.id, a);
+    for (const a of store?.load() ?? []) {
+      if (needsAck(a)) {
+        this.active.set(a.id, a);
+      }
+    }
     /** Signature of the persisted alerts; the file is only written when it changes. */
     this.persisted = this.signature();
   }
 
   /**
    * Alerts for the browser: unacknowledged first, then by severity, then newest first.
+   *
    * @returns {object[]}
    */
   list() {
@@ -237,7 +288,9 @@ export class AlertMonitor extends EventEmitter {
   /** Emits the new list and persists the unacknowledged alerts if they changed. */
   changed() {
     const sig = this.signature();
-    if (this.store && sig !== this.persisted) this.store.save([...this.active.values()].filter(needsAck));
+    if (this.store && sig !== this.persisted) {
+      this.store.save([...this.active.values()].filter(needsAck));
+    }
     this.persisted = sig;
     this.emit('change', this.list());
   }
@@ -268,53 +321,94 @@ export class AlertMonitor extends EventEmitter {
         this.active.delete(id);
       }
     }
-    if (before || this.active.size) this.changed();
+    if (before || this.active.size) {
+      this.changed();
+    }
   }
 
   /**
    * Evaluates every rule against a complete state map.
+   *
    * @param {Map<string, {val: unknown}>} states
    */
   evaluateAll(states) {
     for (const rule of this.getRules()) {
-      if (states.has(rule.state)) this.evaluate(rule, states.get(rule.state).val);
+      if (states.has(rule.state)) {
+        this.evaluate(rule, states.get(rule.state).val);
+      }
     }
   }
 
   /**
    * Called for every state change.
+   *
    * @param {string} id state id
    * @param {{val: unknown}} entry new state
    */
   onState(id, entry) {
-    for (const rule of this.getRules()) if (rule.state === id) this.evaluate(rule, entry.val);
+    for (const rule of this.getRules()) {
+      if (rule.state === id) {
+        this.evaluate(rule, entry.val);
+      }
+    }
   }
 
-  /** Applies one new value to one rule: raises, updates or clears its alert. */
+  /**
+   * Applies one new value to one rule: raises, updates or clears its alert.
+   *
+   * @param {object} rule sanitized rule
+   * @param {unknown} val new value of the datapoint
+   */
   evaluate(rule, val) {
-    if (!rule.enabled || !rule.state) return;
+    if (!rule.enabled || !rule.state) {
+      return;
+    }
     const current = this.active.get(rule.id);
     // a cleared alert that only waits for its acknowledgement is not "active" (no hysteresis)
     const live = current && !current.cleared ? current : null;
-    if (!conditionHolds(rule, val, Boolean(live))) this.conditionGone(rule, live, val);
-    else if (live) this.refreshValue(rule, live, val);
-    else if (rule.delaySeconds > 0) this.raiseLater(rule, val);
-    else this.raise(rule, val);
+    if (!conditionHolds(rule, val, Boolean(live))) {
+      this.conditionGone(rule, live, val);
+    } else if (live) {
+      this.refreshValue(rule, live, val);
+    } else if (rule.delaySeconds > 0) {
+      this.raiseLater(rule, val);
+    } else {
+      this.raise(rule, val);
+    }
   }
 
-  /** The condition of a rule no longer holds: a waiting delay ends, an active alert clears. */
+  /**
+   * The condition of a rule no longer holds: a waiting delay ends, an active alert clears.
+   *
+   * @param {object} rule sanitized rule
+   * @param {object|null} live the active (not cleared) alert of the rule, if any
+   * @param {unknown} val new value of the datapoint
+   */
   conditionGone(rule, live, val) {
     this.cancelPending(rule.id);
-    if (!live) return;
+    if (!live) {
+      return;
+    }
     // unacknowledged alerts stay until they are acknowledged; the others disappear
-    if (needsAck(live)) this.active.set(rule.id, { ...live, value: val, cleared: true, clearedAt: Date.now() });
-    else this.active.delete(rule.id);
+    if (needsAck(live)) {
+      this.active.set(rule.id, { ...live, value: val, cleared: true, clearedAt: Date.now() });
+    } else {
+      this.active.delete(rule.id);
+    }
     this.changed();
   }
 
-  /** An active alert stays active: only the value shown in its message is refreshed. */
+  /**
+   * An active alert stays active: only the value shown in its message is refreshed.
+   *
+   * @param {object} rule sanitized rule
+   * @param {object} live the active alert of the rule
+   * @param {unknown} val new value of the datapoint
+   */
   refreshValue(rule, live, val) {
-    if (live.value === val) return;
+    if (live.value === val) {
+      return;
+    }
     this.active.set(rule.id, { ...live, ...this.build(rule, val, live.since), acked: live.acked, ackedAt: live.ackedAt });
     this.changed();
   }
@@ -322,26 +416,40 @@ export class AlertMonitor extends EventEmitter {
   /**
    * Raises the alert after the delay of the rule. The condition must hold for the whole delay; a value
    * that breaks it cancels the timer (see {@link conditionGone}).
+   *
+   * @param {object} rule sanitized rule with a delay
+   * @param {unknown} val value that started the delay (fallback if the live value is unknown)
    */
   raiseLater(rule, val) {
-    if (this.pending.has(rule.id)) return;
-    const timer = setTimeout(() => {
+    if (this.pending.has(rule.id)) {
+      return;
+    }
+    const timer = timers.setTimeout(() => {
       this.pending.delete(rule.id);
       this.raise(rule, this.getValue(rule.state) ?? val);
     }, rule.delaySeconds * 1000);
     this.pending.set(rule.id, timer);
   }
 
-  /** Cancels the delay timer of one rule, or of all rules without an id. */
+  /**
+   * Cancels the delay timer of one rule, or of all rules without an id.
+   *
+   * @param {string} [id] rule id; all rules if omitted
+   */
   cancelPending(id) {
     const ids = id === undefined ? [...this.pending.keys()] : [id];
     for (const key of ids) {
-      clearTimeout(this.pending.get(key));
+      timers.clearTimeout(this.pending.get(key));
       this.pending.delete(key);
     }
   }
 
-  /** Activates the alert of a rule (again). A cleared, still unacknowledged alert keeps its start time. */
+  /**
+   * Activates the alert of a rule (again). A cleared, still unacknowledged alert keeps its start time.
+   *
+   * @param {object} rule sanitized rule
+   * @param {unknown} val current value of the datapoint
+   */
   raise(rule, val) {
     const waiting = this.active.get(rule.id);
     this.active.set(rule.id, this.build(rule, val, needsAck(waiting) ? waiting.since : Date.now()));
@@ -351,11 +459,14 @@ export class AlertMonitor extends EventEmitter {
   /**
    * Acknowledges an alert: a cleared one disappears, an active one stays as a normal notification
    * until its condition is gone.
+   *
    * @param {string} id rule id
    * @returns {boolean} false if there was nothing to acknowledge
    */
   ack(id) {
-    if (!needsAck(this.active.get(id))) return false;
+    if (!needsAck(this.active.get(id))) {
+      return false;
+    }
     this.settle(id);
     this.changed();
     return true;
@@ -363,24 +474,35 @@ export class AlertMonitor extends EventEmitter {
 
   /**
    * Acknowledges every alert that waits for it.
+   *
    * @returns {number} how many there were
    */
   ackAll() {
     const ids = [...this.active.values()].filter(needsAck).map((a) => a.id);
     ids.forEach((id) => this.settle(id));
-    if (ids.length) this.changed();
+    if (ids.length) {
+      this.changed();
+    }
     return ids.length;
   }
 
-  /** Marks one alert as acknowledged (without emitting). */
+  /**
+   * Marks one alert as acknowledged (without emitting).
+   *
+   * @param {string} id rule id of an existing alert
+   */
   settle(id) {
     const a = this.active.get(id);
-    if (a.cleared) this.active.delete(id);
-    else this.active.set(id, { ...a, acked: true, ackedAt: Date.now() });
+    if (a.cleared) {
+      this.active.delete(id);
+    } else {
+      this.active.set(id, { ...a, acked: true, ackedAt: Date.now() });
+    }
   }
 
   /**
    * The alert object as sent to the browser. Its `message` is rendered per receiver (see the file comment).
+   *
    * @param {object} rule sanitized rule
    * @param {unknown} val current value
    * @param {number} since start time of the alert (ms)

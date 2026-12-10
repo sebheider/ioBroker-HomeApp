@@ -9,6 +9,7 @@ export const MODULES = ['weather', 'printer', 'spotify', 'mower'];
 
 /**
  * `{weather: true, ...}` for every module; only an explicit `false` disables one (new modules start enabled).
+ *
  * @param {unknown} [value] stored or submitted `modules` section
  * @returns {Record<string, boolean>}
  */

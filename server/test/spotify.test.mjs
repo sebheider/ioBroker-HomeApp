@@ -26,7 +26,13 @@ import {
 } from '../src/spotify.js';
 import { stringifyLocalized } from '../src/i18n/index.js';
 
-/** `value` as a browser in `locale` receives it (localized texts rendered). */
+/**
+ * `value` as a browser in `locale` receives it (localized texts rendered).
+ *
+ * @param {unknown} value value that may contain localized texts
+ * @param {string} [locale] language of the browser (default `de`)
+ * @returns {unknown} the parsed JSON as sent to the browser
+ */
 const render = (value, locale = 'de') => JSON.parse(stringifyLocalized(value, locale).json);
 const json = (status, body, headers = {}) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } });
@@ -59,7 +65,14 @@ const PLAYER = {
   actions: { disallows: { skipping_prev: true } },
 };
 
-/** Fake Spotify: routes by method + path, records every request. */
+/**
+ * Fake Spotify: routes by method + path, records every request.
+ *
+ * @param {Record<string, (request: {query: URLSearchParams, body: string|null, init: RequestInit}) => Response|Promise<Response>>} routes
+ *   answers by `METHOD /path` (e.g. `GET /v1/me`); other requests get a 404
+ * @returns {{fetchImpl: (url: string, init?: RequestInit) => Promise<Response>, calls: object[]}} the fake fetch
+ *   and the recorded requests
+ */
 function fakeSpotify(routes) {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
@@ -271,7 +284,13 @@ test('Web API client: renews the token, retries once on 401, keeps rotated refre
   assert.equal(spotifyMessage(418, null, 'I am a teapot').format('de'), 'I am a teapot');
 });
 
-/** Service with a fake source (no timers). */
+/**
+ * Service with a fake source (no timers).
+ *
+ * @param {object} source fake playback source (methods like `read`, `devices`, `command`)
+ * @param {Record<string, unknown>} [cfg] Spotify settings added to the defaults
+ * @returns {SpotifyService}
+ */
 function service(source, cfg = {}) {
   const s = new SpotifyService();
   s.configure({ enabled: true, clientId: 'cid', refreshToken: 'rt', ...cfg });
@@ -510,7 +529,9 @@ test('spotifyFetch: one more try when the connection failed, none for other erro
   const signals = [];
   const flaky = async (_url, init) => {
     signals.push(init.signal);
-    if (n++ === 0) throw fetchFailed('EAI_AGAIN');
+    if (n++ === 0) {
+      throw fetchFailed('EAI_AGAIN');
+    }
     return json(200, { ok: true });
   };
   const res = await spotifyFetch(flaky, 'https://accounts.spotify.com/api/token', { method: 'POST' }, { retryDelay: 0 });
@@ -560,7 +581,9 @@ test('Login: without an answer from Spotify the reason is reported; a missing ac
 
   const noProfile = new SpotifyService({
     fetchImpl: async (url) => {
-      if (new URL(url).pathname === '/api/token') return json(200, { access_token: 'AT', refresh_token: 'RT', expires_in: 3600 });
+      if (new URL(url).pathname === '/api/token') {
+        return json(200, { access_token: 'AT', refresh_token: 'RT', expires_in: 3600 });
+      }
       throw fetchFailed('ECONNRESET');
     },
     retryDelay: 0,

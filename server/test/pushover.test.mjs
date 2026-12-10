@@ -15,7 +15,13 @@ import {
 
 const at = (h, m = 0) => new Date(2026, 10, 15, h, m);
 
-/** Runs `fn` (sync or async) with a temporary server language. */
+/**
+ * Runs `fn` (sync or async) with a temporary server language.
+ *
+ * @param {string} locale server language while `fn` runs
+ * @param {() => unknown} fn the code to run (may return a promise)
+ * @returns {Promise<unknown>} the (awaited) result of `fn`
+ */
 async function withServerLocale(locale, fn) {
   const before = getServerLocale();
   setServerLocale(locale);
@@ -81,7 +87,14 @@ test('AlertTracker: new, re-raised, acknowledged and ended notifications', () =>
   assert.equal(alertEvent({ severity: 'alarm' }), 'alarm');
 });
 
-/** Service with a recording fake of the Pushover API. */
+/**
+ * Service with a recording fake of the Pushover API.
+ *
+ * @param {Record<string, unknown>} cfg Pushover settings added to the defaults
+ * @param {{status: number}} [answer] answer of the fake API (`status: 1` means success)
+ * @returns {{s: PushoverService, calls: Array<{url: string, form: Record<string, string>}>}} the service and the
+ *   requests sent to the API
+ */
 function service(cfg, answer = { status: 1 }) {
   const calls = [];
   const fetchImpl = async (url, init) => {
@@ -147,7 +160,9 @@ test('PushoverService: localized texts are sent in the server language', async (
 
 test('PushoverService: at most 30 notifications in ten minutes', async () => {
   const { s, calls } = service({});
-  for (let i = 0; i < 35; i++) await s.notify('warning', { title: `n${i}`, message: 'm' });
+  for (let i = 0; i < 35; i++) {
+    await s.notify('warning', { title: `n${i}`, message: 'm' });
+  }
   assert.equal(calls.length, 30);
 });
 

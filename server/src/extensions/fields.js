@@ -19,6 +19,7 @@ export class ExtensionError extends LocalizedError {
 
 /**
  * Throws an {@link ExtensionError}.
+ *
  * @param {string} key catalog key
  * @param {Record<string, unknown>} [values] placeholder values
  * @returns {never}
@@ -29,6 +30,7 @@ export const fail = (key, values) => {
 
 /**
  * Optional or required text field of the manifest, trimmed.
+ *
  * @param {unknown} v value of the field
  * @param {string} field name of the field in error messages
  * @param {{max: number, required?: boolean}} opts longest allowed text; whether the field must be given
@@ -36,50 +38,75 @@ export const fail = (key, values) => {
  */
 export function text(v, field, { max, required = false } = {}) {
   if (v === undefined || v === null || v === '') {
-    if (required) fail('extensions.fieldMissing', { field });
+    if (required) {
+      fail('extensions.fieldMissing', { field });
+    }
     return '';
   }
-  if (typeof v !== 'string') fail('extensions.fieldNotText', { field });
+  if (typeof v !== 'string') {
+    fail('extensions.fieldNotText', { field });
+  }
   const s = v.trim();
-  if (required && !s) fail('extensions.fieldEmpty', { field });
-  if (s.length > max) fail('extensions.fieldTooLong', { field, max });
+  if (required && !s) {
+    fail('extensions.fieldEmpty', { field });
+  }
+  if (s.length > max) {
+    fail('extensions.fieldTooLong', { field, max });
+  }
   return s;
 }
 
 /**
  * Optional number field.
+ *
  * @param {unknown} v
  * @param {string} field
  * @returns {number|undefined} undefined if missing
  */
 export function number(v, field) {
-  if (v === undefined || v === null) return undefined;
-  if (typeof v !== 'number' || !Number.isFinite(v)) fail('extensions.fieldNotNumber', { field });
+  if (v === undefined || v === null) {
+    return undefined;
+  }
+  if (typeof v !== 'number' || !Number.isFinite(v)) {
+    fail('extensions.fieldNotNumber', { field });
+  }
   return v;
 }
 
 /**
  * Optional true/false field.
+ *
  * @param {unknown} v
  * @param {string} field
  * @returns {boolean} false if missing
  */
 export function bool(v, field) {
-  if (v === undefined || v === null) return false;
-  if (typeof v !== 'boolean') fail('extensions.fieldNotBoolean', { field });
+  if (v === undefined || v === null) {
+    return false;
+  }
+  if (typeof v !== 'boolean') {
+    fail('extensions.fieldNotBoolean', { field });
+  }
   return v;
 }
 
 /**
  * Optional list field.
+ *
  * @param {unknown} v
  * @param {string} field
  * @param {number} max most entries
  * @returns {unknown[]} [] if missing
  */
 export function list(v, field, max) {
-  if (v === undefined || v === null) return [];
-  if (!Array.isArray(v)) fail('extensions.fieldNotList', { field });
-  if (v.length > max) fail('extensions.fieldTooManyEntries', { field, max });
+  if (v === undefined || v === null) {
+    return [];
+  }
+  if (!Array.isArray(v)) {
+    fail('extensions.fieldNotList', { field });
+  }
+  if (v.length > max) {
+    fail('extensions.fieldTooManyEntries', { field, max });
+  }
   return v;
 }

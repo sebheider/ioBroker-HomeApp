@@ -30,6 +30,7 @@ const MAX_KIND_KEY_LENGTH = 44;
 
 /**
  * Converts a time of day to minutes since midnight.
+ *
  * @param {unknown} time 'HH:MM' (hours 0–23, minutes 00–59)
  * @returns {number|null} the minutes, or null for anything that is no valid time
  */
@@ -41,6 +42,7 @@ export const toMinutes = (time) => {
 /**
  * Normalises a calendar address: `webcal://` / `webcals://` (the "subscribe" links of many calendars)
  * become `https://`; anything but http(s) is refused.
+ *
  * @param {unknown} value
  * @returns {string} the address, or '' if it is not usable
  */
@@ -55,11 +57,14 @@ function calendarUrl(value) {
 /**
  * The uploaded file a configuration uses: its name (shown in the settings) and the time of the upload, which
  * identifies the stored file (see WasteService#importFile).
+ *
  * @param {unknown} value
  * @returns {{name: string, importedAt: number}|null} null if missing or invalid
  */
 export function importedFile(value) {
-  if (!value || typeof value !== 'object') return null;
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
   const name = String(value.name ?? '')
     .trim()
     .slice(0, MAX_FILE_NAME_LENGTH);
@@ -71,6 +76,7 @@ export function importedFile(value) {
  * The user's assignment of calendar entries to kinds: `{entry, kind, label}` with `kind` one of
  * ASSIGNABLE_KINDS or `auto` (recognised, only an own name). Rules without effect and repeated entries
  * are dropped.
+ *
  * @param {unknown} value
  * @returns {{entry: string, kind: string, label: string}[]}
  */
@@ -78,7 +84,9 @@ export function sanitizeMapping(value) {
   const seen = new Set();
   const rules = [];
   for (const raw of Array.isArray(value) ? value : []) {
-    if (!raw || typeof raw !== 'object') continue;
+    if (!raw || typeof raw !== 'object') {
+      continue;
+    }
     const entry = String(raw.entry ?? '')
       .trim()
       .slice(0, MAX_ENTRY_LENGTH);
@@ -86,10 +94,14 @@ export function sanitizeMapping(value) {
     const label = String(raw.label ?? '')
       .trim()
       .slice(0, MAX_OWN_LABEL_LENGTH);
-    if (!entry || seen.has(entry) || (kind === 'auto' && !label)) continue;
+    if (!entry || seen.has(entry) || (kind === 'auto' && !label)) {
+      continue;
+    }
     seen.add(entry);
     rules.push({ entry, kind, label });
-    if (rules.length >= MAX_MAPPING_RULES) break;
+    if (rules.length >= MAX_MAPPING_RULES) {
+      break;
+    }
   }
   return rules;
 }
@@ -97,6 +109,7 @@ export function sanitizeMapping(value) {
 /**
  * Cleans the `waste` config section. With the address as source the section names no file: switching to
  * the address deletes the imported calendar.
+ *
  * @param {unknown} [section] stored section (anything; missing or invalid fields get their defaults)
  * @returns {{enabled: boolean, source: string, url: string, file: {name: string, importedAt: number}|null,
  *   field: string, mapping: object[], remindFrom: string, remindUntil: string, severity: string, hidden: string[]}}

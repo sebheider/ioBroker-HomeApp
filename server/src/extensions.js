@@ -10,7 +10,7 @@
  *
  * A module never runs code on the server. It either describes its content with ready-made cards
  * (value, switch, slider, button, text) that the app renders itself, or brings an HTML page that
- * talks to the app only through `postMessage` (client/public/module-sdk.js). Which datapoints a module
+ * talks to the app only through `postMessage` (src-www/public/module-sdk.js). Which datapoints a module
  * sees is decided by the admin: the manifest declares setting slots of type `datapoint`, the admin
  * maps them to real ioBroker ids. Enabled state and settings are stored in
  * config.json (`extensions`), the package files in the modules folder.

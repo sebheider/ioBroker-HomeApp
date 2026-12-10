@@ -18,21 +18,34 @@ const DEFAULT_PORT = { http: 80, https: 443 };
 const OCTOPI_SNAPSHOT = '/webcam/?action=snapshot';
 const OCTOPI_STREAM = '/webcam/?action=stream';
 
-/** First value that is set (not undefined, null or ''). */
+/**
+ * First value that is set (not undefined, null or '').
+ *
+ * @param {...unknown} values candidates, best first
+ * @returns {unknown} the first set value, undefined if none
+ */
 const firstSet = (...values) => values.find((v) => v !== undefined && v !== null && v !== '');
 
-/** The object at `value`, or an empty one. */
+/**
+ * The object at `value`, or an empty one.
+ *
+ * @param {unknown} value value to check
+ * @returns {Record<string, unknown>} `value` if it is an object, else `{}`
+ */
 const objectOr = (value) => (value && typeof value === 'object' ? value : {});
 
 /**
  * Webcam settings from `/api/settings`. OctoPrint up to 1.8 keeps them in `webcam`, from 1.9 in the
  * plugin `classicwebcam`; both are read (the plugin wins).
+ *
  * @param {object|null|undefined} settings answer of `/api/settings`
  * @returns {{enabled: boolean, streamUrl: string, snapshotUrl: string, flipH: boolean, flipV: boolean,
  *   rotate90: boolean, ratio: '16:9'|'4:3'}|null} null if the settings could not be read
  */
 export function webcamSettings(settings) {
-  if (!settings || typeof settings !== 'object') return null;
+  if (!settings || typeof settings !== 'object') {
+    return null;
+  }
   const legacy = objectOr(settings.webcam);
   const plugin = objectOr(settings.plugins?.classicwebcam);
   return {
@@ -48,6 +61,7 @@ export function webcamSettings(settings) {
 
 /**
  * Webcam description of a source without OctoPrint settings: no own addresses, no rotation, 16:9.
+ *
  * @param {boolean} [enabled]
  */
 export const defaultWebcam = (enabled = true) => ({
@@ -62,6 +76,7 @@ export const defaultWebcam = (enabled = true) => ({
 
 /**
  * Base address of OctoPrint, e.g. `http://192.168.1.20` (default ports are left out).
+ *
  * @param {{https: boolean, host: string, port: number}} cfg sanitized `octoprint` section
  * @returns {string}
  */
@@ -74,6 +89,7 @@ export function originOf(cfg) {
  * Addresses to try for the webcam picture (`snapshot`) or the MJPEG stream (`stream`), best first.
  * A hand-made address wins; relative addresses are resolved against OctoPrint, loopback addresses
  * (OctoPi: `http://127.0.0.1:8080/?action=snapshot`) point to the OctoPrint host instead.
+ *
  * @param {object} cfg sanitized `octoprint` section (host, port, https, own snapshotUrl / streamUrl)
  * @param {ReturnType<typeof webcamSettings>} webcam settings reported by OctoPrint (null if unknown)
  * @param {'snapshot'|'stream'} kind
@@ -83,12 +99,20 @@ export function webcamUrls(cfg, webcam, kind) {
   const origin = originOf(cfg);
   const out = [];
   const add = (address) => {
-    if (!address) return;
+    if (!address) {
+      return;
+    }
     try {
       const url = new URL(address, `${origin}/`);
-      if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
-      if (LOOPBACK.has(url.hostname)) url.hostname = cfg.host;
-      if (!out.includes(url.href)) out.push(url.href);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        return;
+      }
+      if (LOOPBACK.has(url.hostname)) {
+        url.hostname = cfg.host;
+      }
+      if (!out.includes(url.href)) {
+        out.push(url.href);
+      }
     } catch {
       /* not a URL */
     }
@@ -100,7 +124,9 @@ export function webcamUrls(cfg, webcam, kind) {
   }
   const stream = webcam?.streamUrl || '';
   if (kind === 'snapshot') {
-    if (/action=stream/.test(stream)) add(stream.replace('action=stream', 'action=snapshot'));
+    if (/action=stream/.test(stream)) {
+      add(stream.replace('action=stream', 'action=snapshot'));
+    }
     add(webcam?.snapshotUrl);
     add(OCTOPI_SNAPSHOT);
   } else {

@@ -17,7 +17,7 @@ import { getServerLocale, intlTag } from './i18n/index.js';
 import { coerce } from './iobroker.js';
 import { clamp, round } from './util/number.js';
 import { searchObjects } from './util/states.js';
-import { addTimeout, clearTimeouts } from './util/timers.js';
+import * as timers from './util/timers.js';
 
 /** Interval of the simulation. */
 const TICK_MS = 2000;
@@ -41,13 +41,24 @@ const TOTAL_YIELD_BEFORE = 8421;
 const BATTERY_MAX_W = 3000;
 const BATTERY_MIN_SOC = 10;
 
-/** Hour of the day as a fraction (14.5 = 14:30). */
+/**
+ * Hour of the day as a fraction (14.5 = 14:30).
+ *
+ * @param {Date} date point in time
+ * @returns {number} hour of the day (0 … 24)
+ */
 const hourOf = (date) => date.getHours() + date.getMinutes() / 60;
-/** Brightness of the sun: 0 at night, 1 at noon (sunrise 6:00, sunset 20:00). */
+/**
+ * Brightness of the sun: 0 at night, 1 at noon (sunrise 6:00, sunset 20:00).
+ *
+ * @param {number} hour hour of the day as a fraction (see hourOf)
+ * @returns {number} brightness (0 … 1)
+ */
 const sunAt = (hour) => Math.max(0, Math.sin(((hour - 6) / 14) * Math.PI));
 
 /** Simulated ioBroker with a believable installation, used for the demo mode. */
 export class DemoSource extends EventEmitter {
+  /** Creates the source with the installation in the server language; the simulation starts with {@link start}. */
   constructor() {
     super();
     this.kind = 'demo';
@@ -70,6 +81,7 @@ export class DemoSource extends EventEmitter {
   /**
    * Loads the installation in the server language and its start values, builds the object list for the
    * datapoint search and starts the simulation.
+   *
    * @param {{mower?: boolean}} [opts] `mower`: whether the mower module is switched on
    */
   start({ mower: mowerEnabled = true } = {}) {
@@ -78,10 +90,14 @@ export class DemoSource extends EventEmitter {
     this.states.clear();
     this.objects.clear();
     const now = Date.now();
-    for (const [id, val] of Object.entries(demoInitialStates())) this.states.set(id, { val, ts: now, ack: true });
+    for (const [id, val] of Object.entries(demoInitialStates())) {
+      this.states.set(id, { val, ts: now, ack: true });
+    }
     this.startMower(mowerEnabled, now);
     for (const d of this.content.devices) {
-      if (!mowerEnabled && d.type === 'mower') continue;
+      if (!mowerEnabled && d.type === 'mower') {
+        continue;
+      }
       for (const [key, id] of Object.entries(d.states)) {
         this.objects.set(id, { id, name: `${d.name} ${key}`, type: typeof this.states.get(id)?.val, role: key, write: true });
       }
@@ -89,27 +105,44 @@ export class DemoSource extends EventEmitter {
     this.states.set(this.energyId('dailyYield'), { val: round(this.yieldSoFarToday(new Date()), 2), ts: now, ack: true });
     this.connected = true;
     this.emit('connection');
-    this.timer = setInterval(() => this.tick(), TICK_MS);
+    this.timer = timers.setInterval(() => this.tick(), TICK_MS);
   }
 
   /**
    * Creates the simulated mower with its start values, or removes its datapoints when the mower module is
    * switched off. Its buttons are booleans like those of the navimow adapter.
+   *
+   * @param {boolean} enabled whether the mower module is switched on
+   * @param {number} now time of the start values (ms)
    */
   startMower(enabled, now) {
     const mower = this.content.devices.find((d) => d.type === 'mower');
     this.mower = enabled && mower ? new DemoMower(mower.states) : null;
-    if (!mower) return;
-    if (!this.mower) {
-      for (const id of Object.values(mower.states)) this.states.delete(id);
+    if (!mower) {
       return;
     }
-    for (const [id, val] of this.mower.entries(now)) this.states.set(id, { val, ts: now, ack: true });
-    for (const key of MOWER_COMMANDS)
-      if (key !== 'station' && mower.states[key]) this.states.set(mower.states[key], { val: false, ts: now, ack: true });
+    if (!this.mower) {
+      for (const id of Object.values(mower.states)) {
+        this.states.delete(id);
+      }
+      return;
+    }
+    for (const [id, val] of this.mower.entries(now)) {
+      this.states.set(id, { val, ts: now, ack: true });
+    }
+    for (const key of MOWER_COMMANDS) {
+      if (key !== 'station' && mower.states[key]) {
+        this.states.set(mower.states[key], { val: false, ts: now, ack: true });
+      }
+    }
   }
 
-  /** PV yield so far today (kWh): integral of the simulated sun curve from 6:00 until `date`. */
+  /**
+   * PV yield so far today (kWh): integral of the simulated sun curve from 6:00 until `date`.
+   *
+   * @param {Date} date point in time of today
+   * @returns {number} yield (kWh)
+   */
   yieldSoFarToday(date) {
     const hours = Math.min(Math.max(hourOf(date) - 6, 0), 14);
     return Math.max(0, (14 / Math.PI) * (1 - Math.cos((hours * Math.PI) / 14)) * 5.4);
@@ -117,57 +150,105 @@ export class DemoSource extends EventEmitter {
 
   /** Stops the simulation, including pending motion resets and travelling blinds, so nothing is emitted afterwards. */
   stop() {
-    clearInterval(this.timer);
+    timers.clearInterval(this.timer);
     this.timer = null;
-    clearTimeouts(this.timers);
-    for (const t of this.travel.values()) clearInterval(t);
+    timers.clearTimeouts(this.timers);
+    for (const t of this.travel.values()) {
+      timers.clearInterval(t);
+    }
     this.travel.clear();
     this.connected = false;
   }
 
-  /** Runs `fn` once after `ms` unless the simulation is stopped first. */
+  /**
+   * Runs `fn` once after `ms` unless the simulation is stopped first.
+   *
+   * @param {() => void} fn function to run
+   * @param {number} ms delay (ms)
+   */
   later(fn, ms) {
-    addTimeout(this.timers, fn, ms);
+    timers.addTimeout(this.timers, fn, ms);
   }
 
   /** The demo always provides all of its states; nothing to subscribe. */
   setIds() {}
 
-  /** Current value of a state. */
+  /**
+   * Current value of a state.
+   *
+   * @param {string} id state id
+   * @returns {unknown} the value, undefined for unknown states
+   */
   val(id) {
     return this.states.get(id)?.val;
   }
 
-  /** Sets a state and emits `state` – but only if the value really changed. */
+  /**
+   * Sets a state and emits `state` – but only if the value really changed.
+   *
+   * @param {string} id state id
+   * @param {unknown} val new value
+   * @param {boolean} [ack] acknowledged flag of the state (default true)
+   */
   put(id, val, ack = true) {
     const prev = this.states.get(id);
-    if (prev && prev.val === val) return;
+    if (prev && prev.val === val) {
+      return;
+    }
     const entry = { val, ts: Date.now(), ack };
     this.states.set(id, entry);
     this.emit('state', id, entry);
   }
 
-  /** Demo device by id. */
+  /**
+   * Demo device by id.
+   *
+   * @param {string} id device id
+   * @returns {object|undefined} the device, undefined if unknown
+   */
   dev(id) {
     return this.content.devices.find((d) => d.id === id);
   }
 
-  /** State id of `key` of a demo device. */
+  /**
+   * State id of `key` of a demo device.
+   *
+   * @param {string} devId device id
+   * @param {string} key datapoint key (power, brightness, ...)
+   * @returns {string|undefined} the state id
+   */
   sid(devId, key) {
     return this.dev(devId)?.states[key];
   }
 
-  /** Current value of `key` of a demo device. */
+  /**
+   * Current value of `key` of a demo device.
+   *
+   * @param {string} devId device id
+   * @param {string} key datapoint key (power, brightness, ...)
+   * @returns {unknown} the value
+   */
   devVal(devId, key) {
     return this.val(this.sid(devId, key));
   }
 
-  /** Sets `key` of a demo device. */
+  /**
+   * Sets `key` of a demo device.
+   *
+   * @param {string} devId device id
+   * @param {string} key datapoint key (power, brightness, ...)
+   * @param {unknown} val new value
+   */
   putDev(devId, key, val) {
     this.put(this.sid(devId, key), val);
   }
 
-  /** State id of an energy datapoint (production, grid, batterySoc, ...). */
+  /**
+   * State id of an energy datapoint (production, grid, batterySoc, ...).
+   *
+   * @param {string} key energy datapoint key
+   * @returns {string} the state id
+   */
   energyId(key) {
     return this.content.energy.states[key];
   }
@@ -193,7 +274,13 @@ export class DemoSource extends EventEmitter {
     }
   }
 
-  /** Outdoor temperature (warmest in the afternoon) and wind; returns the temperature. */
+  /**
+   * Outdoor temperature (warmest in the afternoon) and wind; returns the temperature.
+   *
+   * @param {number} hour hour of the day as a fraction (see hourOf)
+   * @param {number} now current time (ms)
+   * @returns {number} outdoor temperature (°C)
+   */
   simulateWeather(hour, now) {
     const outside = round(6 + 9 * Math.max(0, Math.sin(((hour - 8) / 14) * Math.PI)) + Math.sin(now / 90000), 1);
     this.putDev('aussen_temp', 'value', outside);
@@ -204,6 +291,7 @@ export class DemoSource extends EventEmitter {
 
   /**
    * Thermostats: the room temperature approaches the setpoint, the valve opens proportionally to the gap.
+   *
    * @returns {number} sum of the valve openings (heat demand)
    */
   simulateThermostats() {
@@ -224,6 +312,10 @@ export class DemoSource extends EventEmitter {
   /**
    * Heat pump: the load follows the heat demand of the thermostats, the COP improves with the outside
    * temperature.
+   *
+   * @param {number} demand heat demand: sum of the valve openings (see simulateThermostats)
+   * @param {number} outside outdoor temperature (°C)
+   * @param {number} now current time (ms)
    * @returns {number} its electric power (W) for the house consumption
    */
   simulateHeatPump(demand, outside, now) {
@@ -243,7 +335,9 @@ export class DemoSource extends EventEmitter {
   /** Air conditioner: moves towards the setpoint while on, drifts back to 22.5 °C while off. */
   simulateAirConditioner() {
     const ac = this.dev('wz_klima');
-    if (!ac) return;
+    if (!ac) {
+      return;
+    }
     const cur = this.val(ac.states.current);
     const drift = this.val(ac.states.power) ? clamp((this.val(ac.states.target) - cur) * 0.15, -0.2, 0.2) : (22.5 - cur) * 0.01;
     this.put(ac.states.current, round(cur + drift, 2));
@@ -257,6 +351,7 @@ export class DemoSource extends EventEmitter {
 
   /**
    * Smart plugs report their consumption while switched on.
+   *
    * @returns {number} their share of the house consumption (W)
    */
   simulatePlugs() {
@@ -270,6 +365,7 @@ export class DemoSource extends EventEmitter {
   /**
    * Energy flow: house consumption = base load + lights + `appliances`; the battery charges from surplus
    * and discharges on deficit, the grid covers the rest; the daily and total yield add up the PV output.
+   *
    * @param {number} pv PV output (W)
    * @param {number} appliances heat pump and plugs (W)
    */
@@ -281,8 +377,11 @@ export class DemoSource extends EventEmitter {
     const soc = this.val(this.energyId('batterySoc'));
     let battery = 0; // > 0 discharges into the house, < 0 charges
     const surplus = pv - consumption;
-    if (surplus > 100 && soc < 100) battery = -Math.min(surplus, BATTERY_MAX_W);
-    else if (surplus < -100 && soc > BATTERY_MIN_SOC) battery = Math.min(-surplus, BATTERY_MAX_W);
+    if (surplus > 100 && soc < 100) {
+      battery = -Math.min(surplus, BATTERY_MAX_W);
+    } else if (surplus < -100 && soc > BATTERY_MIN_SOC) {
+      battery = Math.min(-surplus, BATTERY_MAX_W);
+    }
     this.put(this.energyId('production'), pv);
     this.put(this.energyId('consumption'), consumption);
     this.put(this.energyId('battery'), battery);
@@ -300,12 +399,21 @@ export class DemoSource extends EventEmitter {
       const cam = this.content.cameras[Math.floor(Math.random() * this.content.cameras.length)];
       this.pulse(Math.random() < CAMERA_PEOPLE_SHARE ? cam.peopleState : cam.motionState, CAMERA_MOTION_MS);
     }
-    if (Math.random() < HALLWAY_MOTION_CHANCE) this.pulse(this.sid('flur_motion', 'value'), HALLWAY_MOTION_MS);
+    if (Math.random() < HALLWAY_MOTION_CHANCE) {
+      this.pulse(this.sid('flur_motion', 'value'), HALLWAY_MOTION_MS);
+    }
     const door = this.sid('haustuer', 'value');
-    if (Math.random() < DOOR_CHANCE && !this.val(door)) this.pulse(door, DOOR_OPEN_MS);
+    if (Math.random() < DOOR_CHANCE && !this.val(door)) {
+      this.pulse(door, DOOR_OPEN_MS);
+    }
   }
 
-  /** Sets a boolean state for `ms`. */
+  /**
+   * Sets a boolean state for `ms`.
+   *
+   * @param {string} id state id
+   * @param {number} ms how long the state stays true (ms)
+   */
   pulse(id, ms) {
     this.put(id, true);
     this.later(() => this.put(id, false), ms);
@@ -313,17 +421,22 @@ export class DemoSource extends EventEmitter {
 
   /** Emits the changed datapoints of the simulated mower. */
   publishMower() {
-    for (const [id, val] of this.mower.entries(Date.now())) this.put(id, val);
+    for (const [id, val] of this.mower.entries(Date.now())) {
+      this.put(id, val);
+    }
   }
 
   /**
    * Demo cameras: an animated SVG instead of a real picture, with the time in the server language.
+   *
    * @param {string} camId
    * @returns {string|null} SVG document, null for unknown cameras
    */
   cameraSvg(camId) {
     const cam = this.content.cameras.find((c) => c.id === camId);
-    if (!cam) return null;
+    if (!cam) {
+      return null;
+    }
     const t = Date.now() / 1000;
     const hue = 200 + Number(camId) * 28;
     const x = 160 + Math.sin(t / 3 + Number(camId)) * 110;
@@ -346,6 +459,7 @@ ${motion ? `<g><circle cx="${x + 230}" cy="190" r="16" fill="#e8d5c0"/><rect x="
   /**
    * Sets a state like ioBroker would (value coerced to the object type). Buttons of the mower go to its
    * simulation, blinds travel gradually.
+   *
    * @param {string} id
    * @param {unknown} value
    */
@@ -358,27 +472,35 @@ ${motion ? `<g><circle cx="${x + 230}" cy="190" r="16" fill="#e8d5c0"/><rect x="
       return;
     }
     const blind = this.content.devices.find((d) => d.type === 'blind' && d.states.position === id);
-    if (!blind) return this.put(id, val);
+    if (!blind) {
+      return this.put(id, val);
+    }
     this.moveBlind(id, clamp(Number(val) || 0, 0, 100));
   }
 
-  /** Moves a blind towards `target` in steps; the position state reports the actual value. */
+  /**
+   * Moves a blind towards `target` in steps; the position state reports the actual value.
+   *
+   * @param {string} id state id of the blind position
+   * @param {number} target target position (0 … 100 %)
+   */
   moveBlind(id, target) {
-    clearInterval(this.travel.get(id));
+    timers.clearInterval(this.travel.get(id));
     const step = () => {
       const cur = Number(this.val(id)) || 0;
       const next = cur + clamp(target - cur, -BLIND_STEP, BLIND_STEP);
       this.put(id, next);
       if (next === target) {
-        clearInterval(this.travel.get(id));
+        timers.clearInterval(this.travel.get(id));
         this.travel.delete(id);
       }
     };
-    this.travel.set(id, setInterval(step, BLIND_STEP_MS));
+    this.travel.set(id, timers.setInterval(step, BLIND_STEP_MS));
   }
 
   /**
    * Datapoint search for the settings page (same semantics as IoBrokerSource#search).
+   *
    * @param {string} q search words
    * @param {number} [limit]
    */
@@ -389,6 +511,7 @@ ${motion ? `<g><circle cx="${x + 230}" cy="190" r="16" fill="#e8d5c0"/><rect x="
   /**
    * Synthetic past values for the demo charts: daily curves for the energy datapoints, a gentle wave
    * around the current value for everything else.
+   *
    * @param {string} id
    * @param {number} [hours]
    * @param {number} [points]
@@ -405,17 +528,23 @@ ${motion ? `<g><circle cx="${x + 230}" cy="190" r="16" fill="#e8d5c0"/><rect x="
       const sun = sunAt(h);
       const wobble = Math.sin(t / 700000) * 0.5 + Math.sin(t / 150000) * 0.5;
       let v;
-      if (id === e.production) v = sun ** 1.3 * 6800 * (0.8 + 0.2 * wobble);
-      else if (id === e.consumption)
+      if (id === e.production) {
+        v = sun ** 1.3 * 6800 * (0.8 + 0.2 * wobble);
+      } else if (id === e.consumption) {
         v =
           500 +
           900 * Math.max(0, Math.sin(((h - 5) / 6) * Math.PI)) +
           1200 * Math.max(0, Math.sin(((h - 16) / 6) * Math.PI)) +
           150 * wobble;
-      else if (id === e.grid) v = 300 + 700 * Math.sin(h / 3.5) - sun * 3500;
-      else if (id === e.battery) v = sun > 0.2 ? -2000 * sun : 900 * (1 - sun);
-      else if (id === e.batterySoc) v = 30 + 65 * Math.max(0, Math.min(1, (h - 7) / 8)) * (h < 17 ? 1 : Math.max(0.35, 1 - (h - 17) / 8));
-      else v = cur + Math.sin(h / 3.8 + id.length) * Math.max(1, Math.abs(cur) * 0.06) + wobble * 0.3;
+      } else if (id === e.grid) {
+        v = 300 + 700 * Math.sin(h / 3.5) - sun * 3500;
+      } else if (id === e.battery) {
+        v = sun > 0.2 ? -2000 * sun : 900 * (1 - sun);
+      } else if (id === e.batterySoc) {
+        v = 30 + 65 * Math.max(0, Math.min(1, (h - 7) / 8)) * (h < 17 ? 1 : Math.max(0.35, 1 - (h - 17) / 8));
+      } else {
+        v = cur + Math.sin(h / 3.8 + id.length) * Math.max(1, Math.abs(cur) * 0.06) + wobble * 0.3;
+      }
       out.push([Math.round(t), round(v, 2)]);
     }
     return out;

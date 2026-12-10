@@ -7,6 +7,7 @@ import { ENTERTAINMENT, iconFor, objectName, parentOf, sceneIcon, slug } from '.
 
 /**
  * Adds the lights and plugs and collects the scenes of the room groups.
+ *
  * @param {import('../discovery.js').DiscoveryContext} ctx
  */
 export function discoverHue({ byId, objects, rooms, add, matching, scenes, locale }) {
@@ -16,11 +17,15 @@ export function discoverHue({ byId, objects, rooms, add, matching, scenes, local
     const base = parentOf(o.id);
     // the object name is "<lamp name>.on"
     const name = (o.name.split('.').slice(-2, -1)[0] || base.split('.').pop()).trim();
-    if (ENTERTAINMENT.test(name)) continue;
+    if (ENTERTAINMENT.test(name)) {
+      continue;
+    }
     const dimmer = byId.get(`${base}.level`) || byId.get(`${base}.bri`);
     const isPlug = !dimmer;
     const states = { power: o.id };
-    if (dimmer) states.brightness = dimmer.id;
+    if (dimmer) {
+      states.brightness = dimmer.id;
+    }
     add(
       {
         id: `hue_${slug(base.split('.').slice(2).join('_'))}`,

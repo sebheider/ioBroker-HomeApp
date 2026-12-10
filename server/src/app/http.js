@@ -33,7 +33,7 @@ const NO_CACHE = /(index\.html|sw\.js|manifest\.webmanifest)$/;
 /**
  * @typedef {object} HttpOptions
  * @property {(msg: object) => void} broadcast sends a message to every browser (see live.js)
- * @property {string} publicDir folder of the built frontend (client/dist)
+ * @property {string} publicDir folder of the built frontend (src-www/dist)
  * @property {() => string} [wsToken] issues a one-time ticket for the WebSocket (see live.js)
  * @property {(req: import('express').Request) => string|undefined} [userOf] the ioBroker user whose rights
  *   apply to the writes of a request (without it, writes use the rights of web and everybody may change the
@@ -46,6 +46,7 @@ const NO_CACHE = /(index\.html|sw\.js|manifest\.webmanifest)$/;
  * The routes without login live on a router of their own, exposed as `app.publicRouter`: inside ioBroker,
  * lib/web.js hands exactly these requests to it in front of the login of the web adapter, while everything
  * else keeps going through that login.
+ *
  * @param {ReturnType<import('./context.js').createContext>} ctx
  * @param {HttpOptions} options
  * @returns {import('express').Express & {publicRouter: import('express').Router}}
@@ -114,6 +115,7 @@ export function createApp(ctx, { broadcast, publicDir, wsToken, userOf }) {
  *   GET  /api/health                       liveness check
  *   ALL  /api/webhook/<kind>/<camera>      motion events of Surveillance Station action rules
  *   …    /api/kiosk/…                      reports of the wall display agents (see kiosk.js)
+ *
  * @param {ReturnType<import('./context.js').createContext>} ctx
  * @param {import('express').RequestHandler} localize the language middleware (lib/web.js calls the router
  *   directly, without the app's middleware)
@@ -134,10 +136,14 @@ function createPublicRouter(ctx, localize) {
   //   /api/webhook/motion/<camera>?token=..&type=people  same as the line above
   // <camera> is the camera id (e.g. 21) or its name (e.g. Terrasse); an unknown numeric id is accepted.
   router.all('/api/webhook/:kind(motion|people)/:camera', (req, res) => {
-    if (!safeEqual(String(req.query.token || ''), store.raw.webhookToken)) return fail(res, 403, 'api.invalidToken');
+    if (!safeEqual(String(req.query.token || ''), store.raw.webhookToken)) {
+      return fail(res, 403, 'api.invalidToken');
+    }
     const wanted = String(req.params.camera).trim().toLowerCase();
     const camera = ctx.cameraList().find((c) => c.id === wanted || c.name.toLowerCase() === wanted);
-    if (!camera && !/^\d+$/.test(wanted)) return fail(res, 404, 'cameras.unknownCamera');
+    if (!camera && !/^\d+$/.test(wanted)) {
+      return fail(res, 404, 'cameras.unknownCamera');
+    }
     const kind = req.params.kind === 'people' ? 'people' : normalizeKind(req.query.type);
     const fired = motion.trigger({ cameraId: camera ? camera.id : wanted, source: 'Webhook', kind });
     res.json({ ok: true, fired, kind });
@@ -148,9 +154,16 @@ function createPublicRouter(ctx, localize) {
   return router;
 }
 
-/** The built frontend: static files with an SPA fallback, so that reloading any view works. */
+/**
+ * The built frontend: static files with an SPA fallback, so that reloading any view works.
+ *
+ * @param {import('express').Express} app the HomeApp express app
+ * @param {string} publicDir folder of the built frontend (src-www/dist)
+ */
 function serveFrontend(app, publicDir) {
-  if (!fs.existsSync(publicDir)) return;
+  if (!fs.existsSync(publicDir)) {
+    return;
+  }
   const setHeaders = (res, file) => NO_CACHE.test(file) && res.setHeader('Cache-Control', 'no-cache');
   app.use(express.static(publicDir, { maxAge: STATIC_MAX_AGE, setHeaders }));
   app.get('*', (_req, res) => res.sendFile(path.join(publicDir, 'index.html')));

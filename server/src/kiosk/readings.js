@@ -12,6 +12,7 @@ export const KIOSK_PREFIX = 'homeapp.kiosk.';
 
 /**
  * True for the local kiosk datapoints (they never go to ioBroker).
+ *
  * @param {unknown} id
  */
 export const isKioskId = (id) => typeof id === 'string' && id.startsWith(KIOSK_PREFIX);
@@ -19,6 +20,7 @@ export const isKioskId = (id) => typeof id === 'string' && id.startsWith(KIOSK_P
 /**
  * Readings an agent may report: key -> datapoint description. `label` is the catalog key of the name of
  * the reading, `unit` its unit ('' for none), `role` the ioBroker role of the datapoint.
+ *
  * @type {Record<string, {type: 'boolean'|'number', label: string, unit: string, role: string}>}
  */
 export const KIOSK_VALUES = {
@@ -59,6 +61,7 @@ const AGENT_ID = new RegExp(`^[a-z0-9][a-z0-9_-]{0,${MAX_AGENT_ID_LENGTH - 1}}$`
 
 /**
  * Valid agent id ("flur", "kueche-2"): lower case letters, digits, - and _, starting with a letter or digit.
+ *
  * @param {unknown} v reported id (upper case is folded)
  * @returns {string|null}
  */
@@ -71,6 +74,7 @@ export const agentId = (v) => {
 
 /**
  * Cleans a live frame of a presence radar (see kiosk-agent `radar_payload`).
+ *
  * @param {unknown} r frame as sent by the agent
  * @returns {{mode: string, presence: boolean|null, moving: {distance: number, energy: number}|null,
  *   still: {distance: number, energy: number}|null, gates: {moving: number[], still: number[]}|null,
@@ -100,16 +104,25 @@ export function cleanRadar(r) {
 /**
  * Value of one reading in its type and range. Booleans may also arrive as 1 / 0, numbers as numeric text;
  * numbers are rounded to one decimal place.
+ *
  * @param {string} key key of {@link KIOSK_VALUES}
  * @param {unknown} v reported value
  * @returns {boolean|number|undefined} undefined if the value is invalid
  */
 export function cleanValue(key, v) {
-  if (v === null || v === undefined) return undefined;
-  if (KIOSK_VALUES[key].type === 'boolean') return typeof v === 'boolean' ? v : v === 1 || v === 0 ? v === 1 : undefined;
+  if (v === null || v === undefined) {
+    return undefined;
+  }
+  if (KIOSK_VALUES[key].type === 'boolean') {
+    return typeof v === 'boolean' ? v : v === 1 || v === 0 ? v === 1 : undefined;
+  }
   const n = Number(v);
-  if (typeof v === 'boolean' || !Number.isFinite(n)) return undefined;
+  if (typeof v === 'boolean' || !Number.isFinite(n)) {
+    return undefined;
+  }
   const [min, max] = RANGES[key];
-  if (n < min || n > max) return undefined;
+  if (n < min || n > max) {
+    return undefined;
+  }
   return Math.round(n * 10) / 10;
 }

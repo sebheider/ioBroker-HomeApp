@@ -6,7 +6,12 @@ import { IoBrokerSource } from '../src/iobroker.js';
 import { fakeAdapter, settle } from './fixtures/fake-adapter.mjs';
 
 const stateObject = (_id, type) => ({ _id, type: 'state', common: { name: _id, type, role: 'state', write: true } });
-/** The recorded calls without the loads of the object list. */
+/**
+ * The recorded calls without the loads of the object list.
+ *
+ * @param {{calls: Array<[string, ...unknown[]]>}} adapter fake adapter (see fixtures/fake-adapter.mjs)
+ * @returns {Array<[string, ...unknown[]]>} the recorded calls except `view`
+ */
 const stateCalls = (adapter) => adapter.calls.filter(([kind]) => kind !== 'view');
 
 test('subscribes and reads only the wanted ids and unsubscribes the removed ones', async () => {

@@ -38,6 +38,7 @@ const NOISE = [/\s*\(?\d+\s*-?\s*w(ö|oe)(ch)?\.?(entlich)?\)?/gi, /\s+regelabfu
 /**
  * Short label of a pickup: "Restmülltonne 2-wö." -> "Restmülltonne",
  * "Wertstofftonne oder -sack 4-wö." -> "Wertstofftonne".
+ *
  * @param {unknown} summary SUMMARY of the calendar event
  * @returns {string} the shortened name; the full name if nothing is left, a generic label if it is empty
  */
@@ -49,11 +50,16 @@ export function shortLabel(summary) {
   return short || full || translate(getServerLocale(), 'waste.pickup');
 }
 
-/** Key of a kind no keyword matches (or assigned to "other"): derived from its label. */
+/**
+ * Key of a kind no keyword matches (or assigned to "other"): derived from its label.
+ *
+ * @param {string} label short name of the kind
+ */
 const otherKey = (label) => `x:${label.toLowerCase().slice(0, MAX_LABEL_KEY)}`;
 
 /**
  * Kind of a pickup. `key` is stable for the "hidden" setting; unknown kinds are keyed by their label.
+ *
  * @param {unknown} summary SUMMARY of the calendar event
  * @returns {{key: string, label: string, color: string}}
  */
@@ -65,6 +71,7 @@ export function wasteKind(summary) {
 
 /**
  * The text of an event that names its kind: the chosen field, the summary if the event has no such text.
+ *
  * @param {{summary: string, description?: string, categories?: string, location?: string}} event
  * @param {string} [field]
  */
@@ -74,6 +81,7 @@ export function entryText(event, field = 'summary') {
 
 /**
  * Prepares the user's assignment (cleaned `waste` section) for {@link classify}.
+ *
  * @param {{field?: string, mapping?: {entry: string, kind: string, label?: string}[]}} [cfg]
  * @returns {{field: string, rules: Map<string, {kind: string, label?: string}>}}
  */
@@ -87,6 +95,7 @@ export function compileRules(cfg = {}) {
 /**
  * Kind of a pickup under the user's assignment: the assigned kind (with its colour) and own name, the
  * recognised kind otherwise.
+ *
  * @param {object} event pickup (see ics.js)
  * @param {ReturnType<typeof compileRules>} [compiled]
  * @returns {{text: string, key: string, label: string, color: string}|null} null for ignored entries
@@ -94,18 +103,25 @@ export function compileRules(cfg = {}) {
 export function classify(event, compiled = compileRules()) {
   const text = entryText(event, compiled.field);
   const rule = compiled.rules.get(text);
-  if (rule?.kind === 'ignore') return null;
+  if (rule?.kind === 'ignore') {
+    return null;
+  }
   const auto = wasteKind(text);
   const label = rule?.label || auto.label;
   const known = KINDS.find((kind) => kind.key === rule?.kind);
-  if (known) return { text, key: known.key, label, color: known.color };
-  if (rule?.kind === 'other') return { text, key: otherKey(label), label, color: OTHER_COLOR };
+  if (known) {
+    return { text, key: known.key, label, color: known.color };
+  }
+  if (rule?.kind === 'other') {
+    return { text, key: otherKey(label), label, color: OTHER_COLOR };
+  }
   return { text, ...auto, label };
 }
 
 /**
  * The distinct entries of a calendar per field, for the mapping in the settings: text, number of pickups
  * and the recognised kind, most frequent first. Fields no event has are empty.
+ *
  * @param {object[]} events pickups (see ics.js)
  * @returns {Record<string, {text: string, count: number, auto: {key: string, label: string, color: string}}[]>}
  */
@@ -114,9 +130,13 @@ export function wasteEntries(events) {
     WASTE_FIELDS.map((field) => {
       const counts = new Map();
       for (const event of events) {
-        if (field !== 'summary' && !event[field]) continue;
+        if (field !== 'summary' && !event[field]) {
+          continue;
+        }
         const text = entryText(event, field);
-        if (text) counts.set(text, (counts.get(text) ?? 0) + 1);
+        if (text) {
+          counts.set(text, (counts.get(text) ?? 0) + 1);
+        }
       }
       const entries = [...counts]
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))

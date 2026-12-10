@@ -18,11 +18,18 @@ const START_STAGES = [
 ];
 const FIRMWARE = '01.08.00.00';
 
-/** Print stage after `done` seconds of the print. */
+/**
+ * Print stage after `done` seconds of the print.
+ *
+ * @param {boolean} printing whether a print is running
+ * @param {number} done seconds since the start of the print
+ * @returns {number} stage number (0 = printing)
+ */
 const stageAt = (printing, done) => (printing ? (START_STAGES.find(([until]) => done < until)?.[1] ?? 0) : 0);
 
 /**
  * State of the simulated printer.
+ *
  * @param {{printing: boolean, done: number, total: number, temps: {tool0: number[], bed: number[]},
  *   settings: {light: boolean, speed: number}, name: string}} sim seconds printed of `total`, nozzle and
  *   bed as `[actual, target]`, light and speed set by commands, display name

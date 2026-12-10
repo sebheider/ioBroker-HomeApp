@@ -23,7 +23,14 @@ const CODE_INTEGRATIONS = Object.freeze([
   { id: 'homematic', areas: ['heating', 'blinds', 'switches', 'sensors'], vendor: 'Homematic / HomematicIP', adapter: 'hm-rpc' },
 ]);
 
-/** Number of configured devices (the PV system and the weather station count as one each) fed by an adapter. */
+/**
+ * Number of configured devices (the PV system and the weather station count as one each) fed by an adapter.
+ *
+ * @param {string} adapter adapter name, e.g. `hue`
+ * @param {{devices?: Array<{states?: Record<string, string>}>, energy?: {states?: Record<string, string>}, weather?: {states?: Record<string, string>}}} config
+ *   the effective configuration
+ * @returns {number} number of devices
+ */
 function devicesOf(adapter, config) {
   const prefix = `${adapter}.`;
   const fed = (states) => Object.values(states ?? {}).some((id) => typeof id === 'string' && id.startsWith(prefix));
@@ -47,11 +54,14 @@ export class IntegrationRegistry {
     this.profiles = profiles;
     /** Own profile files that could not be used: `{file, error}`. */
     this.errors = errors;
-    for (const { file, error } of errors) console.warn(`Integration profile ${path.join(ownDir ?? '', file)} skipped: ${error}`);
+    for (const { file, error } of errors) {
+      console.warn(`Integration profile ${path.join(ownDir ?? '', file)} skipped: ${error}`);
+    }
   }
 
   /**
    * Every integration: areas, manufacturer, adapter and how it is discovered.
+   *
    * @returns {{id: string, areas: string[], vendor: string, adapter: string, discovery: 'profile'|'code', own: boolean}[]}
    */
   list() {
@@ -70,7 +80,8 @@ export class IntegrationRegistry {
 
   /**
    * The integrations with the state of their adapter and the number of configured devices they feed.
-   * @param {{source: {adapterInstances?: Function}, config: object, demo: boolean}} options `source`: the active
+   *
+   * @param {{source: {adapterInstances?: (adapters: string[]) => Promise<Map<string, {id: string, enabled: boolean, alive: boolean}[]>|null>}, config: object, demo: boolean}} options `source`: the active
    *   state source (only the ioBroker source knows adapter instances), `config`: the effective configuration
    * @returns {Promise<{demo: boolean, integrations: object[], profileErrors: {file: string, error: string}[]}>}
    *   per integration additionally `instances` (`[{id, enabled, alive}]`, null when unknown, e.g. in demo mode)

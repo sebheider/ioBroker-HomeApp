@@ -12,6 +12,7 @@ import { isKioskId } from '../kiosk.js';
 
 /**
  * (Re)starts all integrations according to the current configuration.
+ *
  * @param {ReturnType<import('./context.js').createContext>} ctx
  * @param {import('./events.js').EventDeps} deps
  */
@@ -32,7 +33,13 @@ export function applyConfig(ctx, { live, alertFanout, demoKiosk }) {
   live.broadcast({ t: 'config' });
 }
 
-/** Makes ioBroker or the demo simulation the active state source and tells it which datapoints are needed. */
+/**
+ * Makes ioBroker or the demo simulation the active state source and tells it which datapoints are needed.
+ *
+ * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
+ * @param {object} cfg effective configuration (`store.effective`)
+ * @param {boolean} isDemo whether the demo mode is active
+ */
 function activateSource(ctx, cfg, isDemo) {
   const { store, iobroker, demo } = ctx;
   if (isDemo) {
@@ -43,21 +50,38 @@ function activateSource(ctx, cfg, isDemo) {
     demo.stop();
     ctx.source = iobroker;
     // the ioBroker states stay subscribed across saves; setIds below only changes what differs
-    if (!iobroker.connected) iobroker.start();
+    if (!iobroker.connected) {
+      iobroker.start();
+    }
   }
   // the kiosk datapoints are local, the source does not know them
   ctx.source.setIds([...store.stateIds()].filter((id) => !isKioskId(id)));
 }
 
-/** A section of a switchable module, disabled while the module is switched off. */
+/**
+ * A section of a switchable module, disabled while the module is switched off.
+ *
+ * @param {boolean} moduleOn whether the module is switched on
+ * @param {object} section settings section of the module (e.g. `cfg.octoprint`)
+ * @returns {object} `section` itself, or a copy with `enabled: false`
+ */
 const unlessSwitchedOff = (moduleOn, section) => (moduleOn ? section : { ...section, enabled: false });
 
-/** Cameras, 3D printer and Spotify (none of them depends on ioBroker). */
+/**
+ * Cameras, 3D printer and Spotify (none of them depends on ioBroker).
+ *
+ * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
+ * @param {object} cfg effective configuration (`store.effective`)
+ * @param {boolean} isDemo whether the demo mode is active
+ */
 function configureDevices(ctx, cfg, isDemo) {
   const { store, surveillance, printer, spotify } = ctx;
   // the demo cameras need no Surveillance Station; a pending 2-factor code is used by the next real login
-  if (isDemo) surveillance.configure(null);
-  else surveillance.configure(cfg.surveillance, store.takeOtp());
+  if (isDemo) {
+    surveillance.configure(null);
+  } else {
+    surveillance.configure(cfg.surveillance, store.takeOtp());
+  }
   const { printer: printerOn, spotify: spotifyOn } = cfg.modules;
   printer.configure(unlessSwitchedOff(printerOn, cfg.octoprint), { demo: printerOn && isDemo, bambu: cfg.bambu });
   spotify.configure(unlessSwitchedOff(spotifyOn, cfg.spotify), { demo: spotifyOn && isDemo });
@@ -66,6 +90,11 @@ function configureDevices(ctx, cfg, isDemo) {
 /**
  * Notification rules, push notifications, waste calendar and ventilation advice. The rules are evaluated
  * anew (the demo has all its values right away); alarms that still wait for their acknowledgement are kept.
+ *
+ * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
+ * @param {object} cfg effective configuration (`store.effective`)
+ * @param {boolean} isDemo whether the demo mode is active
+ * @param {ReturnType<import('./notifications.js').createAlertFanout>} alertFanout notification fan-out
  */
 function restartNotifications(ctx, cfg, isDemo, alertFanout) {
   const { alerts, kiosk, pushover, waste, ventilation } = ctx;

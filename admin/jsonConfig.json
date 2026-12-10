@@ -1,34 +1,22 @@
 {
-  "i18n": false,
+  "i18n": true,
   "type": "tabs",
   "items": {
     "_settings": {
       "type": "panel",
-      "label": {
-        "en": "Settings",
-        "de": "Einstellungen"
-      },
+      "label": "Settings",
       "items": {
         "_s1": {
           "type": "header",
-          "text": {
-            "en": "Connection to the web adapter",
-            "de": "Verbindung zum Web-Adapter"
-          },
+          "text": "Connection to the web adapter",
           "size": 3,
           "newLine": true
         },
         "webInstance": {
           "type": "instance",
           "adapter": "web",
-          "label": {
-            "en": "Web adapter instance",
-            "de": "Web-Adapter-Instanz"
-          },
-          "help": {
-            "en": "The web instance that serves HomeApp (default: web.0)",
-            "de": "Die web-Instanz, unter der HomeApp läuft (Standard: web.0)"
-          },
+          "label": "Web adapter instance",
+          "help": "The web instance that serves HomeApp (default: web.0)",
           "default": "web.0",
           "newLine": true,
           "xs": 12,
@@ -39,10 +27,7 @@
         },
         "_s2": {
           "type": "staticText",
-          "text": {
-            "en": "After saving, the selected web instance loads HomeApp automatically. Open it in the browser at http(s)://<ioBroker host>:<web port>/homeapp/ – or use the “Open HomeApp” link in the instance list.",
-            "de": "Nach dem Speichern lädt die gewählte web-Instanz HomeApp automatisch. Aufruf im Browser: http(s)://<ioBroker-Host>:<web-Port>/homeapp/ – oder über den Link „HomeApp öffnen“ in der Instanzübersicht."
-          },
+          "text": "After saving, the selected web instance loads HomeApp automatically. Open it in the browser at http(s)://<ioBroker host>:<web port>/homeapp/ – or use the “Open HomeApp” link in the instance list.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -52,10 +37,7 @@
         },
         "_s3": {
           "type": "staticText",
-          "text": {
-            "en": "HomeApp reads and writes the ioBroker datapoints directly through the web adapter – no address, user or password needs to be entered. All other settings (data source, devices, rooms, language, cameras, weather …) are made directly in the app under “Settings”.",
-            "de": "HomeApp liest und schreibt die ioBroker-Datenpunkte direkt über den web-Adapter – Adresse, Benutzer oder Passwort müssen nicht eingetragen werden. Alle weiteren Einstellungen (Datenquelle, Geräte, Räume, Sprache, Kameras, Wetter …) werden direkt in der App unter „Einstellungen“ vorgenommen."
-          },
+          "text": "HomeApp reads and writes the ioBroker datapoints directly through the web adapter – no address, user or password needs to be entered. All other settings (data source, devices, rooms, language, cameras, weather …) are made directly in the app under “Settings”.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -65,40 +47,33 @@
         },
         "_readme": {
           "type": "staticLink",
-          "label": {
-            "en": "Documentation on GitHub",
-            "de": "Dokumentation auf GitHub"
-          },
+          "label": "Documentation on GitHub",
           "href": "https://github.com/sebheider/ioBroker.homeapp#readme",
           "button": true,
           "variant": "outlined",
           "icon": "info",
-          "newLine": true
+          "newLine": true,
+          "xs": 12,
+          "sm": 12,
+          "md": 6,
+          "lg": 4,
+          "xl": 4
         }
       }
     },
     "_help": {
       "type": "panel",
-      "label": {
-        "en": "Help",
-        "de": "Hilfe"
-      },
+      "label": "Help",
       "items": {
         "_h4": {
           "type": "header",
-          "text": {
-            "en": "Getting started",
-            "de": "Erste Schritte"
-          },
+          "text": "Getting started",
           "size": 4,
           "newLine": true
         },
         "_h5": {
           "type": "staticText",
-          "text": {
-            "en": "1. Install and start the “web” adapter (version 9.5.0 or newer).",
-            "de": "1. Den Adapter „web“ (ab Version 9.5.0) installieren und starten."
-          },
+          "text": "1. Install and start the “web” adapter (version 9.5.0 or newer).",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -108,10 +83,7 @@
         },
         "_h6": {
           "type": "staticText",
-          "text": {
-            "en": "2. Select the web instance on the “Settings” tab and save.",
-            "de": "2. Im Reiter „Einstellungen“ die web-Instanz wählen und speichern."
-          },
+          "text": "2. Select the web instance on the “Settings” tab and save.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -121,10 +93,7 @@
         },
         "_h7": {
           "type": "staticText",
-          "text": {
-            "en": "3. Open HomeApp at http(s)://<ioBroker host>:<web port>/homeapp/. There is nothing to enter: HomeApp reads the datapoints of this ioBroker directly through the web adapter and shows live data right away.",
-            "de": "3. HomeApp unter http(s)://<ioBroker-Host>:<web-Port>/homeapp/ öffnen. Einzutragen ist nichts: HomeApp liest die Datenpunkte dieses ioBroker direkt über den web-Adapter und zeigt sofort Live-Daten."
-          },
+          "text": "3. Open HomeApp at http(s)://<ioBroker host>:<web port>/homeapp/. There is nothing to enter: HomeApp reads the datapoints of this ioBroker directly through the web adapter and shows live data right away.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -134,10 +103,7 @@
         },
         "_h8": {
           "type": "staticText",
-          "text": {
-            "en": "4. Optional: to try the app with sample data first, set “Settings → Connections & access → Data source” to “Demo (sample data)”; “Live (ioBroker)” switches back to the datapoints of this ioBroker.",
-            "de": "4. Optional: Zum Ausprobieren mit Beispieldaten unter „Einstellungen → Verbindungen & Zugriff → Datenquelle“ „Demo (Beispieldaten)“ wählen; „Live (ioBroker)“ schaltet zurück auf die Datenpunkte dieses ioBroker."
-          },
+          "text": "4. Optional: to try the app with sample data first, set “Settings → Connections & access → Data source” to “Demo (sample data)”; “Live (ioBroker)” switches back to the datapoints of this ioBroker.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -147,10 +113,7 @@
         },
         "_h9": {
           "type": "staticText",
-          "text": {
-            "en": "5. On first start the setup assistant guides you through connection, device discovery, rooms, scenes and the features you choose; restart it any time under “Settings → General & app”. Use “Settings → Devices” to discover devices and assign them to rooms. Choose the language (German/English) for each device under “Settings → Display & controls” and the default for all devices under “Settings → General & app”.",
-            "de": "5. Beim ersten Start führt der Einrichtungsassistent durch Verbindung, Gerätesuche, Räume, Szenen und die gewählten Funktionen; neu starten lässt er sich jederzeit unter „Einstellungen → Allgemein & App“. Unter „Einstellungen → Geräte“ Geräte suchen lassen und Räumen zuordnen. Die Sprache (Deutsch/Englisch) wird pro Gerät unter „Einstellungen → Anzeige & Bedienung“ gewählt, die Standardsprache für alle Geräte unter „Einstellungen → Allgemein & App“."
-          },
+          "text": "5. On first start the setup assistant guides you through connection, device discovery, rooms, scenes and the features you choose; restart it any time under “Settings → General & app”. Use “Settings → Devices” to discover devices and assign them to rooms. Choose the language (German/English) for each device under “Settings → Display & controls” and the default for all devices under “Settings → General & app”.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -160,10 +123,7 @@
         },
         "_h9a": {
           "type": "staticText",
-          "text": {
-            "en": "6. HomeApp takes all device data from ioBroker: a lawn mower, PV system, heat pump, air conditioner or weather station only appears once the manufacturer's ioBroker adapter (e.g. navimow, e3dc-rscp, daikin-cloud) is installed and running. In the app, “Settings → Help → Data sources & adapters” shows which adapters the discovery knows and whether they run.",
-            "de": "6. HomeApp nimmt alle Gerätedaten aus ioBroker: Rasenmäher, PV-Anlage, Wärmepumpe, Klimaanlage oder Wetterstation erscheinen erst, wenn der ioBroker-Adapter des Herstellers (z. B. navimow, e3dc-rscp, daikin-cloud) installiert ist und läuft. In der App zeigt „Einstellungen → Hilfe → Datenquellen & Adapter“, welche Adapter die Gerätesuche kennt und ob sie laufen."
-          },
+          "text": "6. HomeApp takes all device data from ioBroker: a lawn mower, PV system, heat pump, air conditioner or weather station only appears once the manufacturer's ioBroker adapter (e.g. navimow, e3dc-rscp, daikin-cloud) is installed and running. In the app, “Settings → Help → Data sources & adapters” shows which adapters the discovery knows and whether they run.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -173,19 +133,13 @@
         },
         "_h10": {
           "type": "header",
-          "text": {
-            "en": "Security",
-            "de": "Sicherheit"
-          },
+          "text": "Security",
           "size": 4,
           "newLine": true
         },
         "_h11": {
           "type": "staticText",
-          "text": {
-            "en": "HomeApp uses the login and HTTPS settings of the web adapter. Enable HTTPS and authentication in web for access from outside your home network.",
-            "de": "HomeApp nutzt die Anmeldung und HTTPS-Einstellungen des web-Adapters. Für den Zugriff von außen bitte HTTPS und die Authentifizierung in web aktivieren."
-          },
+          "text": "HomeApp uses the login and HTTPS settings of the web adapter. Enable HTTPS and authentication in web for access from outside your home network.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -195,10 +149,7 @@
         },
         "_h12": {
           "type": "staticText",
-          "text": {
-            "en": "Devices are switched with the rights of the user logged in at the web adapter; if web runs without authentication, web's “Default user” applies. Give this user only the rights the dashboard needs. “Settings → Connections & access → Check write permissions” lists controlled datapoints this user may not write and offers a fix script for the javascript adapter. The settings of HomeApp may only be changed by ioBroker administrators.",
-            "de": "Geschaltet wird mit den Rechten des am web-Adapter angemeldeten Benutzers; läuft web ohne Anmeldung, gilt der „Standardbenutzer“ der web-Instanz. Dieser Benutzer sollte nur die Rechte haben, die das Dashboard benötigt. „Einstellungen → Verbindungen & Zugriff → Schreibrechte prüfen“ listet gesteuerte Datenpunkte, die er nicht schreiben darf, und bietet ein Korrektur-Skript für den javascript-Adapter an. Die Einstellungen von HomeApp dürfen nur ioBroker-Administratoren ändern."
-          },
+          "text": "Devices are switched with the rights of the user logged in at the web adapter; if web runs without authentication, web's “Default user” applies. Give this user only the rights the dashboard needs. “Settings → Connections & access → Check write permissions” lists controlled datapoints this user may not write and offers a fix script for the javascript adapter. The settings of HomeApp may only be changed by ioBroker administrators.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -208,10 +159,7 @@
         },
         "_h13": {
           "type": "staticText",
-          "text": {
-            "en": "Only the camera webhook, the kiosk agent endpoints and the health check are reachable without login – each protected by its own token.",
-            "de": "Ohne Anmeldung erreichbar sind nur der Kamera-Webhook, die Kiosk-Agent-Schnittstellen und die Statusprüfung – jeweils durch ein eigenes Token geschützt."
-          },
+          "text": "Only the camera webhook, the kiosk agent endpoints and the health check are reachable without login – each protected by its own token.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -221,19 +169,13 @@
         },
         "_h14": {
           "type": "header",
-          "text": {
-            "en": "Wall tablet & kiosk",
-            "de": "Wandtablet & Kiosk"
-          },
+          "text": "Wall tablet & kiosk",
           "size": 4,
           "newLine": true
         },
         "_h15": {
           "type": "staticText",
-          "text": {
-            "en": "Any device with a browser can serve as a wall tablet. Kiosk mode, night dimming and screensaver are set under “Settings → Display & controls”.",
-            "de": "Jedes Gerät mit Browser kann als Wandtablet dienen. Unter „Einstellungen → Anzeige & Bedienung“ lassen sich Kioskmodus, Nachtabdunkelung und Bildschirmschoner einstellen."
-          },
+          "text": "Any device with a browser can serve as a wall tablet. Kiosk mode, night dimming and screensaver are set under “Settings → Display & controls”.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -243,10 +185,7 @@
         },
         "_h16": {
           "type": "staticText",
-          "text": {
-            "en": "Optionally, the kiosk agent (folder kiosk-agent) controls display, presence radar, light and CO₂ sensors on a Raspberry Pi. It reports to the address shown under “Settings → Kiosk sensors” (http(s)://<ioBroker host>:<web port>/homeapp/api/kiosk/report?token=…).",
-            "de": "Optional steuert der Kiosk-Agent (Ordner kiosk-agent) auf einem Raspberry Pi Display, Präsenzradar, Licht- und CO₂-Sensor. Er meldet an die Adresse, die unter „Einstellungen → Kiosk-Sensoren“ angezeigt wird (http(s)://<ioBroker-Host>:<web-Port>/homeapp/api/kiosk/report?token=…)."
-          },
+          "text": "Optionally, the kiosk agent (folder kiosk-agent) controls display, presence radar, light and CO₂ sensors on a Raspberry Pi. It reports to the address shown under “Settings → Kiosk sensors” (http(s)://<ioBroker host>:<web port>/homeapp/api/kiosk/report?token=…).",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -256,19 +195,13 @@
         },
         "_h17": {
           "type": "header",
-          "text": {
-            "en": "Troubleshooting",
-            "de": "Fehlerbehebung"
-          },
+          "text": "Troubleshooting",
           "size": 4,
           "newLine": true
         },
         "_h18": {
           "type": "staticText",
-          "text": {
-            "en": "Page not found (404): is the right web instance selected and running? The state homeapp.0.info.extension shows whether HomeApp has been loaded.",
-            "de": "Seite nicht gefunden (404): Ist die richtige web-Instanz gewählt und läuft sie? Der Datenpunkt homeapp.0.info.extension zeigt, ob HomeApp geladen wurde."
-          },
+          "text": "Page not found (404): is the right web instance selected and running? The state homeapp.0.info.extension shows whether HomeApp has been loaded.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -278,10 +211,7 @@
         },
         "_h19": {
           "type": "staticText",
-          "text": {
-            "en": "HomeApp runs inside the web adapter process – its messages therefore appear in the log of the web instance.",
-            "de": "HomeApp läuft im Prozess des web-Adapters – Meldungen erscheinen daher im Log der web-Instanz."
-          },
+          "text": "HomeApp runs inside the web adapter process – its messages therefore appear in the log of the web instance.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -291,10 +221,7 @@
         },
         "_h20": {
           "type": "staticText",
-          "text": {
-            "en": "“Frontend not built” in the log of the web instance: the installation was interrupted. Reinstall the adapter or run “npm run build” in the adapter folder.",
-            "de": "„Frontend not built“ im Log der web-Instanz: Die Installation wurde abgebrochen. Adapter erneut installieren oder im Adapterordner „npm run build“ ausführen."
-          },
+          "text": "“Frontend not built” in the log of the web instance: the installation is incomplete, e.g. because it was interrupted or HomeApp was installed directly from GitHub. Reinstall the adapter from the ioBroker repository – until HomeApp is in the official repository, add https://github.com/sebheider/ioBroker.homeapp/releases/latest/download/homeapp-repository.json under “System settings → Repositories” in Admin, then install HomeApp from “Adapters”.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -304,10 +231,7 @@
         },
         "_h21": {
           "type": "staticText",
-          "text": {
-            "en": "No live values: under “Settings → Connections & access” the data source must be “Live (ioBroker)” and the web instance must be running. “No write permission” when switching: run “Check write permissions” there and check the rights of the user logged in at web (or web's default user).",
-            "de": "Keine Live-Werte: Unter „Einstellungen → Verbindungen & Zugriff“ muss die Datenquelle „Live (ioBroker)“ sein und die web-Instanz laufen. „Keine Schreibberechtigung“ beim Schalten: dort „Schreibrechte prüfen“ ausführen und die Rechte des an web angemeldeten Benutzers (bzw. des Standardbenutzers von web) prüfen."
-          },
+          "text": "No live values: under “Settings → Connections & access” the data source must be “Live (ioBroker)” and the web instance must be running. “No write permission” when switching: run “Check write permissions” there and check the rights of the user logged in at web (or web's default user).",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -317,10 +241,7 @@
         },
         "_h22": {
           "type": "staticText",
-          "text": {
-            "en": "Settings, history and installed modules are stored in the instance data folder (iobroker-data/homeapp.0) and are included in the ioBroker backup.",
-            "de": "Einstellungen, Verlauf und installierte Module liegen im Datenordner der Instanz (iobroker-data/homeapp.0) und werden vom ioBroker-Backup erfasst."
-          },
+          "text": "Settings, history and installed modules are stored in the instance data folder (iobroker-data/homeapp.0) and are included in the ioBroker backup.",
           "newLine": true,
           "xs": 12,
           "sm": 12,
@@ -330,26 +251,30 @@
         },
         "_issues": {
           "type": "staticLink",
-          "label": {
-            "en": "Report a problem",
-            "de": "Problem melden"
-          },
+          "label": "Report a problem",
           "href": "https://github.com/sebheider/ioBroker.homeapp/issues",
           "button": true,
           "variant": "outlined",
           "icon": "info",
-          "newLine": true
+          "newLine": true,
+          "xs": 12,
+          "sm": 12,
+          "md": 6,
+          "lg": 4,
+          "xl": 4
         },
         "_modules": {
           "type": "staticLink",
-          "label": {
-            "en": "Develop your own modules",
-            "de": "Eigene Module entwickeln"
-          },
+          "label": "Develop your own modules",
           "href": "https://github.com/sebheider/ioBroker.homeapp/blob/main/docs/MODULES.md",
           "button": true,
           "variant": "outlined",
-          "icon": "info"
+          "icon": "info",
+          "xs": 12,
+          "sm": 12,
+          "md": 6,
+          "lg": 4,
+          "xl": 4
         }
       }
     }

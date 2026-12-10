@@ -91,7 +91,9 @@ test('invalid manifests are refused with a message naming the field', () => {
     ],
     [{ widget: { cards: [{ type: 'text', text: 'x' }], size: [13, 2] } }, /widget.size/],
   ];
-  for (const [patch, message] of cases) assert.throws(() => validateManifest(manifest(patch)), message, JSON.stringify(patch));
+  for (const [patch, message] of cases) {
+    assert.throws(() => validateManifest(manifest(patch)), message, JSON.stringify(patch));
+  }
   assert.throws(() => validateManifest(manifest({ page: { entry: 'index.html' } }), new Set(['module.json'])), /missing in the package/);
 });
 
@@ -147,8 +149,9 @@ test('stored settings fall back to the defaults of the manifest', () => {
 test('package paths: only relative paths without parent references', () => {
   assert.equal(safePath('assets\\app.js'), 'assets/app.js');
   assert.equal(safePath('./index.html'), 'index.html');
-  for (const bad of ['../x.html', '/etc/passwd', 'C:/x.html', 'a/../../b.html', '.hidden', 'a b.html', ''])
+  for (const bad of ['../x.html', '/etc/passwd', 'C:/x.html', 'a/../../b.html', '.hidden', 'a b.html', '']) {
     assert.equal(safePath(bad), null, bad);
+  }
 });
 
 test('ZIP packages: deflated and stored entries, folder stripped, hostile entries refused', () => {

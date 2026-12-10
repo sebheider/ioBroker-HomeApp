@@ -19,6 +19,7 @@ const MAX_POSITION_MS = 24 * 3600e3;
 
 /**
  * Validates a control command from the browser.
+ *
  * @param {string} action pause, next, previous, play, seek, volume, shuffle, repeat, transfer or queue
  * @param {object} [p] parameters of the command
  * @returns {object} the command with clean parameters (`{ action, … }`)
@@ -29,7 +30,9 @@ export function sanitizeCommand(action, p = {}) {
   const deviceId = p.deviceId == null || p.deviceId === '' ? null : trimText(p.deviceId, 100);
   const uri = (v) => {
     const u = trimText(v, 200);
-    if (!URI.test(u)) throw bad();
+    if (!URI.test(u)) {
+      throw bad();
+    }
     return u;
   };
   switch (action) {
@@ -40,26 +43,36 @@ export function sanitizeCommand(action, p = {}) {
     case 'play': {
       const cmd = { action, deviceId };
       if (p.uris !== undefined) {
-        if (!Array.isArray(p.uris) || !p.uris.length || p.uris.length > MAX_URIS) throw bad();
+        if (!Array.isArray(p.uris) || !p.uris.length || p.uris.length > MAX_URIS) {
+          throw bad();
+        }
         cmd.uris = p.uris.map(uri);
       } else if (p.contextUri !== undefined) {
         cmd.contextUri = uri(p.contextUri);
-        if (p.offsetUri !== undefined) cmd.offsetUri = uri(p.offsetUri);
+        if (p.offsetUri !== undefined) {
+          cmd.offsetUri = uri(p.offsetUri);
+        }
       }
       return cmd;
     }
     case 'seek':
       return { action, position: Math.round(clampNumber(p.position, 0, MAX_POSITION_MS, 0)) };
     case 'volume':
-      if (!Number.isFinite(Number(p.volume))) throw bad();
+      if (!Number.isFinite(Number(p.volume))) {
+        throw bad();
+      }
       return { action, volume: Math.round(clampNumber(p.volume, 0, 100, 0)) };
     case 'shuffle':
       return { action, state: Boolean(p.state) };
     case 'repeat':
-      if (!REPEAT_MODES.includes(p.state)) throw bad();
+      if (!REPEAT_MODES.includes(p.state)) {
+        throw bad();
+      }
       return { action, state: p.state };
     case 'transfer':
-      if (!deviceId) throw bad();
+      if (!deviceId) {
+        throw bad();
+      }
       return { action, deviceId, play: p.play !== false };
     case 'queue':
       return { action, uri: uri(p.uri) };
@@ -70,6 +83,7 @@ export function sanitizeCommand(action, p = {}) {
 
 /**
  * Effect of a successful command on the state, shown until the next poll confirms it.
+ *
  * @param {object} c sanitized command
  * @param {object} data current player state
  * @param {number} [now]

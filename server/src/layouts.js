@@ -22,12 +22,18 @@ const MAX_ID_LENGTH = 120;
 const MAX_GROUPS = 100;
 const MAX_DEVICES = 500;
 
-/** A list of distinct, non-empty ids (other entries are dropped); no list gives an empty one. */
+/**
+ * A list of distinct, non-empty ids (other entries are dropped); no list gives an empty one.
+ *
+ * @param {unknown} v list from the browser
+ * @param {number} [max] maximum number of ids (default: MAX_DEVICES)
+ */
 const ids = (v, max = MAX_DEVICES) =>
   Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, MAX_ID_LENGTH)))].slice(0, max) : [];
 
 /**
  * Cleans the layout of one page.
+ *
  * @param {unknown} [l]
  * @returns {{groupBy: string, groupOrder: string[], deviceOrder: string[], hidden: string[]}}
  */
@@ -42,6 +48,7 @@ export function sanitizeLayout(l = {}) {
 
 /**
  * Cleans the layouts of all pages (unknown pages are dropped, missing ones get the defaults).
+ *
  * @param {unknown} [layouts]
  * @returns {Record<string, ReturnType<typeof sanitizeLayout>>}
  */

@@ -36,18 +36,22 @@ const MIDNIGHT = '00:00';
 
 /**
  * Parses a time of day.
+ *
  * @param {unknown} text "HH:MM" (24:00 allowed)
  * @returns {number|null} minutes since midnight, or null if invalid (e.g. "10:75")
  */
 export function toMinutes(text) {
   const match = /^(\d{1,2}):(\d{2})$/.exec(String(text ?? ''));
-  if (!match || Number(match[2]) > 59) return null;
+  if (!match || Number(match[2]) > 59) {
+    return null;
+  }
   const minutes = Number(match[1]) * 60 + Number(match[2]);
   return minutes <= MINUTES_PER_DAY ? minutes : null;
 }
 
 /**
  * True if `now` lies inside the rule's weekdays and time window.
+ *
  * @param {{days?: number[], from?: string, to?: string}} rule
  * @param {Date} [now]
  */
@@ -58,14 +62,19 @@ export function inWindow(rule, now = new Date()) {
   const minutes = now.getHours() * 60 + now.getMinutes();
   const today = now.getDay();
   const yesterday = (today + 6) % 7;
-  if (from === to) return days.includes(today); // whole day
-  if (from < to) return minutes >= from && minutes < to && days.includes(today);
+  if (from === to) {
+    return days.includes(today);
+  } // whole day
+  if (from < to) {
+    return minutes >= from && minutes < to && days.includes(today);
+  }
   // overnight window: the evening part belongs to today, the morning part to the day before
   return (minutes >= from && days.includes(today)) || (minutes < to && days.includes(yesterday));
 }
 
 /**
  * True if the rule applies to this kind of detection and camera right now.
+ *
  * @param {object} rule
  * @param {'motion'|'people'} kind
  * @param {string|number} cameraId
@@ -73,14 +82,19 @@ export function inWindow(rule, now = new Date()) {
  */
 export function ruleMatches(rule, kind, cameraId, now = new Date()) {
   const kinds = Array.isArray(rule.kinds) && rule.kinds.length ? rule.kinds : KINDS;
-  if (!kinds.includes(kind)) return false;
+  if (!kinds.includes(kind)) {
+    return false;
+  }
   const cameras = Array.isArray(rule.cameras) ? rule.cameras.map(String) : [];
-  if (cameras.length && !cameras.includes(String(cameraId))) return false;
+  if (cameras.length && !cameras.includes(String(cameraId))) {
+    return false;
+  }
   return inWindow(rule, now);
 }
 
 /**
  * Decides by the schedule rules alone whether a detection of `kind` on `cameraId` may pop up at `now`.
+ *
  * @param {{popupRules?: object[]}|undefined} app the `app` section of the configuration
  * @param {'motion'|'people'} kind
  * @param {string|number} cameraId
@@ -88,13 +102,16 @@ export function ruleMatches(rule, kind, cameraId, now = new Date()) {
  */
 export function popupAllowed(app, kind, cameraId, now = new Date()) {
   const rules = (app?.popupRules || []).filter((rule) => rule && rule.enabled !== false);
-  if (!rules.length) return true;
+  if (!rules.length) {
+    return true;
+  }
   return rules.some((rule) => ruleMatches(rule, kind, cameraId, now));
 }
 
 /**
  * Global decision for a detection: the app-wide switch of the kind (`motionPopup` / `peoplePopup`) AND the
  * schedule rules. Per-camera switches are not part of this (see MotionHub).
+ *
  * @param {object|undefined} app the `app` section of the configuration
  * @param {'motion'|'people'} kind
  * @param {string|number} cameraId
@@ -105,17 +122,25 @@ export function kindPopupAllowed(app, kind, cameraId, now = new Date()) {
   return kindOn && popupAllowed(app, kind, cameraId, now);
 }
 
-/** A list from the browser, or `fallback` when it is no list. */
+/**
+ * A list from the browser, or `fallback` when it is no list.
+ *
+ * @param {unknown} value value from the browser
+ * @param {unknown[]} fallback list used when `value` is no array
+ */
 const listOr = (value, fallback) => (Array.isArray(value) ? value : fallback);
 
 /**
  * Cleans the rules coming from the browser (types, ranges, unknown fields). A rule without a name gets a
  * numbered default name in the server language (it is stored like a name the user typed).
+ *
  * @param {unknown} rules
  * @returns {object[]}
  */
 export function sanitizeRules(rules) {
-  if (!Array.isArray(rules)) return [];
+  if (!Array.isArray(rules)) {
+    return [];
+  }
   return rules.slice(0, MAX_RULES).map((rule, i) => ({
     // `regel_<n>` matches the ids the settings page generates
     id: String(rule?.id || `regel_${i + 1}`).slice(0, MAX_ID_LENGTH),

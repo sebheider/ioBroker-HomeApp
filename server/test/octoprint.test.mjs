@@ -21,7 +21,13 @@ import { stringifyLocalized } from '../src/i18n/index.js';
 
 const MIN = 60000;
 
-/** `value` as a browser in `locale` receives it (localized texts rendered). */
+/**
+ * `value` as a browser in `locale` receives it (localized texts rendered).
+ *
+ * @param {unknown} value value that may contain localized texts
+ * @param {string} [locale] language of the browser (default `de`)
+ * @returns {unknown} the parsed JSON as sent to the browser
+ */
 const render = (value, locale = 'de') => JSON.parse(stringifyLocalized(value, locale).json);
 
 // answers of a real OctoPrint 1.8.7 (Prusa MK3S) while printing
@@ -145,7 +151,9 @@ test('printerState: flags win, otherwise the state text', () => {
     '': 'unknown',
     Whatever: 'unknown',
   };
-  for (const [text, state] of Object.entries(texts)) assert.equal(printerState(text, null), state, text);
+  for (const [text, state] of Object.entries(texts)) {
+    assert.equal(printerState(text, null), state, text);
+  }
 });
 
 test('normalizeStatus: job, progress and temperatures of a real answer', () => {
@@ -253,7 +261,13 @@ test('finishReason and connection messages', () => {
   assert.equal(connectionMessage({}).format('en'), 'Unknown error');
 });
 
-/** Service whose source is replaced by `read` (no timers). */
+/**
+ * Service whose source is replaced by `read` (no timers).
+ *
+ * @param {() => Promise<object>} read returns the next printer status of the fake source
+ * @param {Record<string, unknown>} [cfg] printer settings added to the defaults
+ * @returns {{s: PrinterService, popups: object[]}} the service and the pop-ups it emitted
+ */
 function service(read, cfg = {}) {
   const s = new PrinterService();
   s.configure({ enabled: true, host: '127.0.0.1', ...cfg });
@@ -356,7 +370,9 @@ test('PrinterService: OctoPrint unreachable during a print is no end of the prin
   let fail = false;
   const { s, popups } = service(
     async () => {
-      if (fail) throw Object.assign(new Error('x'), { code: 'EHOSTUNREACH' });
+      if (fail) {
+        throw Object.assign(new Error('x'), { code: 'EHOSTUNREACH' });
+      }
       return status('printing');
     },
     { popupMinutes: 15 },
@@ -439,7 +455,14 @@ test('demo printer: prints, cools down afterwards and draws its webcam picture',
   assert.equal(s.status().demo, false);
 });
 
-/** Small fake OctoPrint (or any webcam host) on a free port. */
+/**
+ * Small fake OctoPrint (or any webcam host) on a free port.
+ *
+ * @param {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => void} handler
+ *   answers every request
+ * @returns {Promise<{server: import('node:http').Server, port: number, seen: Array<{url: string, key: string|null}>,
+ *   close: () => Promise<void>}>} the server, its port and the requests it saw (URL and API key)
+ */
 async function fakeServer(handler) {
   const seen = [];
   const server = http.createServer((req, res) => {
@@ -456,14 +479,27 @@ const json = (res, code, body) => {
 
 test('OctoPrintSource: reads OctoPrint with the key, proxies the webcam and explains errors', async (t) => {
   const octo = await fakeServer((req, res) => {
-    if (req.url.startsWith('/api/') && req.headers['x-api-key'] !== 'KEY') return json(res, 403);
-    if (req.url === '/api/version') return json(res, 200, { api: '0.1', server: '1.8.7', text: 'OctoPrint 1.8.7' });
-    if (req.url === '/api/currentuser') return json(res, 200, { name: 'homeapp' });
-    if (req.url === '/api/settings') return json(res, 200, SETTINGS);
-    if (req.url === '/api/job') return json(res, 200, JOB);
-    if (req.url.startsWith('/api/printer?history=true'))
+    if (req.url.startsWith('/api/') && req.headers['x-api-key'] !== 'KEY') {
+      return json(res, 403);
+    }
+    if (req.url === '/api/version') {
+      return json(res, 200, { api: '0.1', server: '1.8.7', text: 'OctoPrint 1.8.7' });
+    }
+    if (req.url === '/api/currentuser') {
+      return json(res, 200, { name: 'homeapp' });
+    }
+    if (req.url === '/api/settings') {
+      return json(res, 200, SETTINGS);
+    }
+    if (req.url === '/api/job') {
+      return json(res, 200, JOB);
+    }
+    if (req.url.startsWith('/api/printer?history=true')) {
       return json(res, 200, { temperature: { history: [{ time: 1, tool0: { actual: 20, target: 0 } }] } });
-    if (req.url.startsWith('/api/printer')) return json(res, 200, PRINTER);
+    }
+    if (req.url.startsWith('/api/printer')) {
+      return json(res, 200, PRINTER);
+    }
     if (req.url === '/webcam/?action=snapshot') {
       res.writeHead(200, { 'Content-Type': 'image/jpeg' });
       return res.end(Buffer.from([0xff, 0xd8, 0xff]));

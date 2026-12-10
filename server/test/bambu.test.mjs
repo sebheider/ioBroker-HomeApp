@@ -34,12 +34,20 @@ import { PrinterService } from '../src/octoprint.js';
 
 const JPEG = Buffer.from([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9]);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-/** `value` as a browser in `locale` receives it (localized texts rendered). */
+/**
+ * `value` as a browser in `locale` receives it (localized texts rendered).
+ *
+ * @param {unknown} value value that may contain localized texts
+ * @param {string} [locale] language of the browser (default `de`)
+ * @returns {unknown} the parsed JSON as sent to the browser
+ */
 const render = (value, locale = 'de') => JSON.parse(stringifyLocalized(value, locale).json);
 async function until(fn, ms = 3000) {
   const end = Date.now() + ms;
   while (!fn()) {
-    if (Date.now() > end) throw new Error('timeout');
+    if (Date.now() > end) {
+      throw new Error('timeout');
+    }
     await wait(10);
   }
 }
@@ -420,7 +428,12 @@ test('Bambu texts are rendered in the language of the receiver; identifiers stay
   );
 });
 
-/** One picture as the JPEG camera sends it: 16 byte header with the size, then the JPEG. */
+/**
+ * One picture as the JPEG camera sends it: 16 byte header with the size, then the JPEG.
+ *
+ * @param {Buffer} body the JPEG picture
+ * @returns {Buffer} header and picture
+ */
 const jpegFrame = (body) => {
   const head = Buffer.alloc(16);
   head.writeUInt32LE(body.length, 0);
@@ -437,7 +450,9 @@ test('JPEG camera: login packet and pictures split across chunks', () => {
   const frames = [];
   const p = new JpegFrameParser((f) => frames.push(f));
   const bytes = Buffer.concat([jpegFrame(JPEG), jpegFrame(JPEG)]);
-  for (let i = 0; i < bytes.length; i += 5) p.push(bytes.subarray(i, i + 5));
+  for (let i = 0; i < bytes.length; i += 5) {
+    p.push(bytes.subarray(i, i + 5));
+  }
   assert.equal(frames.length, 2);
   assert.deepEqual(frames[0].body, JPEG);
   assert.throws(() => new JpegFrameParser(() => {}).push(Buffer.alloc(16, 0xff)), /Unexpected data from the camera/);
@@ -576,7 +591,18 @@ test('rtspProducer: hides the access code in ffmpeg errors and reads its MJPEG o
 
 /* ------------------------------------------------------------------ fake printer (MQTT broker) */
 
-/** A tiny MQTT broker that behaves like the printer: answers get_version and pushall. */
+/**
+ * A tiny MQTT broker that behaves like the printer: answers get_version and pushall.
+ *
+ * @param {object} [options] behaviour of the fake printer
+ * @param {string} [options.serial] serial number of the printer (report topic)
+ * @param {string} [options.code] access code a login must contain
+ * @param {object} [options.report] status report sent on pushall
+ * @param {Array<{name: string, sw_ver: string, product_name: string}>} [options.modules] modules reported on get_version
+ * @param {boolean} [options.answer] whether requests are answered at all (default true)
+ * @returns {{requests: Array<{topic: string, msg: object}>, logins: string[], sockets: Set<import('node:net').Socket>,
+ *   push: (msg: object) => void, listen: () => Promise<number>, close: () => void}} the broker; `listen` resolves with its port
+ */
 function fakePrinter({ serial = 'SERIAL1', code = '12345678', report = PUSHALL, modules = P1S_MODULES, answer = true } = {}) {
   const requests = [];
   const sockets = new Set();
@@ -601,15 +627,21 @@ function fakePrinter({ serial = 'SERIAL1', code = '12345678', report = PUSHALL, 
           const body = p.body.toString('latin1');
           logins.push(body);
           sock.write(packet(2, 0, Buffer.from([0, body.includes(code) ? 0 : 5])));
-        } else if (p.type === 8) sock.write(packet(9, 0, Buffer.from([p.body[0], p.body[1], 0])));
-        else if (p.type === 3) {
+        } else if (p.type === 8) {
+          sock.write(packet(9, 0, Buffer.from([p.body[0], p.body[1], 0])));
+        } else if (p.type === 3) {
           const { topic, payload } = parsePublish(p.flags, p.body);
           const msg = JSON.parse(payload.toString());
           requests.push({ topic, msg });
-          if (!answer) continue;
-          if (msg.info?.command === 'get_version')
+          if (!answer) {
+            continue;
+          }
+          if (msg.info?.command === 'get_version') {
             send(sock, { info: { command: 'get_version', sequence_id: msg.info.sequence_id, module: modules } });
-          if (msg.pushing?.command === 'pushall') send(sock, { print: { ...report, command: 'push_status' } });
+          }
+          if (msg.pushing?.command === 'pushall') {
+            send(sock, { print: { ...report, command: 'push_status' } });
+          }
         }
       }
     });

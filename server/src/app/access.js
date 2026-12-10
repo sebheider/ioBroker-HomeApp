@@ -25,18 +25,26 @@ export const ADMIN_ROUTES = Object.freeze([
   ['POST', /^\/api\/spotify\/logout$/],
 ]);
 
-/** True if a request changes the app (see {@link ADMIN_ROUTES}). */
+/**
+ * True if a request changes the app (see {@link ADMIN_ROUTES}).
+ *
+ * @param {import('express').Request} req the request (method and path below the app)
+ * @returns {boolean}
+ */
 export const isAdminRoute = (req) => ADMIN_ROUTES.some(([method, path]) => req.method === method && path.test(req.path));
 
 /**
  * Middleware that answers the requests of {@link ADMIN_ROUTES} with 403 unless the user is an administrator.
  * A failed check (ioBroker not answering) refuses as well.
+ *
  * @param {(req: import('express').Request) => Promise<boolean>} isAdmin
  * @returns {import('express').RequestHandler}
  */
 export function requireAdmin(isAdmin) {
   return async (req, res, next) => {
-    if (!isAdminRoute(req)) return next();
+    if (!isAdminRoute(req)) {
+      return next();
+    }
     const admin = await isAdmin(req).catch(() => false);
     return admin ? next() : fail(res, 403, 'api.adminOnly');
   };

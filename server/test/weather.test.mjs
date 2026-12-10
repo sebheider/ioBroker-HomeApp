@@ -113,7 +113,9 @@ test('forecast is cached, de-duplicated and served stale when the internet fails
   await svc.forecast(48.14, 11.58);
   assert.equal(calls, 1);
   // expire the entry, then fail: the old data comes back marked as stale
-  for (const v of svc.cache.values()) v.at -= 3600 * 1000;
+  for (const v of svc.cache.values()) {
+    v.at -= 3600 * 1000;
+  }
   fail = true;
   const stale = await svc.forecast(48.14, 11.58);
   assert.equal(stale.stale, true);

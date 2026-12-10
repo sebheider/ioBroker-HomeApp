@@ -29,9 +29,9 @@ This guide is also available in [German](../de/README.md).
 | Component | Version |
 | --- | --- |
 | js-controller | ≥ 6.0.11 |
-| Admin | ≥ 7.0.0 |
+| Admin | ≥ 7.6.17 |
 | web | ≥ 9.5.0 |
-| Node.js | 20.19+ or 22.12+ |
+| Node.js | ≥ 22 |
 
 HomeApp only runs as an extension of the web adapter; there is no standalone mode with its own port.
 
@@ -46,8 +46,8 @@ https://github.com/sebheider/ioBroker.homeapp/releases/latest/download/homeapp-r
 ### From the Admin interface
 
 1. Open **System settings → Repositories**, add a repository named `homeapp` with the URL above, mark it **active** and save.
-2. Open **Adapters**, search for **ioBroker HomeApp** and install it.
-3. Add an instance of **ioBroker HomeApp**.
+2. Open **Adapters**, search for **HomeApp** and install it.
+3. Add an instance of **HomeApp**.
 
 ### From the command line
 
@@ -57,19 +57,11 @@ iobroker update
 iobroker add homeapp
 ```
 
-### Without the repository
+### Without internet access on the ioBroker host
 
-Without the repository (and then without update notices), these ways work:
+Every [GitHub release](https://github.com/sebheider/ioBroker.homeapp/releases/latest) carries the file `iobroker.homeapp-<version>.tgz` with the built interface in its assets. Copy it to the host and install it with `iobroker url /path/to/iobroker.homeapp-<version>.tgz` (or through the file installation of Admin); keep the file name. Such an installation is only offered updates once the repository is added.
 
-- **From GitHub through Admin:** enable **expert mode**, open **Adapters**, click the **GitHub icon** (“Install from custom URL”), choose **Custom**, enter `https://github.com/sebheider/ioBroker.homeapp` – exactly like this, with `homeapp` in lower case – and click **Install**. The interface is built on the ioBroker host during installation, which takes a few minutes and needs enough memory. This installs the current state of the main branch.
-
-The following ways install the npm package `iobroker.homeapp`, which already contains the built interface:
-
-- **Command line** on the ioBroker host: `iobroker url iobroker.homeapp` installs the latest version, `iobroker url iobroker.homeapp@0.10.1` a specific one. Then create an instance with `iobroker add homeapp` if there is none yet.
-- **Admin:** as above, but enter the package address `https://registry.npmjs.org/iobroker.homeapp/-/iobroker.homeapp-<version>.tgz` instead of the GitHub address, e.g. with `0.10.1` as version.
-- **No internet on the ioBroker host:** download the file `iobroker.homeapp-<version>.tgz` from the assets of the [GitHub release](https://github.com/sebheider/ioBroker.homeapp/releases/latest), copy it to the host and install it with `iobroker url /path/to/iobroker.homeapp-<version>.tgz` (or through Admin's file installation). Keep the file name as it is.
-
-The **“Source code (zip/tar.gz)”** archives of a release cannot be installed because they lack the built interface, and neither can the project address in another spelling, such as the former `https://github.com/sebheider/ioBroker-HomeApp` or `…/ioBroker.HomeApp`: js-controller takes the adapter name from the address as entered and only finds the adapter with `ioBroker.homeapp` – otherwise the installation stops with “Cannot install …: 0”. Adding the repository later enables updates for an installation without the repository, too.
+The state directly from GitHub (Admin "Install from own URL" with the project address) and the **"Source code (zip/tar.gz)"** archives of a release cannot be installed: they lack the built interface.
 
 ### Switching from `homeapp-gui`
 
@@ -335,7 +327,7 @@ Settings, history and installed modules are stored in the instance data folder (
 | Only sample data / no live values | Under **Settings → Connections & access** the data source must be **Live (ioBroker)** (saved) and the chip must show **Connected**. Check that the web instance is running and that the datapoints mapped under **Settings → Devices** exist – **Check write permissions** lists unknown IDs as “Not found”. |
 | “No write permission for this datapoint” when switching | The user logged in at web – or web's **Default user** if web runs without authentication – may not write this datapoint. Run **Check write permissions** in that browser and apply one of the suggested fixes. |
 | Lawn mower, PV system or weather station is not found | The manufacturer's ioBroker adapter must be installed and running – **Settings → Help → Data sources & adapters** shows its state. For other manufacturers see [Data sources and adapters](#data-sources-and-adapters). |
-| “Cannot install …: 0” during installation | A “Source code” archive or the project address in another spelling (`…/ioBroker-HomeApp`, `…/ioBroker.HomeApp`) was installed. Install as described under [Without the repository](#without-the-repository) instead – this also replaces the aborted installation – and restart the web instance afterwards. |
+| “Cannot install …: 0” during installation | The adapter was installed directly from GitHub or from a “Source code” archive. Install it through the repository (see [Installation](#installation)) or, without internet access, as described under [Without internet access on the ioBroker host](#without-internet-access-on-the-iobroker-host) instead – this also replaces the aborted installation – and restart the web instance afterwards. |
 | Automatic discovery or write check not available | Both need live data; they are switched off in demo mode. |
 | Wrong language | Interface: **Settings → Display & controls → Interface language** on the affected device. Push notifications: **Settings → General & app → Default language** (with **Automatic**: the ioBroker system language). |
 | Kiosk agent does not report | Copy the reporting address again from **Settings → Kiosk sensors** and check that the Pi can reach the web port (protocol `http`/`https` as configured in web). |

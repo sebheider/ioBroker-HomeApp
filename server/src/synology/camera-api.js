@@ -27,7 +27,8 @@ const STREAM_TIMEOUT_MS = 15000;
 /**
  * Normalizes the answer of Camera.List. Surveillance Station versions wrap the list slightly differently,
  * so several shapes are accepted; `newName` is the name the user gave the camera.
- * @param {any} data `data` of the answer
+ *
+ * @param {object|object[]} data `data` of the answer
  * @returns {{id: string, name: string, enabled: boolean}[]}
  */
 export function parseCameraList(data) {
@@ -41,14 +42,19 @@ export function parseCameraList(data) {
 
 /**
  * Loads the raw camera list.
+ *
  * @param {DsmSession} session
- * @returns {Promise<any>} `data` of the answer (see {@link parseCameraList})
+ * @returns {Promise<object|object[]>} `data` of the answer (see {@link parseCameraList})
  */
 export async function fetchCameraList(session) {
   return (await session.call(CAMERA_API, 'List', {}, CAMERA_API_VERSION)) || {};
 }
 
-/** API error code of a JSON error answer, undefined for anything else. */
+/**
+ * API error code of a JSON error answer, undefined for anything else.
+ *
+ * @param {Buffer} body raw answer body
+ */
 function apiErrorCode(body) {
   try {
     return JSON.parse(body.toString()).error?.code;
@@ -59,6 +65,7 @@ function apiErrorCode(body) {
 
 /**
  * Loads a JPEG snapshot. The API answers with an image on success and with JSON on errors.
+ *
  * @param {DsmSession} session
  * @param {string} id camera id
  * @param {string} quality `high`, `balanced` or `low` (stream profile the picture is taken from)
@@ -81,19 +88,28 @@ export function fetchSnapshot(session, id, quality) {
       });
       const body = await readBody(res);
       const type = res.headers['content-type'] || '';
-      if (type.startsWith('image/')) return { ok: { body, type } };
+      if (type.startsWith('image/')) {
+        return { ok: { body, type } };
+      }
       return { code: apiErrorCode(body) ?? res.statusCode };
     },
     (code) => new LocalizedError('synology.snapshotUnavailable', { code }),
   );
 }
 
-/** Path and query (with stream key) of the MJPEG live view, or null if the station does not tell it. */
+/**
+ * Path and query (with stream key) of the MJPEG live view, or null if the station does not tell it.
+ *
+ * @param {DsmSession} session connection to the station
+ * @param {string} id camera id
+ */
 async function liveViewPath(session, id) {
   try {
     const data = await session.call(CAMERA_API, 'GetLiveViewPath', { idList: id }, CAMERA_API_VERSION);
     const raw = (Array.isArray(data) ? data : data?.data || [])[0]?.mjpegHttpPath;
-    if (!raw) return null;
+    if (!raw) {
+      return null;
+    }
     const url = new URL(raw);
     return url.pathname + url.search;
   } catch {
@@ -103,6 +119,7 @@ async function liveViewPath(session, id) {
 
 /**
  * Opens the MJPEG live stream of a camera.
+ *
  * @param {DsmSession} session
  * @param {string} id camera id
  * @returns {Promise<import('node:http').IncomingMessage>} the upstream response (multipart content type)
@@ -110,11 +127,19 @@ async function liveViewPath(session, id) {
  */
 export async function openLiveStream(session, id) {
   // the direct URL needs a session id even when the live view path cannot be read
-  if (!session.sid) await session.login();
+  if (!session.sid) {
+    await session.login();
+  }
   const path = await liveViewPath(session, id);
   const url = new URL(session.origin + (path || '/webapi/entry.cgi'));
-  if (!path) for (const [key, value] of Object.entries({ ...DIRECT_STREAM, cameraId: id })) url.searchParams.set(key, value);
-  if (!url.searchParams.has('_sid')) url.searchParams.set('_sid', session.sid);
+  if (!path) {
+    for (const [key, value] of Object.entries({ ...DIRECT_STREAM, cameraId: id })) {
+      url.searchParams.set(key, value);
+    }
+  }
+  if (!url.searchParams.has('_sid')) {
+    url.searchParams.set('_sid', session.sid);
+  }
   const res = await session.open(url.pathname + url.search, {}, { timeout: STREAM_TIMEOUT_MS });
   if (res.statusCode !== 200 || !(res.headers['content-type'] || '').includes('multipart')) {
     res.resume();

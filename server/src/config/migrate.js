@@ -19,6 +19,7 @@ const OBSOLETE_SECTIONS = ['iobroker', 'userSet', 'homeassistant'];
 
 /**
  * Upgrades a parsed config.json in place.
+ *
  * @param {Record<string, unknown>} loaded
  * @returns {boolean} whether anything changed (the store then writes the file again)
  */

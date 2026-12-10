@@ -13,12 +13,40 @@ import {
   checkVersions,
   compareVersions,
   newsText,
+  changelogSection,
+  latestChangelogVersion,
   releaseChangelog,
   updateIoPackage,
 } from '../lib/release.mjs';
 
-const CHANGELOG =
-  '# Changelog\n\n## [Unreleased]\n\n- **Fix**: a [link](https://x.y) and `code`.\n- Second\n  wrapped line\n  - nested detail\n\n## [1.0.0] – 2026-12-03\n\n- First\n';
+/** README.md with the changelog in the format of the ioBroker repository (placeholder comment included). */
+const CHANGELOG = [
+  '# HomeApp',
+  '',
+  '## Changelog',
+  '',
+  '<!--',
+  '\tPlaceholder for the next version (at the beginning of the line):',
+  '\t### **WORK IN PROGRESS**',
+  '-->',
+  '',
+  '### **WORK IN PROGRESS**',
+  '',
+  '#### Fixed',
+  '- **Fix**: a [link](https://x.y) and `code`.',
+  '- Second',
+  '  wrapped line',
+  '  - nested detail',
+  '',
+  '### 1.0.0 (2026-12-03)',
+  '',
+  '- First',
+  '',
+  '## License',
+  '',
+  'MIT',
+  '',
+].join('\n');
 
 test('bumps like semver and rejects versions that are not higher', () => {
   assert.equal(bumpVersion('1.2.3', 'patch'), '1.2.4');
@@ -32,15 +60,25 @@ test('bumps like semver and rejects versions that are not higher', () => {
   assert.ok(compareVersions('1.3.0', '1.3.0-rc.1') > 0);
 });
 
-test('releases the [Unreleased] section without adding an empty one', () => {
+test('releases the WORK IN PROGRESS entry of the README changelog and keeps the placeholder', () => {
   const { text, notes } = releaseChangelog(CHANGELOG, '1.1.0', '2026-12-04');
-  assert.match(text, /^## \[1\.1\.0\] – 2026-12-04\n\n- \*\*Fix\*\*/m);
-  assert.doesNotMatch(text, /Unreleased/);
-  assert.match(text, /## \[1\.0\.0\] – 2026-12-03/);
-  assert.ok(notes.startsWith('- **Fix**') && notes.endsWith('- nested detail'));
-  assert.throws(() => releaseChangelog(text, '1.2.0', '2026-12-05'), /no "## \[Unreleased\]" section/);
-  assert.throws(() => releaseChangelog('## [Unreleased]\n\n## [1.0.0]\n', '1.1.0', 'd'), /is empty/);
+  assert.match(text, /^### 1\.1\.0 \(2026-12-04\)\n\n#### Fixed\n- \*\*Fix\*\*/m);
+  assert.doesNotMatch(text, /^### \*\*WORK IN PROGRESS\*\*$/m);
+  assert.match(text, /^\t### \*\*WORK IN PROGRESS\*\*$/m, 'the placeholder comment stays');
+  assert.ok(notes.startsWith('#### Fixed') && notes.endsWith('- nested detail'));
+  assert.equal(latestChangelogVersion(text), '1.1.0');
+  // the indented placeholder inside the comment is no entry
+  assert.throws(() => releaseChangelog(text, '1.2.0', '2026-12-05'), /no "### \*\*WORK IN PROGRESS\*\*" entry/);
+  assert.throws(() => releaseChangelog('## Changelog\n\n### **WORK IN PROGRESS**\n\n### 1.0.0\n', '1.1.0', 'd'), /is empty/);
   assert.throws(() => releaseChangelog(CHANGELOG, '1.0.0', 'd'), /already contains/);
+});
+
+test('an entry ends at the next entry or at the end of the changelog section', () => {
+  assert.equal(changelogSection(CHANGELOG, '1.0.0'), '- First', 'the "## License" section is not part of it');
+  assert.equal(latestChangelogVersion(CHANGELOG), '1.0.0', 'the unreleased entry has no version');
+  // CHANGELOG_OLD.md has no "## Changelog" heading: the whole file is the changelog
+  assert.equal(changelogSection('# Older changes\n\n### 0.9.0 (2026-12-06)\n\n- Old\n', '0.9.0'), '- Old');
+  assert.equal(changelogSection(CHANGELOG, '2.0.0'), '');
 });
 
 test('news are plain text, one line per top-level bullet, and limited in length', () => {
@@ -65,15 +103,15 @@ test('version check finds mismatching files, lock entries, news, changelog and t
   const files = {
     'package.json': { version: '1.1.0' },
     'package-lock.json': { version: '1.1.0', packages: { '': { version: '1.0.0' } } },
-    'client/package.json': { version: '1.0.0' },
+    'src-www/package.json': { version: '1.0.0' },
     'io-package.json': { common: { version: '1.1.0', news: { '1.0.0': { en: 'x' } } } },
   };
   const problems = checkVersions(files, CHANGELOG, 'v1.2.0');
   assert.equal(problems.length, 5);
   assert.match(problems.join('\n'), /package-lock\.json: packages/);
-  assert.match(problems.join('\n'), /client\/package\.json/);
+  assert.match(problems.join('\n'), /src-www\/package\.json/);
   assert.match(problems.join('\n'), /no news for 1\.1\.0/);
-  assert.match(problems.join('\n'), /CHANGELOG\.md: newest version is 1\.0\.0/);
+  assert.match(problems.join('\n'), /README\.md changelog: newest version is 1\.0\.0/);
   assert.match(problems.join('\n'), /Tag v1\.2\.0/);
 });
 
@@ -95,31 +133,35 @@ test('repository file lists the adapter for an npm install, pinned to the releas
   assert.equal(JSON.parse(hash).hash, createHash('sha256').update(json).digest('hex'));
 });
 
-test('release CLI updates all version files and CHANGELOG.md consistently', () => {
+test('release CLI updates all version files and the README changelog consistently', () => {
   const src = join(dirname(fileURLToPath(import.meta.url)), '..');
   const dir = mkdtempSync(join(tmpdir(), 'homeapp-release-'));
   try {
     cpSync(src, join(dir, 'scripts'), { recursive: true });
-    mkdirSync(join(dir, 'client'));
+    mkdirSync(join(dir, 'src-www'));
     mkdirSync(join(dir, 'server'));
     const lock = { name: 'x', version: '1.0.0', lockfileVersion: 3, packages: { '': { name: 'x', version: '1.0.0' } } };
-    for (const p of ['', 'client/', 'server/']) {
+    for (const p of ['', 'src-www/', 'server/']) {
       writeFileSync(join(dir, `${p}package.json`), `${JSON.stringify({ name: 'x', version: '1.0.0' }, null, 2)}\n`);
       // the server package has no dependencies of its own and therefore no lock file
-      if (p !== 'server/') writeFileSync(join(dir, `${p}package-lock.json`), `${JSON.stringify(lock, null, 2)}\n`);
+      if (p !== 'server/') {
+        writeFileSync(join(dir, `${p}package-lock.json`), `${JSON.stringify(lock, null, 2)}\n`);
+      }
     }
     writeFileSync(
       join(dir, 'io-package.json'),
       JSON.stringify({ common: { name: 'homeapp', version: '1.0.0', news: { '1.0.0': { en: 'First' } } } }),
     );
-    writeFileSync(join(dir, 'CHANGELOG.md'), CHANGELOG);
+    writeFileSync(join(dir, 'README.md'), CHANGELOG);
 
     execFileSync(process.execPath, [join(dir, 'scripts/release.mjs'), 'bump', 'patch', '--no-git'], { encoding: 'utf8' });
     execFileSync(process.execPath, [join(dir, 'scripts/release.mjs'), 'check', '--tag', 'v1.0.1'], { encoding: 'utf8' });
-    const lockAfter = JSON.parse(readFileSync(join(dir, 'client/package-lock.json'), 'utf8'));
+    const lockAfter = JSON.parse(readFileSync(join(dir, 'src-www/package-lock.json'), 'utf8'));
     assert.equal(lockAfter.packages[''].version, '1.0.1');
     assert.equal(JSON.parse(readFileSync(join(dir, 'server/package.json'), 'utf8')).version, '1.0.1');
-    assert.match(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), /^## \[1\.0\.1\] – \d{4}-\d{2}-\d{2}$/m);
+    assert.match(readFileSync(join(dir, 'README.md'), 'utf8'), /^### 1\.0\.1 \(\d{4}-\d{2}-\d{2}\)$/m);
+    const notes = execFileSync(process.execPath, [join(dir, 'scripts/release.mjs'), 'notes', 'v1.0.1'], { encoding: 'utf8' });
+    assert.match(notes, /^#### Fixed/);
     const news = JSON.parse(readFileSync(join(dir, 'io-package.json'), 'utf8')).common.news;
     assert.deepEqual(Object.keys(news), ['1.0.1', '1.0.0']);
   } finally {

@@ -10,7 +10,9 @@ import { jsonRoute } from './respond.js';
  * @param {import('./index.js').ApiDeps} deps
  */
 export function registerIntegrationRoutes(app, { store, getSource, integrations }) {
-  if (!integrations) return;
+  if (!integrations) {
+    return;
+  }
   app.get(
     '/api/integrations',
     jsonRoute(() => integrations.status({ source: getSource(), config: store.effective, demo: store.isDemo }), 500),

@@ -14,6 +14,7 @@ import { getServerLocale, translate } from './i18n/index.js';
  *
  * Camera names are identifiers as well (the motion webhook accepts them), so this is a plain string in the
  * server language rather than a text rendered per receiver.
+ *
  * @param {string|number} id camera id
  * @returns {string}
  */
@@ -21,6 +22,7 @@ export const defaultCameraName = (id) => translate(getServerLocale(), 'cameras.d
 
 /**
  * One camera as the browser sees it: base data + the user's overrides.
+ *
  * @param {string|number} id camera id
  * @param {string} name name reported by the source
  * @param {boolean} enabled
@@ -43,6 +45,7 @@ function cameraInfo(id, name, enabled, override = {}) {
 
 /**
  * Builds the visible camera list.
+ *
  * @param {object} p
  * @param {object[]} p.configured `cameras` of the effective configuration (overrides; in demo mode the demo cameras)
  * @param {boolean} p.isDemo demo mode: the configured cameras are the complete list
@@ -59,11 +62,15 @@ export function buildCameraList({ configured, isDemo, reported, recentMotion }) 
     const known = (id) => list.some((c) => c.id === String(id));
     // cameras that are configured but not (yet) reported by the Surveillance Station
     for (const o of configured) {
-      if (!known(o.id)) list.push(info(o.id, o.name || defaultCameraName(o.id)));
+      if (!known(o.id)) {
+        list.push(info(o.id, o.name || defaultCameraName(o.id)));
+      }
     }
     // fallback: a camera that reported motion is usable even if the camera list is empty
     for (const e of recentMotion) {
-      if (!known(e.cameraId)) list.push(info(e.cameraId, e.name));
+      if (!known(e.cameraId)) {
+        list.push(info(e.cameraId, e.name));
+      }
     }
   }
   return list.filter((c) => !c.hidden);

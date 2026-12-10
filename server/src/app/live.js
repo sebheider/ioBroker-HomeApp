@@ -17,6 +17,7 @@ import crypto from 'node:crypto';
 import { WebSocket, WebSocketServer } from 'ws';
 import { foreignRequest } from '../auth.js';
 import { getServerLocale, localizedSerializer, negotiate, normalizeLocale, stringifyLocalized } from '../i18n/index.js';
+import * as timers from '../util/timers.js';
 
 /** State changes are collected this long and then pushed as one message. */
 const PUSH_DELAY_MS = 80;
@@ -29,6 +30,7 @@ const TICKET_BYTES = 32;
 
 /**
  * The URL of a request (relative to a dummy origin), or null if it can not be parsed.
+ *
  * @param {string|undefined} url request URL such as `/homeapp/ws?token=…`
  * @returns {URL|null}
  */
@@ -43,6 +45,7 @@ function parseRequestUrl(url) {
 /**
  * One-use tickets for the WebSocket handshake: browsers can not send the login of the web adapter with a
  * WebSocket, so they fetch a ticket over the authenticated REST API first and pass it as `?token=`.
+ *
  * @returns {{issue: () => string, consume: (requestUrl: string|undefined) => boolean, clear: () => void}}
  *   `issue` creates a ticket, `consume` validates the ticket of a handshake URL and invalidates it,
  *   `clear` forgets all tickets (on shutdown)
@@ -53,7 +56,11 @@ export function createWebSocketTickets() {
   return {
     issue() {
       const now = Date.now();
-      for (const [ticket, expires] of tickets) if (expires <= now) tickets.delete(ticket);
+      for (const [ticket, expires] of tickets) {
+        if (expires <= now) {
+          tickets.delete(ticket);
+        }
+      }
       const ticket = crypto.randomBytes(TICKET_BYTES).toString('hex');
       tickets.set(ticket, now + TICKET_TTL_MS);
       return ticket;
@@ -61,7 +68,9 @@ export function createWebSocketTickets() {
     consume(requestUrl) {
       const ticket = parseRequestUrl(requestUrl)?.searchParams.get('token');
       const expires = ticket && tickets.get(ticket);
-      if (!expires || expires <= Date.now()) return false;
+      if (!expires || expires <= Date.now()) {
+        return false;
+      }
       tickets.delete(ticket);
       return true;
     },
@@ -74,6 +83,7 @@ export function createWebSocketTickets() {
 /**
  * Language of a new connection: `?lang=` of the handshake URL, else the Accept-Language header, else the
  * server language. (Browsers can not set headers on a WebSocket, so the app passes its language in the URL.)
+ *
  * @param {import('node:http').IncomingMessage|undefined} req the upgrade request
  * @returns {string} a supported locale
  */
@@ -84,6 +94,7 @@ export function connectionLocale(req) {
 
 /**
  * Creates the WebSocket server (not yet attached to an HTTP server, see {@link attachLivePush}) and its senders.
+ *
  * @returns {{wss: WebSocketServer, broadcast: (msg: object) => void, dropPendingStates: () => void,
  *   queueState: (id: string, entry: object) => void, sendRadar: (agent: string, frame: object) => void,
  *   radarWatched: () => boolean}}
@@ -92,10 +103,16 @@ export function createLivePush() {
   const wss = new WebSocketServer({ noServer: true });
   const openClients = () => [...wss.clients].filter((client) => client.readyState === WebSocket.OPEN);
 
-  /** Sends a message to every connected browser, with its localized texts in the language of each browser. */
+  /**
+   * Sends a message to every connected browser, with its localized texts in the language of each browser.
+   *
+   * @param {object} msg the message (`t` is its type), may contain localized texts
+   */
   const broadcast = (msg) => {
     const serialize = localizedSerializer(msg);
-    for (const client of openClients()) client.send(serialize(client.locale ?? getServerLocale()));
+    for (const client of openClients()) {
+      client.send(serialize(client.locale ?? getServerLocale()));
+    }
   };
 
   // A burst of changes (e.g. a scene) causes a single browser update instead of dozens.
@@ -103,24 +120,38 @@ export function createLivePush() {
   let flushTimer = null;
   /** Drops the changes not pushed yet (they belong to the previous source after a configuration change). */
   function dropPendingStates() {
-    clearTimeout(flushTimer);
+    timers.clearTimeout(flushTimer);
     flushTimer = null;
     pending = {};
   }
-  /** Queues a state change; the queue is pushed {@link PUSH_DELAY_MS} after its first entry. */
+  /**
+   * Queues a state change; the queue is pushed {@link PUSH_DELAY_MS} after its first entry.
+   *
+   * @param {string} id datapoint id
+   * @param {{val: unknown, ts: number, ack: boolean}} entry the new state of the datapoint
+   */
   function queueState(id, entry) {
     pending[id] = entry;
-    flushTimer ??= setTimeout(() => {
+    flushTimer ??= timers.setTimeout(() => {
       const states = pending;
       dropPendingStates();
       broadcast({ t: 'states', states });
     }, PUSH_DELAY_MS);
   }
 
-  /** Sends a live radar frame of a wall display to the browsers that show the radar page (up to 4/s per agent). */
+  /**
+   * Sends a live radar frame of a wall display to the browsers that show the radar page (up to 4/s per agent).
+   *
+   * @param {string} agent id of the wall display agent
+   * @param {object} frame the radar frame (see kiosk/readings.js `cleanRadar`)
+   */
   function sendRadar(agent, frame) {
     const data = JSON.stringify({ t: 'radar', agent, frame });
-    for (const client of openClients()) if (client.radarWatch) client.send(data);
+    for (const client of openClients()) {
+      if (client.radarWatch) {
+        client.send(data);
+      }
+    }
   }
   /** True while at least one browser shows the radar page. */
   const radarWatched = () => [...wss.clients].some((client) => client.radarWatch);
@@ -134,6 +165,7 @@ export function createLivePush() {
  * The server may be shared: inside ioBroker.web, web's own socket server upgrades every request, whatever its
  * path, and a second WebSocket server upgrading the same socket throws (which ends the web process). So the
  * upgrades of `path` are taken out in `server.emit`, before any 'upgrade' listener sees them.
+ *
  * @param {import('node:http').Server} server
  * @param {{wss: WebSocketServer}} live result of {@link createLivePush}
  * @param {object} options
@@ -176,7 +208,7 @@ export function attachLivePush(server, { wss }, { authorized, statusPayload, onR
   });
 
   // dead browser tabs do not pile up: a connection that did not answer the previous ping is dropped
-  const heartbeat = setInterval(() => {
+  const heartbeat = timers.setInterval(() => {
     for (const ws of wss.clients) {
       if (!ws.isAlive) {
         ws.terminate();
@@ -189,8 +221,10 @@ export function attachLivePush(server, { wss }, { authorized, statusPayload, onR
 
   return () => {
     releaseUpgrades();
-    clearInterval(heartbeat);
-    for (const ws of wss.clients) ws.close();
+    timers.clearInterval(heartbeat);
+    for (const ws of wss.clients) {
+      ws.close();
+    }
     wss.close();
   };
 }
@@ -198,6 +232,11 @@ export function attachLivePush(server, { wss }, { authorized, statusPayload, onR
 /**
  * Routes the upgrade requests that `matches` accepts to `upgrade`, ahead of every 'upgrade' listener of
  * `server` (by wrapping `server.emit`).
+ *
+ * @param {import('node:http').Server} server the HTTP server whose upgrades are intercepted
+ * @param {(req: import('node:http').IncomingMessage) => boolean} matches whether an upgrade request is ours
+ * @param {(req: import('node:http').IncomingMessage, socket: import('node:stream').Duplex, head: Buffer) => void} upgrade
+ *   handles a matching upgrade request
  * @returns {() => void} stops intercepting
  */
 function interceptUpgrades(server, matches, upgrade) {
@@ -217,7 +256,9 @@ function interceptUpgrades(server, matches, upgrade) {
   return () => {
     active = false;
     // if someone wrapped emit after us, ours stays in their chain and just passes everything on
-    if (server.emit === emit) server.emit = originalEmit;
+    if (server.emit === emit) {
+      server.emit = originalEmit;
+    }
     server.off('upgrade', keepUpgrades);
   };
 }
@@ -225,6 +266,10 @@ function interceptUpgrades(server, matches, upgrade) {
 /**
  * A message of the browser: `{t: 'radar', watch}` while it shows the radar page, `{t: 'locale', locale}`
  * when the user switches the language. Anything else is ignored.
+ *
+ * @param {import('ws').WebSocket & {radarWatch?: boolean, locale?: string}} ws the connection of the browser
+ * @param {import('ws').RawData} data the received message (JSON)
+ * @param {() => void} onRadarWatch called when the browser opens or leaves the radar page
  */
 function handleClientMessage(ws, data, onRadarWatch) {
   let msg;

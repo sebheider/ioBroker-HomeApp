@@ -36,6 +36,7 @@ const SWITCHABLE_MODULES = ['weather', 'printer', 'spotify'];
 /**
  * Everything the routes work with. Only `store`, `getSource`, `motion`, `alerts`, `printer`, `spotify`,
  * `statusPayload` and `cameraList` are required; the rest has neutral defaults (see {@link registerApiRoutes}).
+ *
  * @typedef {object} ApiDeps
  * @property {import('../config/store.js').ConfigStore} store
  * @property {() => import('../iobroker.js').IoBrokerSource | import('../demo.js').DemoSource} getSource the active state source
@@ -45,12 +46,15 @@ const SWITCHABLE_MODULES = ['weather', 'printer', 'spotify'];
  * @property {import('../demo.js').DemoSource} demo
  * @property {import('../history.js').History} history
  * @property {import('../weather.js').WeatherService} weather
- * @property {Function} validCoords
- * @property {Function} demoForecast
- * @property {Function} discover
+ * @property {(lat: unknown, lon: unknown) => {lat: number, lon: number}|null} validCoords sanitizes coordinates
+ *   (see weather.js)
+ * @property {(now?: number) => object} demoForecast synthetic forecast of the demo mode (see weather.js)
+ * @property {(objects: Map<string, object>, read: (id: string) => Promise<unknown>) => Promise<object>} discover
+ *   device discovery over the ioBroker objects (see discovery.js)
  * @property {import('../integrations/index.js').IntegrationRegistry|null} integrations integration profiles and adapter state
- * @property {Function} controlIds
- * @property {Function} buildFixScript
+ * @property {(cfg: {devices?: object[], scenes?: object[]}) => string[]} controlIds state ids the app writes to
+ *   (see permissions.js)
+ * @property {(ids: string[]) => string} buildFixScript script that grants write access to states (see permissions.js)
  * @property {() => object[]} cameraList
  * @property {import('../alerts.js').AlertMonitor} alerts
  * @property {() => object[]} allAlerts
@@ -58,10 +62,11 @@ const SWITCHABLE_MODULES = ['weather', 'printer', 'spotify'];
  * @property {import('../octoprint.js').PrinterService} printer
  * @property {import('../spotify.js').SpotifyService} spotify
  * @property {import('../synology.js').SurveillanceClient} surveillance
- * @property {Function} kindPopupAllowed
+ * @property {(app: object|undefined, kind: 'motion'|'people', cameraId: string|number, now?: Date) => boolean} kindPopupAllowed
+ *   whether a detection may pop up (see popup-rules.js)
  * @property {() => object} statusPayload
  * @property {(msg: object) => void} broadcast
- * @property {Function} demoCoverSvg
+ * @property {(n: unknown) => string} demoCoverSvg SVG cover of the demo catalogue (see spotify/demo.js)
  * @property {MjpegHub} streams
  * @property {import('../kiosk.js').KioskHub|null} kiosk
  * @property {import('../waste.js').WasteService|null} waste
@@ -73,6 +78,7 @@ const SWITCHABLE_MODULES = ['weather', 'printer', 'spotify'];
 
 /**
  * Registers every API route on `app`.
+ *
  * @param {import('express').Express} app
  * @param {Partial<ApiDeps>} deps
  */

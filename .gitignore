@@ -1,10 +1,11 @@
 node_modules/
 dist/
-# data/ ist bei Klon und ZIP-Download vorhanden (der Synology Container Manager legt den Ordner nicht selbst an); sein Inhalt bleibt draußen
+# runtime data of the development server (scripts/dev-server.mjs --data, default ./data)
 /data/*
 !/data/.gitkeep
 */**/data/
 *.log
+.commitinfo
 .env
 .env.*
 !.env.example

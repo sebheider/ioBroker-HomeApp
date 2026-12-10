@@ -36,7 +36,9 @@ export function registerHouseholdRoutes(app, { store, waste, ventilation, pushov
   app.post(
     '/api/waste/refresh',
     jsonRoute(async () => {
-      if (!waste?.hasCalendar) throw httpError(409, 'waste.noCalendarAddress');
+      if (!waste?.hasCalendar) {
+        throw httpError(409, 'waste.noCalendarAddress');
+      }
       await waste.refresh();
       return wasteData();
     }),
@@ -50,7 +52,9 @@ export function registerHouseholdRoutes(app, { store, waste, ventilation, pushov
   app.post(
     '/api/waste/import',
     jsonRoute((req) => {
-      if (!waste) throw httpError(503, 'waste.noCalendarAddress');
+      if (!waste) {
+        throw httpError(503, 'waste.noCalendarAddress');
+      }
       return waste.importFile({ name: req.body?.name, content: req.body?.content });
     }),
   );
@@ -67,7 +71,9 @@ export function registerHouseholdRoutes(app, { store, waste, ventilation, pushov
   app.post(
     '/api/pushover/test',
     jsonRoute(async (req) => {
-      if (!pushover) throw httpError(404, 'pushover.notAvailable');
+      if (!pushover) {
+        throw httpError(404, 'pushover.notAvailable');
+      }
       const stored = store.raw.pushover ?? {};
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const cfg = sanitizePushover({ ...body, user: body.user || stored.user, token: body.token || stored.token });

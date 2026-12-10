@@ -1,6 +1,6 @@
 /**
  * "Was ist neu": version label and the release notes dialog. The notes are rendered from the
- * bundled CHANGELOG.md with a tiny Markdown subset (headings, lists, bold, italic, code, links) –
+ * changelog of the bundled README.md with a tiny Markdown subset (headings, lists, bold, italic, code, links) –
  * no HTML is injected. After an update the dialog opens once by itself.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -52,7 +52,7 @@ function inline(text: string): ReactNode[] {
   return out;
 }
 
-/** Block Markdown of one release: "### " sub-headings and "- " list items (paragraphs otherwise). */
+/** Block Markdown of one release: "### "/"#### " sub-headings and "- "/"* " list items (paragraphs otherwise). */
 function MarkdownBlock({ text }: { text: string }) {
   const blocks: ReactNode[] = [];
   let list: ReactNode[] = [];
@@ -68,12 +68,13 @@ function MarkdownBlock({ text }: { text: string }) {
   for (const line of text.split('\n')) {
     const t = line.trim();
     if (!t) continue;
-    if (t.startsWith('- ')) list.push(<li key={list.length}>{inline(t.slice(2))}</li>);
-    else if (t.startsWith('### ')) {
+    const heading = /^#{3,4} (.*)$/.exec(t);
+    if (/^[-*] /.test(t)) list.push(<li key={list.length}>{inline(t.slice(2))}</li>);
+    else if (heading) {
       flush();
       blocks.push(
         <h4 key={blocks.length} className="section-title mt-3 mb-1.5">
-          {t.slice(4)}
+          {heading[1]}
         </h4>,
       );
     } else {

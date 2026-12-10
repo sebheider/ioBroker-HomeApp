@@ -13,6 +13,7 @@
 import net from 'node:net';
 import tls from 'node:tls';
 import { EventEmitter } from 'node:events';
+import * as timers from './util/timers.js';
 
 /** Packet types (high nibble of the fixed header). */
 const CONNECT = 1;
@@ -50,11 +51,18 @@ export const CONNACK_ERRORS = {
   5: 'Not authorized',
 };
 
-/** An Error with a Node-style `code` (and extra fields). */
+/**
+ * An Error with a Node-style `code` (and extra fields).
+ *
+ * @param {string} message error message (technical English)
+ * @param {string} code Node-style error code, e.g. `ETIMEDOUT`
+ * @param {Record<string, unknown>} [extra] additional fields copied onto the error
+ */
 const codedError = (message, code, extra = {}) => Object.assign(new Error(message), { code, ...extra });
 
 /**
  * MQTT "remaining length" as variable-length integer (7 bits per byte, high bit = more bytes follow).
+ *
  * @param {number} n
  * @returns {Buffer}
  */
@@ -63,13 +71,19 @@ export function encodeLength(n) {
   do {
     let byte = n % 128;
     n = Math.floor(n / 128);
-    if (n > 0) byte |= 0x80;
+    if (n > 0) {
+      byte |= 0x80;
+    }
     out.push(byte);
   } while (n > 0);
   return Buffer.from(out);
 }
 
-/** UTF-8 string with its 16 bit length in front. */
+/**
+ * UTF-8 string with its 16 bit length in front.
+ *
+ * @param {unknown} s text (converted with `String()`)
+ */
 const mqttString = (s) => {
   const bytes = Buffer.from(String(s), 'utf8');
   const len = Buffer.alloc(2);
@@ -77,7 +91,11 @@ const mqttString = (s) => {
   return Buffer.concat([len, bytes]);
 };
 
-/** 16 bit packet identifier. */
+/**
+ * 16 bit packet identifier.
+ *
+ * @param {number} id packet identifier (1 – 65535)
+ */
 const packetId = (id) => {
   const b = Buffer.alloc(2);
   b.writeUInt16BE(id);
@@ -86,6 +104,7 @@ const packetId = (id) => {
 
 /**
  * A packet with the fixed header `type << 4 | flags` and the given body.
+ *
  * @param {number} type
  * @param {number} flags
  * @param {Buffer} [body]
@@ -95,6 +114,7 @@ export const packet = (type, flags, body = Buffer.alloc(0)) =>
 
 /**
  * Splits a byte stream into MQTT packets.
+ *
  * @param {Buffer} buf received bytes
  * @returns {{packets: {type: number, flags: number, body: Buffer}[], rest: Buffer}} complete packets and the
  *   rest of the buffer (the start of an incomplete packet)
@@ -116,11 +136,19 @@ export function readPackets(buf) {
         i++;
         break;
       }
-      if (n === MAX_LENGTH_BYTES - 1) throw new Error('Malformed MQTT remaining length');
+      if (n === MAX_LENGTH_BYTES - 1) {
+        throw new Error('Malformed MQTT remaining length');
+      }
     }
-    if (!complete) break;
-    if (len > MAX_PACKET) throw new Error('MQTT packet too large');
-    if (buf.length < i + len) break;
+    if (!complete) {
+      break;
+    }
+    if (len > MAX_PACKET) {
+      throw new Error('MQTT packet too large');
+    }
+    if (buf.length < i + len) {
+      break;
+    }
     out.push({ type: buf[pos] >> 4, flags: buf[pos] & 0x0f, body: buf.subarray(i, i + len) });
     pos = i + len;
   }
@@ -129,6 +157,7 @@ export function readPackets(buf) {
 
 /**
  * Topic and payload of an incoming PUBLISH body.
+ *
  * @param {number} flags fixed header flags (QoS in bits 1 – 2)
  * @param {Buffer} body
  * @returns {{topic: string, qos: number, id: number|null, payload: Buffer}} `id` only for QoS > 0
@@ -166,6 +195,7 @@ export class MqttClient extends EventEmitter {
 
   /**
    * Opens the connection.
+   *
    * @returns {Promise<void>} resolves after a successful CONNACK; rejects on a refused login (code
    *   `MQTT_CONNACK`, `rc`), a timeout (`ETIMEDOUT`) or a socket error
    */
@@ -175,8 +205,8 @@ export class MqttClient extends EventEmitter {
       const sock = this.openSocket();
       this.sock = sock;
       sock.setNoDelay?.(true);
-      const timer = setTimeout(() => this.fail(codedError('Connection timed out', 'ETIMEDOUT')), o.connectTimeout);
-      timer.unref?.();
+      const timer = timers.setTimeout(() => this.fail(codedError('Connection timed out', 'ETIMEDOUT')), o.connectTimeout);
+      timers.unref(timer);
       this.pending = { resolve, reject, timer };
       sock.once(o.tls && !o.createSocket ? 'secureConnect' : 'connect', () => sock.write(this.connectPacket()));
       sock.on('data', (chunk) => this.onData(chunk));
@@ -188,8 +218,12 @@ export class MqttClient extends EventEmitter {
   /** The socket to the broker: from the factory, over TLS or plain TCP. */
   openSocket() {
     const o = this.opts;
-    if (o.createSocket) return o.createSocket();
-    if (o.tls) return tls.connect({ host: o.host, port: o.port, rejectUnauthorized: o.rejectUnauthorized });
+    if (o.createSocket) {
+      return o.createSocket();
+    }
+    if (o.tls) {
+      return tls.connect({ host: o.host, port: o.port, rejectUnauthorized: o.rejectUnauthorized });
+    }
     return net.connect({ host: o.host, port: o.port });
   }
 
@@ -197,18 +231,30 @@ export class MqttClient extends EventEmitter {
   connectPacket() {
     const o = this.opts;
     let flags = CLEAN_SESSION;
-    if (o.username) flags |= USERNAME_FLAG;
-    if (o.password) flags |= PASSWORD_FLAG;
+    if (o.username) {
+      flags |= USERNAME_FLAG;
+    }
+    if (o.password) {
+      flags |= PASSWORD_FLAG;
+    }
     const keepalive = Buffer.alloc(2);
     keepalive.writeUInt16BE(o.keepalive);
     const clientId = o.clientId || `homeapp-${Math.random().toString(36).slice(2, 10)}`;
     const parts = [mqttString('MQTT'), Buffer.from([PROTOCOL_LEVEL, flags]), keepalive, mqttString(clientId)];
-    if (o.username) parts.push(mqttString(o.username));
-    if (o.password) parts.push(mqttString(o.password));
+    if (o.username) {
+      parts.push(mqttString(o.username));
+    }
+    if (o.password) {
+      parts.push(mqttString(o.password));
+    }
     return packet(CONNECT, 0, Buffer.concat(parts));
   }
 
-  /** Collects incoming bytes and handles every complete packet; a malformed stream ends the connection. */
+  /**
+   * Collects incoming bytes and handles every complete packet; a malformed stream ends the connection.
+   *
+   * @param {Buffer} chunk bytes received from the socket
+   */
   onData(chunk) {
     this.lastIn = Date.now();
     this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
@@ -219,18 +265,37 @@ export class MqttClient extends EventEmitter {
       return this.fail(err);
     }
     // stop as soon as a packet closed the connection (e.g. a refused CONNACK)
-    for (const p of packets) if (!this.closed) this.handle(p);
+    for (const p of packets) {
+      if (!this.closed) {
+        this.handle(p);
+      }
+    }
   }
 
-  /** Reacts to one packet: CONNACK finishes connect(), PUBLISH becomes a `message` event (QoS 1 is acknowledged). */
+  /**
+   * Reacts to one packet: CONNACK finishes connect(), PUBLISH becomes a `message` event (QoS 1 is acknowledged).
+   *
+   * @param {object} pkt packet from {@link readPackets}
+   * @param {number} pkt.type packet type (high nibble of the fixed header)
+   * @param {number} pkt.flags fixed header flags (low nibble)
+   * @param {Buffer} pkt.body packet body after the fixed header
+   */
   handle({ type, flags, body }) {
-    if (type === CONNACK) this.onConnack(body[1]);
-    else if (type === PUBLISH) this.onPublish(flags, body);
-    else if (type === SUBACK && body[2] === SUBACK_FAILURE) this.emit('subscribeError');
+    if (type === CONNACK) {
+      this.onConnack(body[1]);
+    } else if (type === PUBLISH) {
+      this.onPublish(flags, body);
+    } else if (type === SUBACK && body[2] === SUBACK_FAILURE) {
+      this.emit('subscribeError');
+    }
     // PINGRESP and everything else only count as a sign of life (lastIn)
   }
 
-  /** CONNACK with return code `rc`: 0 completes connect(), anything else ends the connection. */
+  /**
+   * CONNACK with return code `rc`: 0 completes connect(), anything else ends the connection.
+   *
+   * @param {number} rc CONNACK return code (see {@link CONNACK_ERRORS})
+   */
   onConnack(rc) {
     if (rc !== 0) {
       this.fail(codedError(CONNACK_ERRORS[rc] || `Connection refused (${rc})`, 'MQTT_CONNACK', { rc }));
@@ -240,14 +305,19 @@ export class MqttClient extends EventEmitter {
     const pending = this.pending;
     this.pending = null;
     if (pending) {
-      clearTimeout(pending.timer);
+      timers.clearTimeout(pending.timer);
       pending.resolve();
     }
     this.startPing();
     this.emit('connect');
   }
 
-  /** Incoming PUBLISH: acknowledged for QoS 1, emitted as `message`; a malformed one is dropped. */
+  /**
+   * Incoming PUBLISH: acknowledged for QoS 1, emitted as `message`; a malformed one is dropped.
+   *
+   * @param {number} flags fixed header flags (QoS in bits 1 – 2)
+   * @param {Buffer} body packet body
+   */
   onPublish(flags, body) {
     let msg;
     try {
@@ -255,30 +325,39 @@ export class MqttClient extends EventEmitter {
     } catch {
       return;
     }
-    if (msg.qos === 1) this.write(packet(PUBACK, 0, packetId(msg.id)));
+    if (msg.qos === 1) {
+      this.write(packet(PUBACK, 0, packetId(msg.id)));
+    }
     this.emit('message', msg.topic, msg.payload);
   }
 
   /** PINGREQ every keepalive; the connection counts as dead without any data for 1.5 × keepalive. */
   startPing() {
     const ms = this.opts.keepalive * 1000;
-    this.ping = setInterval(() => {
+    this.ping = timers.setInterval(() => {
       if (Date.now() - this.lastIn > ms * KEEPALIVE_TOLERANCE) {
         this.fail(codedError('No answer from the broker (keep-alive)', 'ETIMEDOUT'));
         return;
       }
       this.write(packet(PINGREQ, 0));
     }, ms);
-    this.ping.unref?.();
+    timers.unref(this.ping);
   }
 
-  /** Sends raw bytes; silently dropped once the connection is closed. */
+  /**
+   * Sends raw bytes; silently dropped once the connection is closed.
+   *
+   * @param {Buffer} buf encoded packet
+   */
   write(buf) {
-    if (this.sock && !this.sock.destroyed && !this.closed) this.sock.write(buf);
+    if (this.sock && !this.sock.destroyed && !this.closed) {
+      this.sock.write(buf);
+    }
   }
 
   /**
    * Subscribes to a topic with QoS 0 (a refusal is reported as `subscribeError`).
+   *
    * @param {string} topic
    */
   subscribe(topic) {
@@ -288,37 +367,47 @@ export class MqttClient extends EventEmitter {
 
   /**
    * Publishes with QoS 0.
+   *
    * @param {string} topic
    * @param {Buffer|string} payload
    * @throws {Error} code `ENOTCONN` if not connected
    */
   publish(topic, payload) {
-    if (!this.connected) throw codedError('Not connected to the broker', 'ENOTCONN');
+    if (!this.connected) {
+      throw codedError('Not connected to the broker', 'ENOTCONN');
+    }
     this.write(packet(PUBLISH, 0, Buffer.concat([mqttString(topic), Buffer.isBuffer(payload) ? payload : Buffer.from(String(payload))])));
   }
 
   /** Closes the connection (polite DISCONNECT first). */
   end() {
-    if (this.closed) return;
-    if (this.connected) this.write(packet(DISCONNECT, 0));
+    if (this.closed) {
+      return;
+    }
+    if (this.connected) {
+      this.write(packet(DISCONNECT, 0));
+    }
     this.fail(null);
   }
 
   /**
    * Closes the connection for good: stops the keep-alive, rejects a pending connect() and emits `close`
    * (with `err`, or null for a regular end). Reconnecting is up to the owner (see bambu/source.js).
+   *
    * @param {Error|null} err
    */
   fail(err) {
-    if (this.closed) return;
+    if (this.closed) {
+      return;
+    }
     this.closed = true;
     this.connected = false;
-    clearInterval(this.ping);
+    timers.clearInterval(this.ping);
     this.sock?.destroy();
     const pending = this.pending;
     this.pending = null;
     if (pending) {
-      clearTimeout(pending.timer);
+      timers.clearTimeout(pending.timer);
       pending.reject(err || codedError('Connection closed by the broker', 'ECONNRESET'));
     }
     this.emit('close', err);

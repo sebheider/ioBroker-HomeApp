@@ -12,12 +12,19 @@ const BUSY = new Set(['EPERM', 'EBUSY', 'EACCES']);
 /** First pause before a busy rename is tried again; it grows with every attempt. */
 const RETRY_DELAY_MS = 25;
 
-/** Blocks the thread for `ms` milliseconds – only for very short waits. */
+/**
+ * Blocks the thread for `ms` milliseconds – only for very short waits.
+ *
+ * @param {number} ms pause in milliseconds
+ */
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /**
  * Writes `data` to `file` and flushes it to the disk, so the following rename never publishes a file
  * whose content is still only in the page cache (a power cut could otherwise leave an empty file).
+ *
+ * @param {string} file path of the file
+ * @param {string|Buffer} data content to write
  */
 function writeDurable(file, data) {
   const fd = fs.openSync(file, 'w');
@@ -38,10 +45,11 @@ function writeDurable(file, data) {
  * never leaves a half-written file behind. With `retries` a rename that fails because the target is busy
  * (EPERM / EBUSY / EACCES) is repeated after a short, growing pause; other errors are thrown right away.
  * If the file cannot be replaced, the temporary file is removed again and the old file stays untouched.
+ *
  * @param {string} file
  * @param {string|Buffer} data
  * @param {{retries?: number}} [opts]
- * @throws the error of the write or of the last rename attempt
+ * @throws {Error} the error of the write or of the last rename attempt
  */
 export function writeFileAtomic(file, data, { retries = 0 } = {}) {
   const tmp = `${file}.tmp`;
@@ -52,7 +60,9 @@ export function writeFileAtomic(file, data, { retries = 0 } = {}) {
         fs.renameSync(tmp, file);
         return;
       } catch (err) {
-        if (attempt >= retries || !BUSY.has(err.code)) throw err;
+        if (attempt >= retries || !BUSY.has(err.code)) {
+          throw err;
+        }
         sleepSync(RETRY_DELAY_MS * (attempt + 1));
       }
     }

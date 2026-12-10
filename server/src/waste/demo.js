@@ -19,6 +19,7 @@ const DEMO_SCHEDULE = [
 /**
  * Sample calendar for the demo mode, relative to today: organic waste weekly and residual waste every
  * other week (both tomorrow first, so the demo shows a hint in the evening), paper and recycling monthly.
+ *
  * @param {Date} [now]
  * @returns {{date: string, summary: string}[]} pickups sorted by date
  */
@@ -29,7 +30,11 @@ export function demoWasteEvents(now = new Date()) {
   const events = [];
   for (let day = 0; day < DEMO_DAYS; day++) {
     const date = addDays(today, day);
-    for (const { every, first, summary } of schedule) if (day % every === first) events.push({ date, summary });
+    for (const { every, first, summary } of schedule) {
+      if (day % every === first) {
+        events.push({ date, summary });
+      }
+    }
   }
   return events;
 }

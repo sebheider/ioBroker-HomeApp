@@ -8,7 +8,13 @@ import { IoBrokerSource } from '../src/iobroker.js';
 
 const result = await discover(objects, read);
 const device = (id) => result.devices.find((d) => d.id === id);
-/** The device a datapoint belongs to. */
+/**
+ * The device a datapoint belongs to.
+ *
+ * @param {string} id datapoint id
+ * @param {Array<{states: Record<string, string>}>} [list] devices to search (default: all discovered devices)
+ * @returns {object|undefined} the device, undefined if none uses the datapoint
+ */
 const byState = (id, list = result.devices) => list.find((d) => Object.values(d.states).includes(id));
 
 test('every datapoint belongs to one device only', () => {
@@ -509,7 +515,9 @@ test('discovery readiness waits for all metadata views and tolerates empty views
     ready = true;
   });
   const answer = async (type, view) => {
-    while (!pending.has(type)) await settle();
+    while (!pending.has(type)) {
+      await settle();
+    }
     pending.get(type)(view);
     await settle();
   };

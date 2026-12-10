@@ -38,13 +38,19 @@ export function fakeAdapter({ states = {}, objects = {}, groups = {}, views = {}
     async getObjectViewAsync(design, type, range) {
       calls.push(['view', design, type, range]);
       const view = views[type] ?? [];
-      if (view instanceof Error) throw view;
-      if (typeof view === 'function') return view();
+      if (view instanceof Error) {
+        throw view;
+      }
+      if (typeof view === 'function') {
+        return view();
+      }
       return { rows: view.map((object) => ({ id: object._id, value: object })) };
     },
     async setForeignStateAsync(id, state, options) {
       calls.push(['set', id, state, options]);
-      if (this.setError) throw this.setError;
+      if (this.setError) {
+        throw this.setError;
+      }
     },
   };
 }

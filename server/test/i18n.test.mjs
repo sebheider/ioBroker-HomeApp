@@ -23,7 +23,13 @@ import {
 } from '../src/i18n/index.js';
 import { connectionLocale } from '../src/app/live.js';
 
-/** Runs `fn` with a temporary server language. */
+/**
+ * Runs `fn` with a temporary server language.
+ *
+ * @param {string} locale server language while `fn` runs
+ * @param {() => unknown} fn the code to run
+ * @returns {unknown} the result of `fn`
+ */
 function withServerLocale(locale, fn) {
   const before = getServerLocale();
   setServerLocale(locale);
@@ -161,7 +167,12 @@ test('every catalog has the same keys, non-empty texts and the same placeholders
   }
 });
 
-/** Every JavaScript file and integration profile (JSON) below server/src. */
+/**
+ * Every JavaScript file and integration profile (JSON) below server/src.
+ *
+ * @param {string} dir folder to search recursively
+ * @returns {string[]} paths of the files
+ */
 function sourceFiles(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
@@ -182,9 +193,13 @@ test('every key the server code names exists in the catalogs, and every catalog 
     // keys are quoted with ' in the code and with " in the profiles
     for (const [, text] of code.matchAll(/['"]([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)['"]/g)) {
       // file names and configuration paths look like keys, too
-      if (!namespaces.has(text.split('.')[0]) || NOT_KEYS.test(text)) continue;
+      if (!namespaces.has(text.split('.')[0]) || NOT_KEYS.test(text)) {
+        continue;
+      }
       used.add(text);
-      if (!Object.hasOwn(CATALOGS.de, text)) missing.push(`${path.relative(src, file)}: ${text}`);
+      if (!Object.hasOwn(CATALOGS.de, text)) {
+        missing.push(`${path.relative(src, file)}: ${text}`);
+      }
     }
   }
   assert.deepEqual(missing, []);

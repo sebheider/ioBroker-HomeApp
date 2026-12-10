@@ -15,6 +15,7 @@ const MINUTE_MS = 60 * 1000;
 
 /**
  * Groups pickups by day; every kind appears once per day. Entries the user ignores are left out.
+ *
  * @param {{date: string, summary: string}[]} events pickups, sorted by date
  * @param {string[]} [hidden] kind keys that are left out
  * @param {ReturnType<typeof compileRules>} [compiled] the user's assignment of entries to kinds
@@ -24,10 +25,14 @@ export function groupByDay(events, hidden = [], compiled = compileRules()) {
   const days = new Map();
   for (const event of events) {
     const kind = classify(event, compiled);
-    if (!kind || hidden.includes(kind.key)) continue;
+    if (!kind || hidden.includes(kind.key)) {
+      continue;
+    }
     const items = days.get(event.date) ?? [];
     const { text, ...rest } = kind;
-    if (!items.some((item) => item.key === kind.key)) items.push({ summary: text, ...rest });
+    if (!items.some((item) => item.key === kind.key)) {
+      items.push({ summary: text, ...rest });
+    }
     days.set(event.date, items);
   }
   return [...days].map(([date, items]) => ({ date, items }));
@@ -35,6 +40,7 @@ export function groupByDay(events, hidden = [], compiled = compileRules()) {
 
 /**
  * The hint of one pickup day.
+ *
  * @param {{date: string, items: object[]}} day
  * @param {'tomorrow'|'today'} when
  * @param {number} since start of the reminder window (ms)
@@ -65,6 +71,7 @@ function wasteHint(day, when, since, severity) {
  * Hints for `now`: on the evening before a pickup from `remindFrom` on, on the pickup day until
  * `remindUntil`. Both hints of a pickup share id and `since` (the opening of the reminder window on the
  * evening before), so a hint dismissed in the evening stays dismissed the next morning.
+ *
  * @param {{date: string, items: object[]}[]} days pickup days (see {@link groupByDay})
  * @param {{remindFrom: string, remindUntil: string, severity: string}} cfg cleaned `waste` section
  * @param {Date} [now]
@@ -80,8 +87,12 @@ export function wasteHints(days, cfg, now = new Date()) {
 
   const hints = [];
   const tomorrow = pickup(addDays(today, 1));
-  if (tomorrow && minutes >= from) hints.push(wasteHint(tomorrow, 'tomorrow', windowStart(tomorrow.date), cfg.severity));
+  if (tomorrow && minutes >= from) {
+    hints.push(wasteHint(tomorrow, 'tomorrow', windowStart(tomorrow.date), cfg.severity));
+  }
   const todays = pickup(today);
-  if (todays && minutes < until) hints.push(wasteHint(todays, 'today', windowStart(todays.date), cfg.severity));
+  if (todays && minutes < until) {
+    hints.push(wasteHint(todays, 'today', windowStart(todays.date), cfg.severity));
+  }
   return hints;
 }

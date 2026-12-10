@@ -21,16 +21,24 @@ const DEMO_COVER_MAX_AGE_S = 86400;
 
 /**
  * Registers the Spotify routes.
+ *
  * @param {import('express').Express} app
  * @param {import('./index.js').ApiDeps} deps uses `store`, `spotify`, `broadcast` and `demoCoverSvg`
  */
 export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCoverSvg }) {
-  /** JSON answer of a Spotify call; client errors keep their status (and Retry-After), the rest is a 502. */
+  /**
+   * JSON answer of a Spotify call; client errors keep their status (and Retry-After), the rest is a 502.
+   *
+   * @param {(req: import('express').Request) => unknown} fn the Spotify call; its (awaited) result is the answer
+   * @returns {(req: import('express').Request, res: import('express').Response) => Promise<void>} route handler
+   */
   const spotifyJson = (fn) => async (req, res) => {
     try {
       res.json(await fn(req));
     } catch (err) {
-      if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
+      if (err.retryAfter) {
+        res.set('Retry-After', String(err.retryAfter));
+      }
       res.status(err.status >= 400 && err.status < 500 ? err.status : 502).json({ error: errorText(err) });
     }
   };
@@ -41,11 +49,23 @@ export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCove
     broadcast({ t: 'config' });
   };
 
-  /** Back to the Spotify tab of the settings; baseUrl keeps the mount prefix of the web extension (/homeapp). */
+  /**
+   * Back to the Spotify tab of the settings; baseUrl keeps the mount prefix of the web extension (/homeapp).
+   *
+   * @param {import('express').Request} req the request
+   * @param {import('express').Response} res the response
+   * @param {Record<string, string>} params query parameters reporting the outcome (e.g. `{spotify: 'connected'}`)
+   */
   const backToSettings = (req, res, params) =>
     res.redirect(`${req.baseUrl}/?${new URLSearchParams({ tab: 'spotify', ...params })}#settings`);
 
-  /** Redirect that reports a failed login with its text in the language of the request. */
+  /**
+   * Redirect that reports a failed login with its text in the language of the request.
+   *
+   * @param {import('express').Request} req the request
+   * @param {import('express').Response} res the response
+   * @param {unknown} err the error of the login
+   */
   const loginFailed = (req, res, err) => backToSettings(req, res, { spotify: 'error', message: errorText(err).format(req.locale) });
 
   app.get('/api/spotify', (_req, res) => res.json(spotify.current()));
@@ -90,13 +110,17 @@ export function registerSpotifyRoutes(app, { store, spotify, broadcast, demoCove
   app.get('/api/spotify/callback', async (req, res) => {
     try {
       const login = await spotify.finishLogin(req.query);
-      if (login.clientId !== store.effective.spotify.clientId) throw new LocalizedError('spotify.clientIdChanged');
+      if (login.clientId !== store.effective.spotify.clientId) {
+        throw new LocalizedError('spotify.clientIdChanged');
+      }
       store.setSpotifyAuth({ refreshToken: login.refreshToken, account: login.account });
       loginChanged();
       backToSettings(req, res, { spotify: 'connected' });
     } catch (err) {
       console.warn(`[Spotify] login failed: ${err.message}`);
-      if (err.cause) console.warn(err.cause);
+      if (err.cause) {
+        console.warn(err.cause);
+      }
       loginFailed(req, res, err);
     }
   });

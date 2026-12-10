@@ -161,5 +161,10 @@ const list = [
 /** ioBroker objects as `discover()` expects them (id -> object). */
 export const objects = new Map(list.map((o) => [o.id, o]));
 
-/** Fake state reader: the Daikin air conditioner and the mower have a name state. */
+/**
+ * Fake state reader: the Daikin air conditioner and the mower have a name state.
+ *
+ * @param {string} id state id
+ * @returns {Promise<string|undefined>} the value of the state, undefined for all others
+ */
 export const read = async (id) => ({ [`${DAIKIN_AC}.climateControl.name`]: 'Büro', [`${NAVIMOW}.general.name`]: 'Navimow i105' })[id];

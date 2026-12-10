@@ -43,29 +43,42 @@ const MODEL_NAMES = Object.freeze({ A1MINI: 'A1 mini', H2DPRO: 'H2D Pro', X1C: '
 /**
  * Model code (X1C, P1S, A1MINI …) from the modules of `get_version`: the product name of newer firmware,
  * otherwise the hardware version and project name of the main board.
+ *
  * @param {unknown} modules `info.module` of the `get_version` answer
  * @returns {string|null} null if unknown
  */
 export function modelFromModules(modules) {
   const list = Array.isArray(modules) ? modules.filter(isObj) : [];
   const product = list.find((m) => Object.hasOwn(PRODUCTS, m.product_name));
-  if (product) return PRODUCTS[product.product_name];
+  if (product) {
+    return PRODUCTS[product.product_name];
+  }
   const board = list.find((m) => String(m.hw_ver || '').startsWith('AP0'));
-  if (!board) return null;
-  if (board.hw_ver === 'AP02') return 'X1E';
-  if (Object.hasOwn(PROJECTS, board.project_name)) return PROJECTS[board.project_name];
-  if (board.hw_ver === 'AP05' && board.name === 'rv1126') return 'X1C';
+  if (!board) {
+    return null;
+  }
+  if (board.hw_ver === 'AP02') {
+    return 'X1E';
+  }
+  if (Object.hasOwn(PROJECTS, board.project_name)) {
+    return PROJECTS[board.project_name];
+  }
+  if (board.hw_ver === 'AP05' && board.name === 'rv1126') {
+    return 'X1C';
+  }
   return null;
 }
 
 /**
  * Display name of a model code: `A1MINI` -> `A1 mini`.
+ *
  * @param {string} code
  */
 export const modelName = (code) => MODEL_NAMES[code] ?? code;
 
 /**
  * Firmware version (module `ota`) from `get_version`.
+ *
  * @param {unknown} modules `info.module` of the `get_version` answer
  * @returns {string|null}
  */

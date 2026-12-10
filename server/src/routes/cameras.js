@@ -24,7 +24,9 @@ export function registerCameraRoutes(app, { store, demo, surveillance, streams, 
     try {
       if (store.isDemo) {
         const svg = demo.cameraSvg(id);
-        if (!svg) return res.status(404).end();
+        if (!svg) {
+          return res.status(404).end();
+        }
         return res.type('image/svg+xml').send(svg);
       }
       const snapshot = await surveillance.snapshot(id, String(req.query.q || DEFAULT_QUALITY));
@@ -35,7 +37,9 @@ export function registerCameraRoutes(app, { store, demo, surveillance, streams, 
   });
 
   app.get('/api/cameras/:id/stream', async (req, res) => {
-    if (store.isDemo) return fail(res, 404, 'cameras.noLiveStreamInDemo');
+    if (store.isDemo) {
+      return fail(res, 404, 'cameras.noLiveStreamInDemo');
+    }
     try {
       const id = String(req.params.id);
       await streams.attach(`camera:${id}`, () => surveillance.openStream(id), req, res);

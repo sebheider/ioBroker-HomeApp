@@ -37,21 +37,32 @@ const allIds = () => ({ startkey: '', endkey: '\u9999' });
 
 /**
  * Converts a value of the UI to the type of the target object, so a switch never writes "true" as text.
+ *
  * @param {unknown} value
  * @param {string|undefined} type `common.type` of the object
  * @returns {unknown} the converted value (unchanged for unknown types and non-numeric numbers)
  */
 export function coerce(value, type) {
-  if (type === 'boolean') return value === true || value === 1 || value === '1' || value === 'true';
+  if (type === 'boolean') {
+    return value === true || value === 1 || value === '1' || value === 'true';
+  }
   if (type === 'number') {
     const n = Number(value);
     return Number.isFinite(n) ? n : value;
   }
-  if (type === 'string') return String(value);
+  if (type === 'string') {
+    return String(value);
+  }
   return value;
 }
 
-/** Search entry of a state object (what the datapoint search and the settings show). */
+/**
+ * Search entry of a state object (what the datapoint search and the settings show).
+ *
+ * @param {string} id state id
+ * @param {Partial<ioBroker.StateCommon>} [common] `common` of the state object
+ * @returns {object} the search entry
+ */
 function searchEntry(id, common = {}) {
   return {
     id,
@@ -66,10 +77,20 @@ function searchEntry(id, common = {}) {
   };
 }
 
-/** True for js-controller's permission error, however it is wrapped. */
+/**
+ * True for js-controller's permission error, however it is wrapped.
+ *
+ * @param {unknown} err thrown value
+ * @returns {boolean} true for a missing permission
+ */
 const isPermissionError = (err) => String(err?.message ?? err).includes(PERMISSION_ERROR);
 
-/** Status text for an object list that could not be loaded. */
+/**
+ * Status text for an object list that could not be loaded.
+ *
+ * @param {unknown} err thrown value
+ * @returns {import('./i18n/index.js').I18nText} the localized status text
+ */
 const objectsNotLoaded = (err) => errorText(new LocalizedError('iobroker.objectsNotLoaded', { error: errorText(err) }));
 
 /** States of ioBroker, read and written through the adapter object of the web adapter. */
@@ -131,11 +152,14 @@ export class IoBrokerSource extends EventEmitter {
     this.states.clear();
     const subscribed = [...this.#subscribed];
     this.#subscribed.clear();
-    if (subscribed.length && this.#adapter) this.#enqueue(() => this.#adapter.unsubscribeForeignStatesAsync(subscribed));
+    if (subscribed.length && this.#adapter) {
+      this.#enqueue(() => this.#adapter.unsubscribeForeignStatesAsync(subscribed));
+    }
   }
 
   /**
    * Sets the state ids the configuration needs and brings the subscriptions in line.
+   *
    * @param {Iterable<string>} ids
    */
   setIds(ids) {
@@ -146,15 +170,23 @@ export class IoBrokerSource extends EventEmitter {
   /**
    * A state changed in ioBroker (called by the `stateChange()` of the web extension for every change web
    * receives, also of ids subscribed by others – only the wanted ones are kept).
+   *
    * @param {string} id
    * @param {ioBroker.State|null|undefined} state
    */
   onStateChange(id, state) {
-    if (!this.connected || !state || !this.wanted.has(id)) return;
+    if (!this.connected || !state || !this.wanted.has(id)) {
+      return;
+    }
     this.#applyState(id, state);
   }
 
-  /** Runs one subscription change after the previous one; failures are reported in the status. */
+  /**
+   * Runs one subscription change after the previous one; failures are reported in the status.
+   *
+   * @param {() => Promise<unknown>} task the subscription change
+   * @returns {Promise<unknown>} the queue including this change
+   */
   #enqueue(task) {
     this.#subscriptionQueue = this.#subscriptionQueue.then(task).catch((err) => {
       this.error = errorText(err);
@@ -165,29 +197,46 @@ export class IoBrokerSource extends EventEmitter {
 
   /** Subscribes and reads the newly wanted ids, unsubscribes the ones no longer needed. */
   #sync() {
-    if (!this.connected) return;
+    if (!this.connected) {
+      return;
+    }
     const generation = this.#generation;
     const added = [...this.wanted].filter((id) => !this.#subscribed.has(id));
     const removed = [...this.#subscribed].filter((id) => !this.wanted.has(id));
-    for (const id of added) this.#subscribed.add(id);
+    for (const id of added) {
+      this.#subscribed.add(id);
+    }
     for (const id of removed) {
       this.#subscribed.delete(id);
       this.states.delete(id);
     }
-    if (removed.length) this.#enqueue(() => this.#adapter.unsubscribeForeignStatesAsync(removed));
-    if (!added.length) return;
+    if (removed.length) {
+      this.#enqueue(() => this.#adapter.unsubscribeForeignStatesAsync(removed));
+    }
+    if (!added.length) {
+      return;
+    }
     this.#enqueue(async () => {
       await this.#adapter.subscribeForeignStatesAsync(added);
       const values = (await this.#adapter.getForeignStatesAsync(added)) ?? {};
-      if (generation !== this.#generation) return;
+      if (generation !== this.#generation) {
+        return;
+      }
       for (const [id, state] of Object.entries(values)) {
         // a change that arrived in between is newer than the value read here
-        if (state && this.wanted.has(id) && !this.states.has(id)) this.#applyState(id, state);
+        if (state && this.wanted.has(id) && !this.states.has(id)) {
+          this.#applyState(id, state);
+        }
       }
     });
   }
 
-  /** Stores a state and emits `state`. */
+  /**
+   * Stores a state and emits `state`.
+   *
+   * @param {string} id state id
+   * @param {ioBroker.State} state the state from ioBroker
+   */
   #applyState(id, state) {
     const entry = { val: state.val, ts: state.ts || Date.now(), ack: Boolean(state.ack) };
     this.states.set(id, entry);
@@ -198,13 +247,20 @@ export class IoBrokerSource extends EventEmitter {
    * Loads the object list of the installation (datapoint search, discovery, value types) unless it is
    * fresh. Concurrent calls share one load; the promise is also available as `discoveryReady`. Failures are
    * reported in the status, the promise never rejects.
+   *
    * @param {{force?: boolean}} [options] `force`: load even if the list is fresh
    * @returns {Promise<void>}
    */
   refreshObjects({ force = false } = {}) {
-    if (!this.#adapter) return Promise.resolve();
-    if (this.#objectsLoading) return this.#objectsLoading;
-    if (!force && Date.now() - this.#objectsLoadedAt < OBJECTS_MAX_AGE_MS) return Promise.resolve();
+    if (!this.#adapter) {
+      return Promise.resolve();
+    }
+    if (this.#objectsLoading) {
+      return this.#objectsLoading;
+    }
+    if (!force && Date.now() - this.#objectsLoadedAt < OBJECTS_MAX_AGE_MS) {
+      return Promise.resolve();
+    }
     this.#objectsLoading = this.#loadObjects().finally(() => {
       this.#objectsLoading = null;
     });
@@ -230,10 +286,15 @@ export class IoBrokerSource extends EventEmitter {
       this.objects = objects;
       this.discoveryObjects = discovery;
       this.#objectsLoadedAt = Date.now();
-      if (failed) this.error = objectsNotLoaded(failed);
-      else if (this.connected) this.error = null;
+      if (failed) {
+        this.error = objectsNotLoaded(failed);
+      } else if (this.connected) {
+        this.error = null;
+      }
       this.emit('objects');
-      if (failed) this.emit('connection');
+      if (failed) {
+        this.emit('connection');
+      }
     } catch (err) {
       this.error = objectsNotLoaded(err);
       this.emit('connection');
@@ -242,13 +303,17 @@ export class IoBrokerSource extends EventEmitter {
 
   /**
    * Adds the channel, device and enum objects to `discovery`. A type that can not be read is skipped.
+   *
+   * @param {Map<string, object>} discovery object list of the discovery (changed in place)
    * @returns {Promise<unknown>} the first error, or null
    */
   async #addDiscoveryObjects(discovery) {
     let failed = null;
     for (const type of DISCOVERY_TYPES) {
       try {
-        for (const row of await this.#objectView(type)) discovery.set(row.id, { ...row.value, _id: row.id, type });
+        for (const row of await this.#objectView(type)) {
+          discovery.set(row.id, { ...row.value, _id: row.id, type });
+        }
       } catch (err) {
         failed ??= err;
       }
@@ -256,18 +321,26 @@ export class IoBrokerSource extends EventEmitter {
     return failed;
   }
 
-  /** Rows (`{id, value}`) of the `system` object view of one object type. */
+  /**
+   * Rows (`{id, value}`) of the `system` object view of one object type.
+   *
+   * @param {string} type object type (`state`, `channel`, `device`, `enum`)
+   * @returns {Promise<Array<{id: string, value: ioBroker.Object}>>} the rows
+   */
   async #objectView(type) {
     return (await this.#adapter.getObjectViewAsync('system', type, allIds()))?.rows ?? [];
   }
 
   /**
    * Current value of any state (the discovery reads names and values with it).
+   *
    * @param {string} id
    * @returns {Promise<unknown>} the value, or undefined if it can not be read
    */
   async read(id) {
-    if (!this.#adapter) return undefined;
+    if (!this.#adapter) {
+      return undefined;
+    }
     try {
       return (await this.#adapter.getForeignStateAsync(id))?.val;
     } catch {
@@ -277,6 +350,7 @@ export class IoBrokerSource extends EventEmitter {
 
   /**
    * Datapoint search over id and name (all terms must match); refreshes an outdated object list in the background.
+   *
    * @param {unknown} q search terms
    * @param {number} [limit]
    */
@@ -287,6 +361,7 @@ export class IoBrokerSource extends EventEmitter {
 
   /**
    * Writes a command (`ack: false`) with the rights of `user`; the value is converted to the object's type.
+   *
    * @param {string} id
    * @param {unknown} value
    * @param {{user?: string}} [options] `user`: ioBroker user id whose rights apply (e.g. `system.user.admin`)
@@ -294,12 +369,16 @@ export class IoBrokerSource extends EventEmitter {
    *   `iobroker.writeDenied` (403) when js-controller refuses the write for missing rights
    */
   async set(id, value, { user } = {}) {
-    if (!this.#adapter || !this.connected) throw new LocalizedError('iobroker.notAvailable', {}, { status: 503 });
+    if (!this.#adapter || !this.connected) {
+      throw new LocalizedError('iobroker.notAvailable', {}, { status: 503 });
+    }
     const type = this.objects.get(id)?.type ?? (await this.#adapter.getForeignObjectAsync(id))?.common?.type;
     try {
       await this.#adapter.setForeignStateAsync(id, { val: coerce(value, type), ack: false }, user ? { user } : undefined);
     } catch (err) {
-      if (isPermissionError(err)) throw new LocalizedError('iobroker.writeDenied', {}, { status: 403, cause: err });
+      if (isPermissionError(err)) {
+        throw new LocalizedError('iobroker.writeDenied', {}, { status: 403, cause: err });
+      }
       throw err;
     }
   }
@@ -308,6 +387,7 @@ export class IoBrokerSource extends EventEmitter {
    * Finds out for each id whether `userId` may write it: administrators may write everything, everybody else
    * needs a group with "state write" and the write bit of the object ACL that applies to them.
    * Reads only: the groups of the user and the `acl` of the objects.
+   *
    * @param {string[]} ids
    * @param {string} userId e.g. `system.user.admin`
    * @returns {Promise<{userId: string, groups: string[], groupsAllowWrite: boolean, items: object[]}>}
@@ -315,7 +395,9 @@ export class IoBrokerSource extends EventEmitter {
    * @throws {LocalizedError} `iobroker.notAvailable` (503) without an adapter
    */
   async checkWriteAccess(ids, userId) {
-    if (!this.#adapter) throw new LocalizedError('iobroker.notAvailable', {}, { status: 503 });
+    if (!this.#adapter) {
+      throw new LocalizedError('iobroker.notAvailable', {}, { status: 503 });
+    }
     const groupObjects = Object.values((await this.#adapter.getForeignObjectsAsync('system.group.*', 'group')) ?? {});
     const mine = groupObjects.filter((group) => (group?.common?.members ?? []).includes(userId));
     const groups = mine.map((group) => group._id);
@@ -328,18 +410,23 @@ export class IoBrokerSource extends EventEmitter {
       return { id, found: Boolean(object), owner: acl?.owner, ownerGroup: acl?.ownerGroup, state: acl?.state, ...access };
     };
     const items = [];
-    for (let i = 0; i < ids.length; i += ACL_BATCH) items.push(...(await Promise.all(ids.slice(i, i + ACL_BATCH).map(verdict))));
+    for (let i = 0; i < ids.length; i += ACL_BATCH) {
+      items.push(...(await Promise.all(ids.slice(i, i + ACL_BATCH).map(verdict))));
+    }
     return { userId, groups, groupsAllowWrite, items };
   }
 
   /**
    * Whether `userId` is an ioBroker administrator: the user `admin` or a member of the group
    * `administrator` (see app/access.js). Without ioBroker or without a user (development server) true.
+   *
    * @param {string|undefined} userId e.g. `system.user.anna`
    * @returns {Promise<boolean>}
    */
   async isAdministrator(userId) {
-    if (!this.#adapter || !userId) return true;
+    if (!this.#adapter || !userId) {
+      return true;
+    }
     if (!this.#groups.list || Date.now() - this.#groups.at > GROUPS_MAX_AGE_MS) {
       const list = Object.values((await this.#adapter.getForeignObjectsAsync('system.group.*', 'group')) ?? {});
       this.#groups = { at: Date.now(), list };
@@ -351,11 +438,14 @@ export class IoBrokerSource extends EventEmitter {
   /**
    * The instances of the given ioBroker adapters and whether they run, e.g. for `navimow`:
    * `[{ id: 'navimow.0', enabled: true, alive: true }]`. Adapters without an instance get an empty list.
+   *
    * @param {string[]} adapters adapter names
    * @returns {Promise<Map<string, {id: string, enabled: boolean, alive: boolean}[]>|null>} null without ioBroker
    */
   async adapterInstances(adapters) {
-    if (!this.#adapter) return null;
+    if (!this.#adapter) {
+      return null;
+    }
     const wanted = new Set(adapters);
     const prefix = 'system.adapter.';
     const view = await this.#adapter.getObjectViewAsync('system', 'instance', { startkey: prefix, endkey: `${prefix}\u9999` });

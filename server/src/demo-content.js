@@ -72,6 +72,7 @@ const THERMOSTAT_OPTIONS = { min: 5, max: 30, step: 0.5 };
 
 /**
  * Builds a demo device whose datapoints are named `demo.0.<id>.<key>`.
+ *
  * @param {string} id device id
  * @param {string} type device type (light, thermostat, blind, ...)
  * @param {string} name display name
@@ -90,7 +91,12 @@ const dev = (id, type, name, room, keys, options = {}, extra = {}) => ({
   ...extra,
 });
 
-/** Rooms of the demo installation. */
+/**
+ * Rooms of the demo installation.
+ *
+ * @param {(key: string) => string} t catalog text in the language of the demo
+ * @returns {Array<{id: string, name: string, icon: string, floor: number}>} the rooms
+ */
 function demoRooms(t) {
   return [
     { id: 'wohnzimmer', name: t('names.livingRoom'), icon: 'sofa', floor: 0 },
@@ -103,7 +109,12 @@ function demoRooms(t) {
   ];
 }
 
-/** Devices of the demo installation. */
+/**
+ * Devices of the demo installation.
+ *
+ * @param {(key: string) => string} t catalog text in the language of the demo
+ * @returns {object[]} the devices
+ */
 function demoDevices(t) {
   const dimmable = { brightnessMax: 100 };
   const climate = {
@@ -166,7 +177,13 @@ function demoDevices(t) {
   ];
 }
 
-/** Scenes of the demo installation; "all off" and "good night" switch off every light. */
+/**
+ * Scenes of the demo installation; "all off" and "good night" switch off every light.
+ *
+ * @param {(key: string) => string} t catalog text in the language of the demo
+ * @param {Array<{type: string, states: Record<string, string>}>} devices the demo devices (see demoDevices)
+ * @returns {object[]} the scenes
+ */
 function demoScenes(t, devices) {
   const lightIds = devices.filter((d) => d.type === 'light').map((d) => d.states.power);
   const s = (state, value) => ({ state, value });
@@ -201,7 +218,12 @@ function demoScenes(t, devices) {
   ];
 }
 
-/** Cameras of the demo installation (pictures are drawn by DemoSource#cameraSvg). */
+/**
+ * Cameras of the demo installation (pictures are drawn by DemoSource#cameraSvg).
+ *
+ * @param {(key: string) => string} t catalog text in the language of the demo
+ * @returns {object[]} the cameras
+ */
 function demoCameras(t) {
   const camera = (id, name) => ({
     id,
@@ -222,6 +244,9 @@ function demoCameras(t) {
 /**
  * Sample notifications (same shape as `alerts` in the configuration, see alerts.js). Their messages keep
  * the `{value}` placeholder of the alert rules; it is filled in when the alert fires.
+ *
+ * @param {(key: string) => string} t catalog text in the language of the demo
+ * @returns {object[]} the alert rules
  */
 function demoAlerts(t) {
   const alert = (id, name, state, op, value, severity, message, view, room = '', extra = {}) => ({
@@ -284,6 +309,7 @@ function demoAlerts(t) {
 
 /**
  * The complete demo installation (fresh objects on every call, so callers may modify them).
+ *
  * @param {string} [locale] language of the names and texts (default: the server language)
  * @returns {{rooms: object[], devices: object[], energy: object, scenes: object[], cameras: object[], alerts: object[],
  *   weatherStates: Record<string, string>}}
@@ -352,23 +378,34 @@ const ENERGY_START = { production: 0, consumption: 800, grid: 800, battery: 0, b
 
 /**
  * Start values of all demo datapoints.
+ *
  * @returns {Record<string, unknown>} state id -> value
  */
 export function demoInitialStates() {
   const { devices, energy, cameras } = demoContent();
   const values = {};
   const set = (device, key, val) => {
-    if (device.states[key]) values[device.states[key]] = val;
+    if (device.states[key]) {
+      values[device.states[key]] = val;
+    }
   };
   for (const d of devices) {
     // lights start switched off with a warm white
-    if (d.type === 'light') Object.entries({ power: false, brightness: 80, color: '#ffd9a0' }).forEach(([k, v]) => set(d, k, v));
+    if (d.type === 'light') {
+      Object.entries({ power: false, brightness: 80, color: '#ffd9a0' }).forEach(([k, v]) => set(d, k, v));
+    }
     const thermostat = THERMOSTAT_START[d.id];
-    if (thermostat) Object.entries({ current: thermostat[0], target: thermostat[1], valve: 20 }).forEach(([k, v]) => set(d, k, v));
+    if (thermostat) {
+      Object.entries({ current: thermostat[0], target: thermostat[1], valve: 20 }).forEach(([k, v]) => set(d, k, v));
+    }
     Object.entries(DEVICE_START[d.id] ?? {}).forEach(([k, v]) => set(d, k, v));
   }
-  for (const [k, v] of Object.entries(ENERGY_START)) values[energy.states[k]] = v;
-  for (const [k, v] of Object.entries(DEMO_WEATHER)) values[`${P}.weather.${k}`] = v;
+  for (const [k, v] of Object.entries(ENERGY_START)) {
+    values[energy.states[k]] = v;
+  }
+  for (const [k, v] of Object.entries(DEMO_WEATHER)) {
+    values[`${P}.weather.${k}`] = v;
+  }
   for (const c of cameras) {
     values[c.motionState] = false;
     values[c.peopleState] = false;

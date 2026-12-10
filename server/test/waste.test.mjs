@@ -284,7 +284,7 @@ test('unusable uploads are refused with a reason', () => {
     (err) => err.status === 400 && /iCalendar/.test(err.message),
   );
   assert.throws(() => svc.importFile({ name: 'x.ics', content: 'BEGIN:VCALENDAR\r\nEND:VCALENDAR' }), /no collection dates/);
-  assert.throws(() => svc.importFile({ name: 'x.ics', content: 'BEGIN:VCALENDAR' + ' '.repeat(900_001) }), /too large/);
+  assert.throws(() => svc.importFile({ name: 'x.ics', content: `BEGIN:VCALENDAR${' '.repeat(900_001)}` }), /too large/);
   assert.equal(svc.importFile({ content: SAMPLE }).file.name, 'calendar.ics');
   svc.stop();
 });

@@ -7,6 +7,7 @@
  * is opened or closed.
  */
 import { DEMO_KIOSK_ID, demoKioskReport, demoRadarFrame } from '../kiosk.js';
+import * as timers from '../util/timers.js';
 
 /** Report interval of the simulated agent (a real one reports every few seconds). */
 const REPORT_MS = 10000;
@@ -35,14 +36,15 @@ export class DemoKiosk {
 
   /**
    * Starts the simulated agent in demo mode and removes it otherwise.
+   *
    * @param {boolean} demo whether the demo mode is active
    */
   configure(demo) {
-    clearInterval(this.reportTimer);
+    timers.clearInterval(this.reportTimer);
     this.reportTimer = null;
     if (demo) {
       this.report();
-      this.reportTimer = setInterval(() => this.report(), REPORT_MS);
+      this.reportTimer = timers.setInterval(() => this.report(), REPORT_MS);
     } else {
       this.kiosk.remove(DEMO_KIOSK_ID);
     }
@@ -53,17 +55,17 @@ export class DemoKiosk {
   syncRadar() {
     const run = this.kiosk.radarWatched && this.store.isDemo;
     if (run && !this.radarTimer) {
-      this.radarTimer = setInterval(() => this.kiosk.radar(DEMO_KIOSK_ID, demoRadarFrame(Date.now(), this.radarLimit())), RADAR_MS);
+      this.radarTimer = timers.setInterval(() => this.kiosk.radar(DEMO_KIOSK_ID, demoRadarFrame(Date.now(), this.radarLimit())), RADAR_MS);
     } else if (!run && this.radarTimer) {
-      clearInterval(this.radarTimer);
+      timers.clearInterval(this.radarTimer);
       this.radarTimer = null;
     }
   }
 
   /** Stops the reports and the live radar (when the extension stops). */
   stop() {
-    clearInterval(this.reportTimer);
-    clearInterval(this.radarTimer);
+    timers.clearInterval(this.reportTimer);
+    timers.clearInterval(this.radarTimer);
     this.reportTimer = null;
     this.radarTimer = null;
   }

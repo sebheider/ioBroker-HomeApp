@@ -18,7 +18,12 @@ import { isOn, searchObjects } from '../src/util/states.js';
 import { escapeRegExp } from '../src/util/text.js';
 import { nextDelay } from '../src/util/timers.js';
 
-/** `texts` rendered as they reach a phone or a wall display, once with each server language. */
+/**
+ * `texts` rendered as they reach a phone or a wall display, once with each server language.
+ *
+ * @param {Array<string|import('../src/i18n/index.js').I18nText>} texts plain or localized texts
+ * @returns {Record<string, string[]>} the rendered texts by server language (`de`, `en`)
+ */
 function inServerLanguages(texts) {
   const before = getServerLocale();
   const rendered = {};
@@ -219,7 +224,9 @@ test('writeFileAtomic replaces the file and retries a busy rename', (t) => {
   let calls = 0;
   const busy = (code, times) => (from, to) => {
     calls++;
-    if (calls <= times) throw Object.assign(new Error(`${code}: rename failed`), { code });
+    if (calls <= times) {
+      throw Object.assign(new Error(`${code}: rename failed`), { code });
+    }
     return rename(from, to);
   };
   let mocked = t.mock.method(fs, 'renameSync', busy('EPERM', 2));

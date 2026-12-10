@@ -33,6 +33,7 @@ const AUTH_ERRORS = Object.freeze({
 
 /**
  * Form parameters of a login request.
+ *
  * @param {{account: string, password: string, deviceId?: string}} credentials
  * @param {{version: number, otp?: string|null}} options `version`: highest version the station offers,
  *   `otp`: one-time 2-factor code (replaces a stored device id: DSM issues a new one)
@@ -48,13 +49,18 @@ export function loginParams({ account, password, deviceId }, { version, otp = nu
     session: 'SurveillanceStation',
     format: 'sid',
   };
-  if (otp) return { ...params, otp_code: otp, enable_device_token: 'yes', device_name: DEVICE_NAME };
-  if (deviceId) return { ...params, device_id: deviceId, device_name: DEVICE_NAME };
+  if (otp) {
+    return { ...params, otp_code: otp, enable_device_token: 'yes', device_name: DEVICE_NAME };
+  }
+  if (deviceId) {
+    return { ...params, device_id: deviceId, device_name: DEVICE_NAME };
+  }
   return params;
 }
 
 /**
  * The error of a rejected login.
+ *
  * @param {unknown} code error code of the answer
  * @returns {LocalizedError & {fatal: boolean}} `fatal` is set for credential and policy problems: retrying
  *   them is pointless and would trigger the auto-block of DSM

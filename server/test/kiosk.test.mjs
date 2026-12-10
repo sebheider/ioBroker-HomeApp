@@ -192,7 +192,9 @@ test('event stream pushes wakes to the agents', async (t) => {
   const decoder = new TextDecoder();
   let text = '';
   const until = async (re) => {
-    while (!re.test(text)) text += decoder.decode((await reader.read()).value, { stream: true });
+    while (!re.test(text)) {
+      text += decoder.decode((await reader.read()).value, { stream: true });
+    }
   };
   await until(/retry: 5000/);
   const w = hub.wake({ reason: 'alert', severity: 'alarm', title: 'Wasser im Keller' });
@@ -330,7 +332,9 @@ test('event stream asks the agents for live radar frames', async (t) => {
   let text = '';
   const count = () => text.split('data: {"type":"radar"}\n\n').length - 1;
   const until = async (n) => {
-    while (count() < n) text += decoder.decode((await reader.read()).value, { stream: true });
+    while (count() < n) {
+      text += decoder.decode((await reader.read()).value, { stream: true });
+    }
   };
   await until(1); // already watched when the agent connects
   hub.watchRadar(false);
@@ -356,8 +360,11 @@ test('demo radar: a visitor comes and goes, the report matches the live frame', 
     const report = demoKioskReport(now).sensors;
     assert.equal(report.presence, f.presence);
     assert.equal(report.moving, Boolean(f.moving));
-    if (f.presence) seen.presence++;
-    else seen.empty++;
+    if (f.presence) {
+      seen.presence++;
+    } else {
+      seen.empty++;
+    }
     if (f.moving) {
       seen.moving++;
       assert.ok(f.moving.distance >= 60 && f.moving.distance <= 460);
@@ -365,7 +372,9 @@ test('demo radar: a visitor comes and goes, the report matches the live frame', 
       const g = Math.min(8, Math.floor(f.moving.distance / 75));
       assert.ok(f.gates.moving[g] > 25);
     }
-    if (f.still) seen.still++;
+    if (f.still) {
+      seen.still++;
+    }
     // beyond the presence limit a visitor is shown, but is no presence (like a real agent)
     const near = demoRadarFrame(now, 200);
     assert.equal(

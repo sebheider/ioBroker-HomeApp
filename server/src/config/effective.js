@@ -25,6 +25,7 @@ const SECRET_FLAGS = [
  * Effective configuration: the stored values; in demo mode the sample installation (worded in the server
  * language) replaces rooms, devices, energy, scenes, cameras and the weather station. Switched-off modules
  * drop what belongs to them.
+ *
  * @param {object} raw stored configuration
  * @param {import('../extensions/registry.js').ExtensionRegistry|null} extensions installed external modules
  * @returns {object} a new object (`raw` is not modified)
@@ -43,10 +44,16 @@ export function buildEffective(raw, extensions) {
     cfg.cameras = demo.cameras;
     cfg.weather = { ...cfg.weather, states: demo.weatherStates };
     // sample notifications, unless the user already defined own ones
-    if (!cfg.alerts.length) cfg.alerts = demo.alerts;
+    if (!cfg.alerts.length) {
+      cfg.alerts = demo.alerts;
+    }
   }
-  if (!cfg.modules.weather) cfg.weather.enabled = false;
-  if (!cfg.modules.mower) cfg.devices = cfg.devices.filter((device) => device.type !== 'mower');
+  if (!cfg.modules.weather) {
+    cfg.weather.enabled = false;
+  }
+  if (!cfg.modules.mower) {
+    cfg.devices = cfg.devices.filter((device) => device.type !== 'mower');
+  }
   return cfg;
 }
 
@@ -54,6 +61,7 @@ export function buildEffective(raw, extensions) {
  * Every state id a configuration refers to (devices, energy, weather, camera motion states, scene actions,
  * alerts, ventilation advice, datapoints of enabled external modules). Local kiosk datapoints
  * (homeapp.kiosk.*) are included; they are not requested from ioBroker.
+ *
  * @param {object} cfg effective configuration
  * @param {import('../extensions/registry.js').ExtensionRegistry|null} extensions
  * @returns {Set<string>}
@@ -61,15 +69,25 @@ export function buildEffective(raw, extensions) {
 export function collectStateIds(cfg, extensions) {
   const ids = new Set();
   const add = (id) => id && ids.add(id);
-  for (const device of cfg.devices) Object.values(device.states || {}).forEach(add);
+  for (const device of cfg.devices) {
+    Object.values(device.states || {}).forEach(add);
+  }
   Object.values(cfg.energy?.states || {}).forEach(add);
-  if (cfg.modules?.weather !== false) Object.values(cfg.weather?.states || {}).forEach(add);
+  if (cfg.modules?.weather !== false) {
+    Object.values(cfg.weather?.states || {}).forEach(add);
+  }
   for (const camera of cfg.cameras) {
     add(camera.motionState);
     add(camera.peopleState);
   }
-  for (const scene of cfg.scenes) for (const action of scene.actions || []) add(action.state);
-  for (const alert of cfg.alerts || []) add(alert.state);
+  for (const scene of cfg.scenes) {
+    for (const action of scene.actions || []) {
+      add(action.state);
+    }
+  }
+  for (const alert of cfg.alerts || []) {
+    add(alert.state);
+  }
   ventilationStateIds(cfg).forEach(add);
   extensions?.stateIds(cfg.extensions).forEach(add);
   return ids;
@@ -79,6 +97,7 @@ export function collectStateIds(cfg, extensions) {
  * Replaces the secrets of a configuration (in place) by flags: `passwordSet` / `deviceIdSet` /
  * `apiKeySet` / `accessCodeSet` / `connected` / `userSet` / `tokenSet` tell the browser whether a value
  * exists without revealing it.
+ *
  * @param {object} cfg a copy of the stored or effective configuration
  * @returns {object} `cfg`
  */

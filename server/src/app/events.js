@@ -29,6 +29,7 @@ const PUSH_SNAPSHOT_QUALITY = 'balanced';
 
 /**
  * Registers every event listener between the integrations (called once at start-up).
+ *
  * @param {ReturnType<import('./context.js').createContext>} ctx
  * @param {EventDeps} deps
  */
@@ -42,7 +43,19 @@ export function wireEvents(ctx, { live, alertFanout, demoKiosk }) {
   wireSpotify(ctx, live, broadcastStatus);
 }
 
-/** Value changes of the state sources and of the wall display sensors. */
+/**
+ * Value changes of the state sources and of the wall display sensors.
+ *
+ * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
+ * @param {import('../iobroker.js').IoBrokerSource} ctx.iobroker ioBroker state source
+ * @param {import('../demo.js').DemoSource} ctx.demo simulated state source of the demo mode
+ * @param {import('../kiosk.js').KioskHub} ctx.kiosk wall display agents and their datapoints
+ * @param {import('../motion.js').MotionHub} ctx.motion motion signals of all sources
+ * @param {import('../alerts.js').AlertMonitor} ctx.alerts user-defined notifications
+ * @param {import('../ventilation.js').VentilationService} ctx.ventilation ventilation advice
+ * @param {ReturnType<import('./live.js').createLivePush>} live push channel to the browsers
+ * @param {() => void} broadcastStatus sends the connection status to every browser
+ */
 function wireStateSources({ iobroker, demo, kiosk, motion, alerts, ventilation }, live, broadcastStatus) {
   // both sources are wired for good; only the active one runs (see apply-config.js)
   for (const source of [iobroker, demo]) {
@@ -62,14 +75,32 @@ function wireStateSources({ iobroker, demo, kiosk, motion, alerts, ventilation }
   });
 }
 
-/** Live radar frames of the wall displays. */
+/**
+ * Live radar frames of the wall displays.
+ *
+ * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
+ * @param {import('../kiosk.js').KioskHub} ctx.kiosk wall display agents and their datapoints
+ * @param {ReturnType<import('./live.js').createLivePush>} live push channel to the browsers
+ * @param {import('./demo-kiosk.js').DemoKiosk} demoKiosk simulated wall display of the demo mode
+ */
 function wireWallDisplays({ kiosk }, live, demoKiosk) {
   kiosk.on('radar', live.sendRadar);
   // the simulated wall display of the demo mode only sends frames while a browser shows the radar page
   kiosk.on('radarWatch', () => demoKiosk.syncRadar());
 }
 
-/** Motion detection: Surveillance Station -> motion hub -> browsers, wall displays and phones. */
+/**
+ * Motion detection: Surveillance Station -> motion hub -> browsers, wall displays and phones.
+ *
+ * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
+ * @param {import('../config.js').ConfigStore} ctx.store configuration store
+ * @param {import('../synology.js').SurveillanceClient} ctx.surveillance Synology Surveillance Station client
+ * @param {import('../motion.js').MotionHub} ctx.motion motion signals of all sources
+ * @param {import('../kiosk.js').KioskHub} ctx.kiosk wall display agents (wake-ups)
+ * @param {import('../pushover.js').PushoverService} ctx.pushover push notifications to phones
+ * @param {ReturnType<import('./live.js').createLivePush>} live push channel to the browsers
+ * @param {() => void} broadcastStatus sends the connection status to every browser
+ */
 function wireCameras({ store, surveillance, motion, kiosk, pushover }, live, broadcastStatus) {
   surveillance.on('status', broadcastStatus);
   surveillance.on('motion', (event) => motion.trigger(event));
@@ -78,9 +109,13 @@ function wireCameras({ store, surveillance, motion, kiosk, pushover }, live, bro
   motion.on('motion', (event) => {
     live.broadcast({ t: 'motion', event });
     const people = event.kind === 'people';
-    if (event.popup) kiosk.wake({ reason: 'camera', severity: people ? 'alarm' : 'warning', title: event.name });
+    if (event.popup) {
+      kiosk.wake({ reason: 'camera', severity: people ? 'alarm' : 'warning', title: event.name });
+    }
     // with `cameraFollowPopup` only the detections that pop up in the app reach the phones
-    if (!event.popup && pushover.cfg.cameraFollowPopup) return;
+    if (!event.popup && pushover.cfg.cameraFollowPopup) {
+      return;
+    }
     pushover.notify(people ? 'people' : 'motion', {
       title: event.name,
       message: tr(people ? 'pushover.cameraPersonDetected' : 'pushover.cameraMotionDetected', { camera: event.name }),
@@ -90,7 +125,17 @@ function wireCameras({ store, surveillance, motion, kiosk, pushover }, live, bro
   });
 }
 
-/** Notification rules and the hints of the waste calendar and the ventilation advice. */
+/**
+ * Notification rules and the hints of the waste calendar and the ventilation advice.
+ *
+ * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
+ * @param {import('../alerts.js').AlertMonitor} ctx.alerts user-defined notifications
+ * @param {import('../waste.js').WasteService} ctx.waste waste collection calendar
+ * @param {import('../ventilation.js').VentilationService} ctx.ventilation ventilation advice
+ * @param {ReturnType<import('./live.js').createLivePush>} live push channel to the browsers
+ * @param {ReturnType<import('./notifications.js').createAlertFanout>} alertFanout notification fan-out
+ * @param {() => void} alertFanout.broadcastAlerts sends the current notifications and reacts to new / ended ones
+ */
 function wireNotifications({ alerts, waste, ventilation }, live, { broadcastAlerts }) {
   alerts.on('change', broadcastAlerts);
   waste.on('change', () => {
@@ -103,9 +148,23 @@ function wireNotifications({ alerts, waste, ventilation }, live, { broadcastAler
   });
 }
 
-/** 3D printer: live data, pop-ups, wake-ups, job events and regular status updates while printing. */
+/**
+ * 3D printer: live data, pop-ups, wake-ups, job events and regular status updates while printing.
+ *
+ * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
+ * @param {import('../octoprint.js').PrinterService} ctx.printer 3D printer service
+ * @param {import('../pushover.js').PushoverService} ctx.pushover push notifications to phones
+ * @param {import('../kiosk.js').KioskHub} ctx.kiosk wall display agents (wake-ups)
+ * @param {ReturnType<import('./live.js').createLivePush>} live push channel to the browsers
+ * @param {() => void} broadcastStatus sends the connection status to every browser
+ */
 function wirePrinter({ printer, pushover, kiosk }, live, broadcastStatus) {
-  /** Picture source for a push notification: the printer webcam, if `data` reports one. */
+  /**
+   * Picture source for a push notification: the printer webcam, if `data` reports one.
+   *
+   * @param {{webcam?: {available?: boolean}}} data printer data (see octoprint.js)
+   * @returns {(() => Promise<{body: Buffer, type: string}>)|null} loads the webcam picture, null without webcam
+   */
   const webcamImage = (data) => (data.webcam?.available ? () => printer.snapshot() : null);
   const progressTimer = new PrintProgressTimer();
   printer.on('data', (data) => {
@@ -118,17 +177,29 @@ function wirePrinter({ printer, pushover, kiosk }, live, broadcastStatus) {
   printer.on('status', broadcastStatus);
   printer.on('job', (job) => {
     const msg = printerMessage(job, printer.data.name);
-    if (msg) pushover.notify(msg.event, { title: msg.title, message: msg.message, view: 'printer', image: webcamImage(printer.data) });
+    if (msg) {
+      pushover.notify(msg.event, { title: msg.title, message: msg.message, view: 'printer', image: webcamImage(printer.data) });
+    }
   });
   printer.on('popup', (popup) => {
     live.broadcast({ t: 'printerPopup', popup });
     // the end of a print is a notification; the progress pop-ups while printing are not
-    if (popup.reason === 'interval') return;
+    if (popup.reason === 'interval') {
+      return;
+    }
     kiosk.wake({ reason: 'printer', severity: popup.reason === 'error' ? 'warning' : 'info', title: tr('kiosk.wakePrinterTitle') });
   });
 }
 
-/** Spotify Connect: playback state and the renewed login. */
+/**
+ * Spotify Connect: playback state and the renewed login.
+ *
+ * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
+ * @param {import('../spotify.js').SpotifyService} ctx.spotify Spotify Connect service
+ * @param {import('../config.js').ConfigStore} ctx.store configuration store (saves the refresh token)
+ * @param {ReturnType<import('./live.js').createLivePush>} live push channel to the browsers
+ * @param {() => void} broadcastStatus sends the connection status to every browser
+ */
 function wireSpotify({ spotify, store }, live, broadcastStatus) {
   spotify.on('data', (data) => live.broadcast({ t: 'spotify', spotify: data }));
   spotify.on('status', broadcastStatus);

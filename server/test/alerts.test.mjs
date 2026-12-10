@@ -10,7 +10,13 @@ import { sanitizeLayouts } from '../src/layouts.js';
 
 const rule = (o) => sanitizeAlerts([{ id: 'r', name: 'Regel', state: 's', ...o }])[0];
 
-/** Runs `fn` with a temporary server language. */
+/**
+ * Runs `fn` with a temporary server language.
+ *
+ * @param {string} locale server language while `fn` runs
+ * @param {() => unknown} fn the code to run
+ * @returns {unknown} the result of `fn`
+ */
 function withServerLocale(locale, fn) {
   const before = getServerLocale();
   setServerLocale(locale);
@@ -219,7 +225,9 @@ test('configuration changes keep open alarms of rules that still require acknowl
     rule({ id: 'c', state: 'u', op: 'on' }),
   ];
   const m = new AlertMonitor(() => rules);
-  for (const id of ['s', 't', 'u']) m.onState(id, { val: true });
+  for (const id of ['s', 't', 'u']) {
+    m.onState(id, { val: true });
+  }
   m.onState('s', { val: false });
   rules = [rule({ id: 'a', name: 'Neu', op: 'on', severity: 'alarm' }), rule({ id: 'c', state: 'u', op: 'on' })];
   m.reset();

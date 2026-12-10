@@ -81,7 +81,9 @@ export class DemoMower {
     this.ids = states;
     this.lanes = laneWaypoints();
     this.cum = [0];
-    for (let i = 1; i < this.lanes.length; i++) this.cum.push(this.cum[i - 1] + dist(this.lanes[i - 1], this.lanes[i]));
+    for (let i = 1; i < this.lanes.length; i++) {
+      this.cum.push(this.cum[i - 1] + dist(this.lanes[i - 1], this.lanes[i]));
+    }
     this.total = this.cum.at(-1);
     this.battery = START_BATTERY;
     this.weekArea = START_WEEK_AREA;
@@ -102,6 +104,7 @@ export class DemoMower {
 
   /**
    * Datapoint key of a state id of this mower.
+   *
    * @param {string} id
    * @returns {string|undefined} undefined for foreign ids
    */
@@ -121,9 +124,15 @@ export class DemoMower {
 
   /** Mowed share of the lawn (0 … 1) along the lane path; it only moves while the mower is on its lanes. */
   fraction() {
-    if (this.done) return 1;
-    if (this.wp === 0) return 0;
-    if (this.phase && this.phase !== 'mowing' && !(this.phase === 'paused' && this.pausedFrom === 'mowing')) return this.mowed ?? 0;
+    if (this.done) {
+      return 1;
+    }
+    if (this.wp === 0) {
+      return 0;
+    }
+    if (this.phase && this.phase !== 'mowing' && !(this.phase === 'paused' && this.pausedFrom === 'mowing')) {
+      return this.mowed ?? 0;
+    }
     return clamp((this.cum[this.wp - 1] + dist(this.lanes[this.wp - 1], this.pos)) / this.total, 0, 1);
   }
 
@@ -131,13 +140,23 @@ export class DemoMower {
   mark() {
     const p = [round(this.pos[0], 2), round(this.pos[1], 2), round(this.heading, 3)];
     const last = this.track.at(-1);
-    if (!last || last[0] !== p[0] || last[1] !== p[1]) this.track.push(p);
+    if (!last || last[0] !== p[0] || last[1] !== p[1]) {
+      this.track.push(p);
+    }
   }
 
-  /** Moves straight towards `target` by at most `step` metres; returns true on arrival. */
+  /**
+   * Moves straight towards `target` by at most `step` metres; returns true on arrival.
+   *
+   * @param {number[]} target point to move to (`[x, y]` in metres)
+   * @param {number} [step] longest distance to move (metres; default: all the way)
+   * @returns {boolean} true if the mower arrived at `target`
+   */
   travel(target, step = Infinity) {
     const d = dist(this.pos, target);
-    if (d > 1e-6) this.heading = Math.atan2(target[1] - this.pos[1], target[0] - this.pos[0]);
+    if (d > 1e-6) {
+      this.heading = Math.atan2(target[1] - this.pos[1], target[0] - this.pos[0]);
+    }
     if (d <= step) {
       this.pos = [...target];
       this.mark();
@@ -147,7 +166,11 @@ export class DemoMower {
     return false;
   }
 
-  /** Mows `step` metres along the lanes (turning points become track points). */
+  /**
+   * Mows `step` metres along the lanes (turning points become track points).
+   *
+   * @param {number} step distance to mow (metres)
+   */
   mow(step) {
     const before = this.fraction();
     let left = step;
@@ -161,27 +184,34 @@ export class DemoMower {
         left = 0;
       }
     }
-    if (this.wp >= this.lanes.length) this.done = true;
+    if (this.wp >= this.lanes.length) {
+      this.done = true;
+    }
     this.mowed = this.fraction();
     this.weekArea += (this.mowed - before) * LAWN_AREA;
   }
 
   /** Sets off from the station (or a pause) towards the lane where the session continues. */
   setOff() {
-    if (this.done) this.newSession();
+    if (this.done) {
+      this.newSession();
+    }
     this.phase = this.wp > 0 && dist(this.pos, this.resumeAt) < 0.05 ? 'mowing' : 'leaving';
     this.rest = 0;
   }
 
   /** Heads back to the station; the session continues at the current lane position later. */
   goHome() {
-    if (this.phase === 'mowing' || (this.phase === 'paused' && this.pausedFrom === 'mowing')) this.resumeAt = [...this.pos];
+    if (this.phase === 'mowing' || (this.phase === 'paused' && this.pausedFrom === 'mowing')) {
+      this.resumeAt = [...this.pos];
+    }
     this.phase = 'returning';
   }
 
   /**
    * One simulation step (every 2 s): moves along the current phase, drains or charges the battery and
    * writes the track now and then.
+   *
    * @param {number} [now] time (ms)
    */
   tick(now = Date.now()) {
@@ -194,9 +224,13 @@ export class DemoMower {
     }
     if (this.phase === 'mowing') {
       this.mow(STEP);
-      if (this.done || this.battery <= LOW_BATTERY) this.goHome();
+      if (this.done || this.battery <= LOW_BATTERY) {
+        this.goHome();
+      }
     } else if (this.phase === 'leaving') {
-      if (this.travel(this.resumeAt, STEP)) this.phase = 'mowing';
+      if (this.travel(this.resumeAt, STEP)) {
+        this.phase = 'mowing';
+      }
     } else if (this.phase === 'returning') {
       if (this.travel([STATION.x, STATION.y], STEP)) {
         this.phase = 'docked';
@@ -205,34 +239,50 @@ export class DemoMower {
       }
     } else if (this.phase === 'docked') {
       this.battery = Math.min(100, this.battery + CHARGE);
-      if (this.battery >= 100 && ++this.rest > REST_TICKS) this.setOff();
+      if (this.battery >= 100 && ++this.rest > REST_TICKS) {
+        this.setOff();
+      }
     }
-    if (this.phase !== before) this.updatedAt = now;
-    if ((moving && this.ticks % TRACK_EVERY === 0) || this.phase !== before) this.writeTrack(now);
-    if (this.ticks % STATUS_EVERY === 0) this.updatedAt = now;
+    if (this.phase !== before) {
+      this.updatedAt = now;
+    }
+    if ((moving && this.ticks % TRACK_EVERY === 0) || this.phase !== before) {
+      this.writeTrack(now);
+    }
+    if (this.ticks % STATUS_EVERY === 0) {
+      this.updatedAt = now;
+    }
   }
 
   /**
    * Handles a written button or the charging station position. Buttons that do not fit the current phase
    * are ignored, like a mower in the field would.
+   *
    * @param {string} key datapoint key (see {@link MOWER_COMMANDS})
    * @param {unknown} value written value (the station position as `{"x":…,"y":…}`)
    * @param {number} [now] time (ms)
    * @returns {boolean} true if `key` is a button or the station position
    */
   command(key, value, now = Date.now()) {
-    if (!MOWER_COMMANDS.includes(key)) return false;
+    if (!MOWER_COMMANDS.includes(key)) {
+      return false;
+    }
     const before = this.phase;
     if (key === 'start' || key === 'resume') {
-      if (this.phase === 'paused') this.phase = this.pausedFrom;
-      else if (this.phase === 'docked' || this.phase === 'returning') this.setOff();
+      if (this.phase === 'paused') {
+        this.phase = this.pausedFrom;
+      } else if (this.phase === 'docked' || this.phase === 'returning') {
+        this.setOff();
+      }
     } else if (key === 'pause') {
       if (this.phase === 'mowing' || this.phase === 'leaving' || this.phase === 'returning') {
         this.pausedFrom = this.phase;
         this.phase = 'paused';
       }
     } else if (key === 'home') {
-      if (this.phase !== 'docked') this.goHome();
+      if (this.phase !== 'docked') {
+        this.goHome();
+      }
     } else if (key === 'resetMap') {
       this.track = [];
       this.mark();
@@ -241,11 +291,17 @@ export class DemoMower {
       // an empty value forgets the station: the next docking determines it again
       this.station = parseStation(value);
     }
-    if (this.phase !== before || key === 'refresh') this.updatedAt = now;
+    if (this.phase !== before || key === 'refresh') {
+      this.updatedAt = now;
+    }
     return true;
   }
 
-  /** Serialises the track like the adapter (rounded to centimetres, heading as third element). */
+  /**
+   * Serialises the track like the adapter (rounded to centimetres, heading as third element).
+   *
+   * @param {number} now time (ms), stored as `progressAt`
+   */
   writeTrack(now) {
     const here = [round(this.pos[0], 2), round(this.pos[1], 2), round(this.heading, 3)];
     const last = this.track.at(-1);
@@ -265,6 +321,7 @@ export class DemoMower {
 
   /**
    * Current value of every datapoint of the mower (buttons are not included).
+   *
    * @param {number} [now] time (ms), used when nothing was updated yet
    * @returns {[string, unknown][]} [state id, value] pairs of the datapoints the device has
    */
@@ -295,6 +352,7 @@ export class DemoMower {
 
 /**
  * Charging station position from `{"x":…,"y":…}`.
+ *
  * @param {unknown} value JSON text or object
  * @returns {{x: number, y: number}|null} null for empty or invalid values
  */

@@ -55,35 +55,58 @@ const isText = (value) => typeof value === 'string' && value.trim() !== '';
 
 /**
  * Checks a profile and compiles its regular expressions.
+ *
  * @param {unknown} raw parsed JSON
  * @returns {object} the profile with `units.anchor` as RegExp[] and `units.accept.basePattern` as RegExp
  * @throws {Error} with an English message naming the first problem
  */
 export function compileProfile(raw) {
-  if (!isObject(raw)) throw new Error('a profile must be a JSON object');
+  if (!isObject(raw)) {
+    throw new Error('a profile must be a JSON object');
+  }
   const { id, categories, vendor, adapter, units } = raw;
-  if (!isText(id) || !/^[A-Za-z0-9_-]+$/.test(id)) throw new Error('"id" must consist of letters, digits, - and _');
+  if (!isText(id) || !/^[A-Za-z0-9_-]+$/.test(id)) {
+    throw new Error('"id" must consist of letters, digits, - and _');
+  }
   if (!Array.isArray(categories) || !categories.length || !categories.every((c) => CATEGORIES.includes(c))) {
     throw new Error(`"categories" must list some of ${CATEGORIES.join(', ')}`);
   }
-  if (!isText(vendor)) throw new Error('"vendor" is missing');
-  if (!isText(adapter) || !/^[a-z0-9][a-z0-9_-]*$/.test(adapter)) throw new Error('"adapter" must be the name of an ioBroker adapter');
-  if (!isObject(units) || !Array.isArray(units.anchor) || !units.anchor.length)
+  if (!isText(vendor)) {
+    throw new Error('"vendor" is missing');
+  }
+  if (!isText(adapter) || !/^[a-z0-9][a-z0-9_-]*$/.test(adapter)) {
+    throw new Error('"adapter" must be the name of an ioBroker adapter');
+  }
+  if (!isObject(units) || !Array.isArray(units.anchor) || !units.anchor.length) {
     throw new Error('"units.anchor" must list regular expressions');
+  }
   const base = units.base ?? 'parent';
   if (!(base === 'parent' || base === 'device' || (typeof base === 'string' && base.startsWith('strip:') && base.length > 6))) {
     throw new Error('"units.base" must be "parent", "device" or "strip:<suffix>"');
   }
-  if (!raw.devices && !raw.sensors && !raw.energy && !raw.weatherStates)
+  if (!raw.devices && !raw.sensors && !raw.energy && !raw.weatherStates) {
     throw new Error('the profile provides nothing (devices, sensors, energy or weatherStates)');
-  for (const [i, device] of (raw.devices ?? []).entries()) {
-    if (!isObject(device) || !DEVICE_TYPES.has(device.type)) throw new Error(`"devices[${i}].type" is not a known device type`);
-    if (!isText(device.id)) throw new Error(`"devices[${i}].id" is missing`);
-    if (!isObject(device.states) || !Object.keys(device.states).length) throw new Error(`"devices[${i}].states" is missing`);
   }
-  if (raw.sensors && (!isText(raw.sensors.id) || !Array.isArray(raw.sensors.list))) throw new Error('"sensors" needs "id" and "list"');
-  if (raw.energy && !isObject(raw.energy.states)) throw new Error('"energy.states" is missing');
-  if (raw.weatherStates && !isObject(raw.weatherStates)) throw new Error('"weatherStates" must be an object');
+  for (const [i, device] of (raw.devices ?? []).entries()) {
+    if (!isObject(device) || !DEVICE_TYPES.has(device.type)) {
+      throw new Error(`"devices[${i}].type" is not a known device type`);
+    }
+    if (!isText(device.id)) {
+      throw new Error(`"devices[${i}].id" is missing`);
+    }
+    if (!isObject(device.states) || !Object.keys(device.states).length) {
+      throw new Error(`"devices[${i}].states" is missing`);
+    }
+  }
+  if (raw.sensors && (!isText(raw.sensors.id) || !Array.isArray(raw.sensors.list))) {
+    throw new Error('"sensors" needs "id" and "list"');
+  }
+  if (raw.energy && !isObject(raw.energy.states)) {
+    throw new Error('"energy.states" is missing');
+  }
+  if (raw.weatherStates && !isObject(raw.weatherStates)) {
+    throw new Error('"weatherStates" must be an object');
+  }
 
   const regex = (source, field) => {
     try {
@@ -107,6 +130,7 @@ export function compileProfile(raw) {
 
 /**
  * Reads every `*.json` profile of a folder.
+ *
  * @param {string} dir
  * @param {'builtin'|'own'} source
  * @returns {{profiles: object[], errors: {file: string, error: string}[]}}
@@ -114,7 +138,9 @@ export function compileProfile(raw) {
 function readFolder(dir, source) {
   const profiles = [];
   const errors = [];
-  if (!fs.existsSync(dir)) return { profiles, errors };
+  if (!fs.existsSync(dir)) {
+    return { profiles, errors };
+  }
   for (const name of fs
     .readdirSync(dir)
     .filter((n) => n.endsWith('.json'))
@@ -131,15 +157,20 @@ function readFolder(dir, source) {
 /**
  * Loads the built-in profiles and the own profiles of the instance (own ones replace built-in ones with the
  * same id).
+ *
  * @param {{ownDir?: string|null, builtinDir?: string}} [options]
  * @returns {{profiles: object[], errors: {file: string, error: string}[]}} `errors`: own files that were skipped
  * @throws {Error} if a built-in profile is invalid (a bug of the app)
  */
 export function loadProfiles({ ownDir = null, builtinDir = BUILTIN_PROFILE_DIR } = {}) {
   const builtin = readFolder(builtinDir, 'builtin');
-  if (builtin.errors.length) throw new Error(`invalid built-in profile ${builtin.errors[0].file}: ${builtin.errors[0].error}`);
+  if (builtin.errors.length) {
+    throw new Error(`invalid built-in profile ${builtin.errors[0].file}: ${builtin.errors[0].error}`);
+  }
   const own = ownDir ? readFolder(ownDir, 'own') : { profiles: [], errors: [] };
   const byId = new Map(builtin.profiles.map((p) => [p.id, p]));
-  for (const p of own.profiles) byId.set(p.id, p);
+  for (const p of own.profiles) {
+    byId.set(p.id, p);
+  }
   return { profiles: [...byId.values()], errors: own.errors };
 }

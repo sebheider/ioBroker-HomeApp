@@ -9,7 +9,7 @@
  *
  * Usage:
  *   node scripts/dev-server.mjs [--port 8099] [--data ./data]
- *   npm --prefix client run dev     # Vite on :5173 proxies /homeapp/api and /homeapp/ws to this server
+ *   npm --prefix src-www run dev     # Vite on :5173 proxies /homeapp/api and /homeapp/ws to this server
  */
 import http from 'node:http';
 import path from 'node:path';
@@ -34,10 +34,12 @@ const { values: args } = parseArgs({
 globalThis[Symbol.for('homeapp.dataDir')] = path.resolve(args.data);
 const { createHomeApp } = await import('../server/src/app/runtime.js');
 
-const homeApp = createHomeApp({ publicDir: path.join(ROOT, 'client', 'dist') });
+const homeApp = createHomeApp({ publicDir: path.join(ROOT, 'src-www', 'dist') });
 const { store } = homeApp.ctx;
 // without ioBroker only the sample installation has data
-if (!store.isDemo) store.commit({ ...store.raw, demo: true });
+if (!store.isDemo) {
+  store.commit({ ...store.raw, demo: true });
+}
 
 const server = http.createServer(express().use(BASE_PATH, homeApp.app));
 homeApp.start(server, `${BASE_PATH}/ws`);

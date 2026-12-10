@@ -52,25 +52,51 @@ export const PRINTER_PROGRESS_MINUTES = { default: 30, min: 5, max: 720 };
 /** Maximum lengths of the text settings. */
 const MAX_LENGTH = { user: 50, token: 50, device: 100, sound: 30, appUrl: 300 };
 
-/** A valid priority (numbers or numeric text), otherwise `fallback`. */
+/**
+ * A valid priority (numbers or numeric text), otherwise `fallback`.
+ *
+ * @param {unknown} v priority as stored or submitted
+ * @param {number} fallback default priority of the event
+ * @returns {number} one of {@link PRIORITIES}
+ */
 const sanitizePriority = (v, fallback) => (v !== null && v !== '' && PRIORITIES.includes(Number(v)) ? Number(v) : fallback);
 
-/** Status update interval in whole minutes within its range. */
+/**
+ * Status update interval in whole minutes within its range.
+ *
+ * @param {unknown} v interval as stored or submitted
+ * @returns {number} minutes within {@link PRINTER_PROGRESS_MINUTES}
+ */
 const sanitizeProgressMinutes = (v) => {
   const { min, max, default: fallback } = PRINTER_PROGRESS_MINUTES;
   return Math.round(clampNumber(v, min, max, fallback));
 };
 
-/** A valid 'HH:MM' time, otherwise '' (no quiet hours). */
+/**
+ * A valid 'HH:MM' time, otherwise '' (no quiet hours).
+ *
+ * @param {unknown} v time as stored or submitted
+ * @returns {string} `HH:MM` or ''
+ */
 const sanitizeTime = (v) => (v === '' || toMinutes(v) === null ? '' : String(v));
 
-/** The app address without trailing slashes; only http(s) addresses are accepted. */
+/**
+ * The app address without trailing slashes; only http(s) addresses are accepted.
+ *
+ * @param {unknown} v address as stored or submitted
+ * @returns {string} the address or ''
+ */
 const sanitizeAppUrl = (v) => {
   const url = trimText(v, MAX_LENGTH.appUrl);
   return /^https?:\/\//i.test(url) ? url.replace(/\/+$/, '') : '';
 };
 
-/** The `events` settings: every known kind with its switch and priority. */
+/**
+ * The `events` settings: every known kind with its switch and priority.
+ *
+ * @param {unknown} events stored or submitted `events` section
+ * @returns {Record<string, {enabled: boolean, priority: number}>} settings per key of {@link PUSH_EVENTS}
+ */
 function sanitizeEvents(events) {
   const given = events && typeof events === 'object' ? events : {};
   return Object.fromEntries(
@@ -84,6 +110,7 @@ function sanitizeEvents(events) {
 
 /**
  * Cleans the Pushover settings (types, ranges, unknown fields).
+ *
  * @param {unknown} [settings] raw settings; anything else gives the defaults
  * @returns {object} complete settings (see the file comment)
  */
@@ -107,19 +134,23 @@ export function sanitizePushover(settings = {}) {
 
 /**
  * Whether `date` lies in the quiet hours from–until (may run over midnight; equal times = no quiet hours).
+ *
  * @param {{quietFrom: string, quietUntil: string}} cfg
  * @param {Date} [date]
  */
 export function inQuietHours(cfg, date = new Date()) {
   const from = toMinutes(cfg.quietFrom);
   const until = toMinutes(cfg.quietUntil);
-  if (from === null || until === null || from === until) return false;
+  if (from === null || until === null || from === until) {
+    return false;
+  }
   const m = date.getHours() * 60 + date.getMinutes();
   return from < until ? m >= from && m < until : m >= from || m < until;
 }
 
 /**
  * Priority actually sent: during the quiet hours normal and low priorities arrive silently.
+ *
  * @param {{quietFrom: string, quietUntil: string}} cfg
  * @param {number} priority configured priority of the event
  * @param {Date} [date]
@@ -131,6 +162,7 @@ export function effectivePriority(cfg, priority, date = new Date()) {
 
 /**
  * Link to a page of the app.
+ *
  * @param {string} appUrl address of the app ('' = none)
  * @param {string|null} [view] page of the app, e.g. `cameras`
  * @returns {string|null} null without an app address

@@ -52,7 +52,9 @@ test('pause, resume and the way home to the station', () => {
   assert.equal(values(m).state, 'isRunning');
   m.command('home', true);
   assert.equal(values(m).state, 'isDocking');
-  for (let i = 0; i < 40 && values(m).state !== 'isDocked'; i++) m.tick();
+  for (let i = 0; i < 40 && values(m).state !== 'isDocked'; i++) {
+    m.tick();
+  }
   assert.equal(values(m).state, 'isDocked');
   assert.deepEqual([values(m).x, values(m).y], [8.6, -6]);
   // start: back to the lane where it stopped, the session goes on
@@ -70,7 +72,9 @@ test('reset map and a forgotten charging station', () => {
   m.command('station', '');
   assert.equal(values(m).station, '');
   m.command('home', true);
-  for (let i = 0; i < 40 && values(m).state !== 'isDocked'; i++) m.tick();
+  for (let i = 0; i < 40 && values(m).state !== 'isDocked'; i++) {
+    m.tick();
+  }
   assert.deepEqual(JSON.parse(values(m).station), { x: 8.6, y: -6 }, 'the next docking determines the station again');
   assert.equal(m.command('unknown', true), false);
 });

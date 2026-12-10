@@ -57,12 +57,18 @@ const DAILY_FIELDS = [
   'wind_speed_10m_max',
 ].join(',');
 
-/** Rounded number or null (missing values stay missing). */
+/**
+ * Rounded number or null (missing values stay missing).
+ *
+ * @param {unknown} v value of the API
+ * @param {number} [digits] decimal places (default: 1)
+ */
 const rnd = (v, digits = 1) => (finiteOrNull(v) === null ? null : round(v, digits));
 
 /**
  * Converts the column-oriented Open-Meteo response into the row objects used by the app.
- * @param {any} raw answer of the forecast API
+ *
+ * @param {object} raw answer of the forecast API
  * @param {number} [now] time of the request (ms), sent as `fetchedAt`
  * @returns {object} `{ fetchedAt, timezone, elevation, current, hourly[], daily[], nowcast[] }`
  */
@@ -151,6 +157,7 @@ const DEMO_CURRENT = {
 /**
  * One hour of the demo forecast: a daily temperature curve, the sun between about 7:00 and 18:00 (CET) and a
  * shower every 23 hours.
+ *
  * @param {number} t start of the hour (Unix seconds)
  * @param {number} i index of the hour (varies the values)
  */
@@ -171,6 +178,7 @@ function demoHour(t, i) {
 
 /**
  * Synthetic forecast for the demo mode (no internet needed), shaped like {@link normalizeForecast}.
+ *
  * @param {number} [now] current time in ms
  * @returns {object} the forecast with `demo: true`
  */
@@ -219,15 +227,20 @@ export function demoForecast(now = Date.now()) {
 
 /**
  * Sanitizes coordinates from the configuration.
+ *
  * @param {unknown} lat
  * @param {unknown} lon
  * @returns {{lat: number, lon: number}|null} null when they are not usable
  */
 export function validCoords(lat, lon) {
-  if (lat === null || lon === null || lat === '' || lon === '') return null;
+  if (lat === null || lon === null || lat === '' || lon === '') {
+    return null;
+  }
   const a = Number(lat);
   const o = Number(lon);
-  if (!Number.isFinite(a) || !Number.isFinite(o) || Math.abs(a) > 90 || Math.abs(o) > 180) return null;
+  if (!Number.isFinite(a) || !Number.isFinite(o) || Math.abs(a) > 90 || Math.abs(o) > 180) {
+    return null;
+  }
   return { lat: a, lon: o };
 }
 
@@ -249,6 +262,7 @@ const MAX_NAME_LENGTH = 80;
 
 /**
  * Cleans the weather section of the configuration (coordinates, units, only known datapoint keys).
+ *
  * @param {object} [w]
  * @returns {object}
  */
@@ -256,7 +270,9 @@ export function sanitizeWeather(w = {}) {
   const c = validCoords(w.latitude, w.longitude);
   const states = {};
   for (const key of WEATHER_STATE_KEYS) {
-    if (typeof w.states?.[key] === 'string' && w.states[key].trim()) states[key] = w.states[key].trim();
+    if (typeof w.states?.[key] === 'string' && w.states[key].trim()) {
+      states[key] = w.states[key].trim();
+    }
   }
   return {
     enabled: w.enabled !== false,
@@ -284,24 +300,31 @@ export class WeatherService {
 
   /**
    * Cached request with in-flight de-duplication and stale fallback.
+   *
    * @param {string} key cache key
    * @param {number} ttl lifetime of a result in ms
    * @param {() => Promise<object>} load performs the request
    * @returns {Promise<object>} the fresh result, or the last one with `stale: true` and `error` when the
    *   request failed
-   * @throws when the request failed and nothing is cached
+   * @throws {Error} when the request failed and nothing is cached
    */
   async cached(key, ttl, load) {
     const hit = this.cache.get(key);
-    if (hit && Date.now() - hit.at < ttl) return hit.value;
-    if (this.pending.has(key)) return this.pending.get(key);
+    if (hit && Date.now() - hit.at < ttl) {
+      return hit.value;
+    }
+    if (this.pending.has(key)) {
+      return this.pending.get(key);
+    }
     const request = load()
       .then((value) => {
         this.cache.set(key, { at: Date.now(), value });
         return value;
       })
       .catch((err) => {
-        if (hit) return { ...hit.value, stale: true, error: errorText(err) };
+        if (hit) {
+          return { ...hit.value, stale: true, error: errorText(err) };
+        }
         throw err;
       })
       .finally(() => this.pending.delete(key));
@@ -311,6 +334,8 @@ export class WeatherService {
 
   /**
    * GET request that expects JSON.
+   *
+   * @param {string} url address of the service including the query
    * @throws {LocalizedError} when the service answers with an error status
    */
   async json(url) {
@@ -318,12 +343,15 @@ export class WeatherService {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       headers: { Accept: 'application/json', 'User-Agent': 'HomeApp' },
     });
-    if (!res.ok) throw new LocalizedError('weather.serviceError', { status: res.status });
+    if (!res.ok) {
+      throw new LocalizedError('weather.serviceError', { status: res.status });
+    }
     return res.json();
   }
 
   /**
    * Forecast for a location (cached per ~1 km grid cell).
+   *
    * @param {number} lat
    * @param {number} lon
    * @returns {Promise<object>} see {@link normalizeForecast}
@@ -351,13 +379,16 @@ export class WeatherService {
 
   /**
    * Place search by name or postcode.
+   *
    * @param {unknown} query search text; shorter than two characters gives no results
    * @param {string} [language] language of the place and country names (default: the server language)
    * @returns {Promise<{name: string, region: string, latitude: number, longitude: number, elevation: number|null}[]>}
    */
   async geocode(query, language = getServerLocale()) {
     const name = String(query ?? '').trim();
-    if (name.length < MIN_QUERY_LENGTH) return [];
+    if (name.length < MIN_QUERY_LENGTH) {
+      return [];
+    }
     const params = new URLSearchParams({ name, count: String(GEOCODE_RESULTS), language, format: 'json' });
     const data = await this.json(`${GEOCODE_URL}?${params}`);
     return (data.results ?? []).map((r) => ({
@@ -371,6 +402,7 @@ export class WeatherService {
 
   /**
    * Radar frame index: past frames (and nowcast frames if the provider has them), oldest first.
+   *
    * @returns {Promise<{host: string, frames: {time: number, path: string}[], fetchedAt: number}>}
    */
   radar() {

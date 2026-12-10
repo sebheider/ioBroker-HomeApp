@@ -23,6 +23,7 @@ const SEEN_KEEP = 200;
 
 /**
  * Parses a reason code list of the configuration.
+ *
  * @param {unknown} list e.g. `"2, 3,9"`
  * @returns {Set<string>} e.g. `Set {'2', '3', '9'}`
  */
@@ -36,6 +37,7 @@ export const parseReasonCodes = (list) =>
 
 /**
  * Loads the events of the last few minutes.
+ *
  * @param {DsmSession} session
  * @param {number} [now] current time in ms
  * @returns {Promise<object[]>} raw entries (`id`, `reason`, `cameraId` …)
@@ -48,6 +50,7 @@ export async function fetchRecentEvents(session, now = Date.now()) {
 
 /** Remembers the processed events and turns new ones into motion events (see the file comment). */
 export class MotionEventTracker {
+  /** Starts unprimed: the first poll only records the existing events. */
   constructor() {
     /** Ids of the events processed so far. */
     this.seen = new Set();
@@ -59,6 +62,7 @@ export class MotionEventTracker {
 
   /**
    * Processes one poll result.
+   *
    * @param {object[]} list raw entries of the event list
    * @param {{peopleReasons?: string, eventReasons?: string}} cfg reason codes of the configuration
    * @param {number} [now] current time in ms
@@ -66,8 +70,12 @@ export class MotionEventTracker {
    */
   update(list, cfg, now = Date.now()) {
     const fresh = list.filter((entry) => !this.seen.has(String(entry.id)));
-    for (const entry of list) this.seen.add(String(entry.id));
-    if (this.seen.size > SEEN_LIMIT) this.seen = new Set([...this.seen].slice(-SEEN_KEEP));
+    for (const entry of list) {
+      this.seen.add(String(entry.id));
+    }
+    if (this.seen.size > SEEN_LIMIT) {
+      this.seen = new Set([...this.seen].slice(-SEEN_KEEP));
+    }
     if (!this.primed) {
       this.primed = true;
       return [];
@@ -82,7 +90,9 @@ export class MotionEventTracker {
       stat.last = now;
       const cameraId = String(entry.cameraId ?? entry.camera_id ?? entry.camId ?? '');
       const kind = people.has(reason) ? 'people' : motion.has(reason) ? 'motion' : null;
-      if (cameraId && kind) events.push({ cameraId, kind, reason });
+      if (cameraId && kind) {
+        events.push({ cameraId, kind, reason });
+      }
     }
     return events;
   }

@@ -18,15 +18,29 @@ export const PRINTER_TYPES = ['octoprint', 'bambu'];
 /** Highest TCP port number. */
 const MAX_PORT = 65535;
 
-/** Default port of HTTP or HTTPS. */
+/**
+ * Default port of HTTP or HTTPS.
+ *
+ * @param {boolean} secure whether HTTPS is used
+ * @returns {number} 443 or 80
+ */
 const defaultPort = (secure) => (secure ? 443 : 80);
 
-/** A port from the configuration or a pasted address, limited to the valid range. */
+/**
+ * A port from the configuration or a pasted address, limited to the valid range.
+ *
+ * @param {unknown} value port as entered (number or numeric string)
+ * @param {number} fallback port used when `value` is no number
+ * @returns {number} port between 1 and 65535
+ */
 const portOf = (value, fallback) => clampNumber(value, 1, MAX_PORT, fallback);
 
 /**
  * Splits the host field into host, port and HTTPS: a pasted address (`http://octopi.local:5000/`) or
  * `host:port` win over the separate port and HTTPS fields; paths and anything after them are dropped.
+ *
+ * @param {{host?: unknown, port?: unknown, https?: unknown}} src stored or submitted section
+ * @returns {{host: string, port: number, https: boolean}} the connection target
  */
 function parseHost(src) {
   const host = trimText(src.host, 200);
@@ -38,12 +52,15 @@ function parseHost(src) {
     return { host: url[2], port: url[3] ? portOf(url[3], port) : defaultPort(https), https };
   }
   const hostPort = /^([^/:?#\s]+):(\d+)$/.exec(host);
-  if (hostPort) return { host: hostPort[1], port: portOf(hostPort[2], port), https: secure };
+  if (hostPort) {
+    return { host: hostPort[1], port: portOf(hostPort[2], port), https: secure };
+  }
   return { host: host.replace(/[/?#\s].*$/, ''), port, https: secure };
 }
 
 /**
  * Cleans the `octoprint` section of the configuration.
+ *
  * @param {object} [o] stored or submitted section (anything else gives the defaults)
  * @returns {object} complete section with every value in its allowed range
  */

@@ -1,0 +1,163 @@
+# CI/CD of the adapter in the standard layout of the ioBroker repository:
+#   check-and-lint  ESLint and the package file checks of @iobroker/testing (ioBroker/testing-action-check)
+#   format          Prettier check of the whole repository
+#   adapter-tests   unit tests (server, interface, kiosk agent, release tooling) and the integration test, which
+#                   installs the adapter into a temporary js-controller (ioBroker/testing-action-adapter)
+#   deploy          only for pushed version tags (v1.5.0, v1.5.0-beta.1), after all tests passed:
+#                     1. checks that the tag, the package files, io-package.json and the README changelog agree,
+#                     2. creates/updates the GitHub release (notes = the "### 1.5.0 (…)" entry of the changelog) and
+#                        attaches the ioBroker repository file homeapp-repository.json (+ hash), which ioBroker reads
+#                        from https://github.com/<repo>/releases/latest/download/homeapp-repository.json,
+#                     3. attaches the installable package iobroker.homeapp-<version>.tgz (with the built interface)
+#                        for hosts without internet access – the automatic "Source code" archives cannot be
+#                        installed: they lack the built interface,
+#                     4. publishes the package on npm (js-controller installs iobroker.homeapp@<version> from npm).
+#                   Prerelease versions become GitHub prereleases and use the npm tag "next", so they are never
+#                   served as "latest". The job can be re-run safely for an existing tag. npm publishing needs an
+#                   NPM_TOKEN secret or npm trusted publishing configured for this repository and this workflow file.
+name: Test and Release
+
+on:
+  push:
+    branches:
+      - 'main'
+    tags:
+      # normal versions
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      # pre-releases
+      - 'v[0-9]+.[0-9]+.[0-9]+-**'
+  pull_request: {}
+
+# a newer push to the same branch, tag or pull request cancels the older run
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-and-lint:
+    if: contains(github.event.head_commit.message, '[skip ci]') == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ioBroker/testing-action-check@v1
+        with:
+          node-version: '22.x'
+          lint: true
+
+  format:
+    if: contains(github.event.head_commit.message, '[skip ci]') == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+
+  adapter-tests:
+    if: contains(github.event.head_commit.message, '[skip ci]') == false
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        node-version: [22.x, 24.x]
+        os: [ubuntu-latest]
+    env:
+      # newer npm versions skip install scripts that were not approved; the integration test installs
+      # js-controller, whose install script creates the test installation
+      npm_config_dangerously_allow_all_scripts: true
+    steps:
+      - uses: ioBroker/testing-action-adapter@v1
+        with:
+          node-version: ${{ matrix.node-version }}
+          os: ${{ matrix.os }}
+          # the interface has its own dependencies (src-www) and is built before the tests
+          install-command: 'npm ci && npm --prefix src-www ci'
+          build: true
+
+  deploy:
+    needs: [check-and-lint, format, adapter-tests]
+    if: |
+      contains(github.event.head_commit.message, '[skip ci]') == false &&
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            src-www/package-lock.json
+
+      - name: Check versions
+        run: node scripts/release.mjs check --tag "$GITHUB_REF_NAME"
+
+      - name: Release notes and repository file
+        run: |
+          node scripts/release.mjs notes "$GITHUB_REF_NAME" > notes.md
+          version="${GITHUB_REF_NAME#v}"
+          {
+            echo
+            echo '---'
+            echo
+            echo "**Installation:** through the ioBroker repository in Admin (with update notices). Hosts without internet access can install the file \`iobroker.homeapp-${version}.tgz\` below. The \"Source code\" archives cannot be installed."
+          } >> notes.md
+          node scripts/release.mjs repository dist-release --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+          cat notes.md
+
+      # If the release already exists (re-run or re-pushed tag) only update it instead of failing.
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          prerelease=false
+          latest=true
+          case "$GITHUB_REF_NAME" in *-*) prerelease=true; latest=false ;; esac
+          title="HomeApp $GITHUB_REF_NAME"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md --prerelease="$prerelease"
+          else
+            gh release create "$GITHUB_REF_NAME" --title "$title" --notes-file notes.md --verify-tag --prerelease="$prerelease" --latest="$latest"
+          fi
+          gh release upload "$GITHUB_REF_NAME" dist-release/* --clobber
+
+      - name: Install and build
+        run: |
+          npm ci
+          npm --prefix src-www ci
+          npm run build
+
+      # the same files as on npm
+      - name: Attach the installable package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p dist-pack
+          npm pack --ignore-scripts --pack-destination dist-pack
+          gh release upload "$GITHUB_REF_NAME" dist-pack/*.tgz --clobber
+
+      - name: Publish on npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "$name@$version is already on npm"
+            exit 0
+          fi
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac
+          # npm >= 11.5.1 is needed for trusted publishing (OIDC) when no NPM_TOKEN is set
+          npm install -g npm@latest
+          npm publish --provenance --access public --tag "$tag" --ignore-scripts

@@ -22,12 +22,17 @@ const ARTIST_GENRES = 2;
 
 /**
  * The objects of an array (Spotify sometimes sends `null` entries).
+ *
  * @param {unknown} v
  * @returns {object[]} [] for anything that is no array
  */
 export const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
 
-/** Names of a list of artists, comma separated. */
+/**
+ * Names of a list of artists, comma separated.
+ *
+ * @param {unknown} artists `artists` of a Spotify track
+ */
 const artistNames = (artists) =>
   list(artists)
     .map((a) => trimText(a.name, 100))
@@ -36,24 +41,30 @@ const artistNames = (artists) =>
 
 /**
  * Url of the image closest to `want` pixels (the smallest one that is at least as wide, else the largest).
+ *
  * @param {unknown} images `images` of a Spotify object
  * @param {number} want width in pixels
  * @returns {string|null}
  */
 export function pickImage(images, want) {
   const usable = list(images).filter((i) => typeof i.url === 'string' && i.url);
-  if (!usable.length) return null;
+  if (!usable.length) {
+    return null;
+  }
   const sorted = [...usable].sort((a, b) => (a.width ?? UNKNOWN_WIDTH) - (b.width ?? UNKNOWN_WIDTH));
   return (sorted.find((i) => (i.width ?? UNKNOWN_WIDTH) >= want) ?? sorted.at(-1)).url;
 }
 
 /**
  * Track or podcast episode in the form the browser uses.
+ *
  * @param {unknown} item `item` of the playback state, a search hit, a queue entry …
  * @returns {object|null} null for anything without a URI
  */
 export function normalizeItem(item) {
-  if (!item || typeof item !== 'object' || !item.uri) return null;
+  if (!item || typeof item !== 'object' || !item.uri) {
+    return null;
+  }
   const episode = item.type === 'episode';
   const images = episode ? (item.images?.length ? item.images : item.show?.images) : item.album?.images;
   return {
@@ -73,7 +84,11 @@ export function normalizeItem(item) {
 /** Every playback control allowed (nothing is playing, or the demo player). */
 export const ALL_ALLOWED = { next: true, previous: true, seek: true, shuffle: true, repeat: true };
 
-/** The playing device in the form the browser uses. */
+/**
+ * The playing device in the form the browser uses.
+ *
+ * @param {Record<string, unknown>} dev `device` of the playback state
+ */
 const readDevice = (dev) => ({
   id: dev.id ? trimText(dev.id, 100) : null,
   name: trimText(dev.name, 100),
@@ -82,7 +97,11 @@ const readDevice = (dev) => ({
   supportsVolume: dev.supports_volume !== false,
 });
 
-/** Which controls the current playback allows (from `actions.disallows`). */
+/**
+ * Which controls the current playback allows (from `actions.disallows`).
+ *
+ * @param {Record<string, boolean>} [disallows] `actions.disallows` of the playback state
+ */
 const allowedControls = (disallows = {}) => ({
   next: !disallows.skipping_next,
   previous: !disallows.skipping_prev,
@@ -105,10 +124,13 @@ const IDLE_PLAYBACK = Object.freeze({
 
 /**
  * Playback state from GET /me/player.
+ *
  * @param {unknown} p answer (null / empty = nothing active)
  */
 export function normalizePlayback(p) {
-  if (!p || typeof p !== 'object') return { ...IDLE_PLAYBACK, can: { ...ALL_ALLOWED } };
+  if (!p || typeof p !== 'object') {
+    return { ...IDLE_PLAYBACK, can: { ...ALL_ALLOWED } };
+  }
   const dev = p.device && typeof p.device === 'object' ? p.device : null;
   return {
     active: Boolean(dev),
@@ -125,6 +147,7 @@ export function normalizePlayback(p) {
 
 /**
  * Album, artist or playlist as a playable collection.
+ *
  * @param {'album'|'artist'|'playlist'} kind
  * @param {object} o Spotify object
  * @param {string|import('../i18n/index.js').I18nText} subtitle artists, genres or owner
@@ -142,18 +165,27 @@ export function collection(kind, o, subtitle, total = null) {
   };
 }
 
-/** Subtitle of an artist: up to two genres, otherwise "Artist". */
+/**
+ * Subtitle of an artist: up to two genres, otherwise "Artist".
+ *
+ * @param {Record<string, unknown>} artist Spotify artist object
+ */
 function artistSubtitle(artist) {
   const genres = Array.isArray(artist.genres) ? artist.genres.filter((g) => typeof g === 'string') : [];
   return genres.slice(0, ARTIST_GENRES).join(', ') || tr('spotify.artist');
 }
 
-/** Playlist as a collection with its owner and number of tracks (`items` since February 2026, before `tracks`). */
+/**
+ * Playlist as a collection with its owner and number of tracks (`items` since February 2026, before `tracks`).
+ *
+ * @param {object} p Spotify playlist object
+ */
 export const playlistCollection = (p) =>
   collection('playlist', p, p.owner?.display_name ?? '', finiteOrNull(p.items?.total ?? p.tracks?.total));
 
 /**
  * Search result from GET /search.
+ *
  * @param {unknown} r answer
  * @returns {{tracks: object[], albums: object[], artists: object[], playlists: object[]}}
  */
@@ -178,6 +210,7 @@ export function normalizeSearch(r) {
 
 /**
  * Devices from GET /me/player/devices (devices without an id cannot be addressed and are left out).
+ *
  * @param {unknown} r answer
  */
 export function normalizeDevices(r) {
@@ -196,6 +229,7 @@ export function normalizeDevices(r) {
 
 /**
  * Device with the given name (case and surrounding spaces ignored).
+ *
  * @param {{name: string}[]} devices
  * @param {string} name
  * @returns {object|null}

@@ -25,6 +25,7 @@ const VERIFIER_BYTES = 48;
 
 /**
  * Random code verifier and its S256 challenge.
+ *
  * @returns {{verifier: string, challenge: string}}
  */
 export function pkcePair() {
@@ -56,6 +57,7 @@ export function redirectUriFor(origin, basePath = '') {
 
 /**
  * Address of Spotify's consent page.
+ *
  * @param {{clientId: string, redirectUri: string, state: string, challenge: string}} params `state`
  *   identifies the login when Spotify redirects back
  * @returns {string}

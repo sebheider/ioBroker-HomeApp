@@ -25,16 +25,24 @@
  * -----------------
  * 1. Copy i18n/en to i18n/<code> and translate the values (keep keys and placeholders).
  * 2. Add `<code>` to {@link LOCALES} and its Intl locale to {@link INTL_TAGS}.
- * 3. Register the language in the frontend as well (client/src/lib/locales/index.ts).
+ * 3. Register the language in the frontend as well (src-www/src/lib/locales/index.ts).
  */
 import fs from 'node:fs';
 
-/** Folder of the catalogs of a language (repository root, see the module comment). */
+/**
+ * Folder of the catalogs of a language (repository root, see the module comment).
+ *
+ * @param {string} locale supported locale (`de`, `en`)
+ * @returns {URL} the folder
+ */
 const catalogDir = (locale) => new URL(`../../../i18n/${locale}/`, import.meta.url);
 
 /**
  * Catalog of a language: `server.json`, merged with optional area files `server.<area>.json` of the same
  * folder (a large catalog may be split; a key must appear in only one file).
+ *
+ * @param {string} locale supported locale (`de`, `en`)
+ * @returns {Readonly<Record<string, string>>} key -> text
  */
 function loadCatalog(locale) {
   const dir = catalogDir(locale);
@@ -45,7 +53,9 @@ function loadCatalog(locale) {
   const catalog = {};
   for (const name of files) {
     for (const [key, text] of Object.entries(JSON.parse(fs.readFileSync(new URL(name, dir), 'utf8')))) {
-      if (Object.hasOwn(catalog, key)) throw new Error(`i18n/${locale}/${name}: key "${key}" is defined twice`);
+      if (Object.hasOwn(catalog, key)) {
+        throw new Error(`i18n/${locale}/${name}: key "${key}" is defined twice`);
+      }
       catalog[key] = text;
     }
   }
@@ -71,27 +81,38 @@ export const CATALOGS = Object.freeze(Object.fromEntries(LOCALES.map((locale) =>
 
 /**
  * Maps a language tag or code (`de`, `de-AT`, `en_US`, `EN`) to a supported locale.
+ *
  * @param {unknown} value
  * @returns {'de'|'en'|null} the supported locale, or null for anything unknown
  */
 export function normalizeLocale(value) {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== 'string') {
+    return null;
+  }
   const base = value.trim().toLowerCase().split(/[-_.]/)[0];
   return LOCALES.includes(base) ? base : null;
 }
 
-/** Intl locale tag of a supported locale (falls back to the source language). */
+/**
+ * Intl locale tag of a supported locale (falls back to the source language).
+ *
+ * @param {unknown} locale language tag or code
+ * @returns {string} the Intl locale tag (`de-DE`, `en-GB`)
+ */
 export const intlTag = (locale) => INTL_TAGS[normalizeLocale(locale) ?? SOURCE_LOCALE];
 
 /**
  * Picks the best supported locale of an `Accept-Language` header (`de-DE,de;q=0.9,en;q=0.8`).
  * Entries are ranked by their quality value, ties keep the order of the header; `*` and unsupported
  * languages are skipped.
+ *
  * @param {string|undefined} header
  * @param {string} [fallback] locale when the header names no supported language
  */
 export function negotiate(header, fallback = getServerLocale()) {
-  if (typeof header !== 'string' || !header.trim()) return fallback;
+  if (typeof header !== 'string' || !header.trim()) {
+    return fallback;
+  }
   const ranked = header
     .split(',')
     .map((part, index) => {
@@ -104,7 +125,9 @@ export function negotiate(header, fallback = getServerLocale()) {
     .sort((a, b) => b.q - a.q || a.index - b.index);
   for (const { tag } of ranked) {
     const locale = normalizeLocale(tag);
-    if (locale) return locale;
+    if (locale) {
+      return locale;
+    }
   }
   return fallback;
 }
@@ -123,19 +146,25 @@ export const getServerLocale = () => serverLocale;
  * Order: an explicit app language (`de` / `en`) -> the system language if supported -> English if a
  * system language is known but not supported (e.g. `fr`) -> the source language when nothing is known
  * (e.g. the development server, which has no ioBroker system language).
+ *
  * @param {unknown} preference app setting `app.language` (`auto`, `de`, `en`)
  * @param {unknown} systemLanguage ioBroker system language (`system.config` -> `common.language`, see lib/web.js)
  * @returns {'de'|'en'}
  */
 export function resolveServerLocale(preference, systemLanguage) {
   const explicit = normalizeLocale(preference);
-  if (explicit) return explicit;
-  if (typeof systemLanguage === 'string' && systemLanguage.trim()) return normalizeLocale(systemLanguage) ?? FALLBACK_LOCALE;
+  if (explicit) {
+    return explicit;
+  }
+  if (typeof systemLanguage === 'string' && systemLanguage.trim()) {
+    return normalizeLocale(systemLanguage) ?? FALLBACK_LOCALE;
+  }
   return SOURCE_LOCALE;
 }
 
 /**
  * Sets the server language (called whenever the configuration is applied, see app/apply-config.js).
+ *
  * @param {unknown} preference app setting `app.language`
  * @param {unknown} [systemLanguage] ioBroker system language
  * @returns {string} the resolved locale
@@ -145,7 +174,12 @@ export function setServerLocale(preference, systemLanguage) {
   return serverLocale;
 }
 
-/** Cleans the app setting `app.language`; anything unknown becomes `auto`. */
+/**
+ * Cleans the app setting `app.language`; anything unknown becomes `auto`.
+ *
+ * @param {unknown} value stored setting
+ * @returns {string} `auto` or a supported locale
+ */
 export const sanitizeLanguageSetting = (value) => (LANGUAGE_SETTINGS.includes(value) ? value : 'auto');
 
 /* ------------------------------------------------------------------ translation */
@@ -161,15 +195,24 @@ let renderedTexts = 0;
 /** Locale a text without an explicit locale is rendered in right now. */
 const currentLocale = () => activeLocale ?? serverLocale;
 
-/** Renders any placeholder value: localized texts in `locale`, null/undefined as empty text, the rest as string. */
+/**
+ * Renders any placeholder value: localized texts in `locale`, null/undefined as empty text, the rest as string.
+ *
+ * @param {unknown} value placeholder value
+ * @param {string} [locale] target language (default: the current language)
+ * @returns {string} the rendered value
+ */
 export function renderValue(value, locale = currentLocale()) {
-  if (value instanceof I18nText) return value.format(locale);
+  if (value instanceof I18nText) {
+    return value.format(locale);
+  }
   return value == null ? '' : String(value);
 }
 
 /**
  * The text of `key` in `locale` (lookup order: locale -> English -> German -> the key itself) with its
  * `{placeholders}` filled. Placeholders without a value are kept as they are (makes missing values visible).
+ *
  * @param {string} locale target language
  * @param {string} key catalog key, e.g. `api.unknownDatapoint`
  * @param {Record<string, unknown>} [values] placeholder values; localized texts are rendered in `locale`
@@ -198,15 +241,30 @@ export class I18nText {
     this.values = values;
   }
 
-  /** The text in `locale`. */
+  /**
+   * The text in `locale`.
+   *
+   * @param {string} [locale] target language (default: the current language)
+   * @returns {string} the rendered text
+   */
   format(locale = currentLocale()) {
     return translate(locale, this.key, this.values);
   }
 
+  /**
+   * The text in the current language (template literals, string concatenation).
+   *
+   * @returns {string} the rendered text
+   */
   toString() {
     return this.format();
   }
 
+  /**
+   * The text in the current language for `JSON.stringify` (counted, see {@link stringifyLocalized}).
+   *
+   * @returns {string} the rendered text
+   */
   toJSON() {
     renderedTexts++;
     return this.format();
@@ -230,6 +288,7 @@ class ComputedText extends I18nText {
 
 /**
  * A localized text: `tr('cameras.offline', { name })`.
+ *
  * @param {string} key catalog key
  * @param {Record<string, unknown>} [values]
  */
@@ -238,6 +297,7 @@ export const tr = (key, values) => new I18nText(key, values);
 /**
  * A localized text produced by a function of the locale, e.g. a time in the receiver's format:
  * `computedText((locale) => new Date(ts).toLocaleTimeString(intlTag(locale)))`.
+ *
  * @param {(locale: string) => string} render
  */
 export const computedText = (render) => new ComputedText(render);
@@ -245,6 +305,7 @@ export const computedText = (render) => new ComputedText(render);
 /**
  * A localized enumeration ("Papier, Bio und Restmüll" / "Paper, Bio and Restmüll"); the items may be plain
  * strings or localized texts.
+ *
  * @param {unknown[]} items
  */
 export const listText = (items) =>
@@ -252,7 +313,12 @@ export const listText = (items) =>
     new Intl.ListFormat(intlTag(locale), { style: 'long', type: 'conjunction' }).format(items.map((item) => renderValue(item, locale))),
   );
 
-/** True for a value that is rendered per receiver. */
+/**
+ * True for a value that is rendered per receiver.
+ *
+ * @param {unknown} value any value
+ * @returns {boolean} true for an {@link I18nText}
+ */
 export const isLocalized = (value) => value instanceof I18nText;
 
 /* ------------------------------------------------------------------ errors */
@@ -272,19 +338,26 @@ export class LocalizedError extends Error {
     super(text.format('en'), options.cause === undefined ? undefined : { cause: options.cause });
     this.name = 'LocalizedError';
     this.text = text;
-    if (options.status !== undefined) this.status = options.status;
+    if (options.status !== undefined) {
+      this.status = options.status;
+    }
   }
 }
 
 /**
  * The user-facing text of any thrown value: the localized text of a {@link LocalizedError}, otherwise its
  * message wrapped as a text (a message that is a catalog key is translated, anything else passes through).
+ *
  * @param {unknown} err
  * @returns {I18nText}
  */
 export function errorText(err) {
-  if (err instanceof I18nText) return err;
-  if (err?.text instanceof I18nText) return err.text;
+  if (err instanceof I18nText) {
+    return err;
+  }
+  if (err?.text instanceof I18nText) {
+    return err.text;
+  }
   return tr(String(err?.message ?? err ?? ''));
 }
 
@@ -292,6 +365,7 @@ export function errorText(err) {
 
 /**
  * Runs `fn` with `locale` as the language of every text rendered inside (synchronously).
+ *
  * @template T
  * @param {string} locale
  * @param {() => T} fn
@@ -309,6 +383,9 @@ export function withLocale(locale, fn) {
 
 /**
  * JSON-serializes `value` with every localized text rendered in `locale`.
+ *
+ * @param {unknown} value value to serialize
+ * @param {string} locale language of the localized texts
  * @returns {{json: string, localized: boolean}} `localized` tells whether the value contained localized texts
  *   (if not, the same JSON can be sent to receivers of any language)
  */
@@ -321,6 +398,7 @@ export function stringifyLocalized(value, locale) {
 /**
  * Serializer for one message sent to many receivers: renders the message once per language, or exactly
  * once when it contains no localized texts at all (the common case of state updates).
+ *
  * @param {unknown} value
  * @returns {(locale: string) => string}
  */
@@ -328,11 +406,15 @@ export function localizedSerializer(value) {
   let shared = null;
   const perLocale = new Map();
   return (locale) => {
-    if (shared !== null) return shared;
+    if (shared !== null) {
+      return shared;
+    }
     let json = perLocale.get(locale);
     if (json === undefined) {
       const result = stringifyLocalized(value, locale);
-      if (!result.localized) return (shared = result.json);
+      if (!result.localized) {
+        return (shared = result.json);
+      }
       json = result.json;
       perLocale.set(locale, json);
     }

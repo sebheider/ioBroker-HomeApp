@@ -15,6 +15,7 @@ const TARGET_SPREAD_CM = 55;
 
 /**
  * Report of the simulated wall display (presence comes and goes, daylight, CO₂ rises and falls).
+ *
  * @param {number} [now] time (ms)
  * @param {number} [maxDistance] presence limit of the kiosk settings (cm, 0 = whole range), applied like a
  *   real agent does
@@ -50,6 +51,7 @@ export function demoKioskReport(now = Date.now(), maxDistance = 0) {
  * Live radar frame of the simulated wall display (engineering mode): someone walks up to the display and
  * away again and now and then stops in front of it; between the visits nobody is there. Targets beyond
  * `maxDistance` are shown but are no presence, like with a real agent.
+ *
  * @param {number} [now] time (ms)
  * @param {number} [maxDistance] presence limit (cm, 0 = whole range)
  * @returns {object} a clean radar frame (see cleanRadar in readings.js)

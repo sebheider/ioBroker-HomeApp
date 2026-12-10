@@ -33,6 +33,7 @@ const PEOPLE_WORDS = /people|person|advanced|human|erweitert|personen/;
 
 /**
  * Normalizes free input ("person", "people", "advanced", …) to a known kind.
+ *
  * @param {unknown} value
  * @returns {'motion'|'people'}
  */
@@ -71,6 +72,7 @@ export class MotionHub extends EventEmitter {
 
   /**
    * Reports motion of a camera; emits `motion` with a {@link MotionEvent} unless it is ignored.
+   *
    * @param {{cameraId: string|number, source: string, kind?: string, reason?: number|string}} report
    *   `kind` is normalized with {@link normalizeKind}
    * @returns {boolean} false if it was ignored (hidden camera or cooldown)
@@ -79,9 +81,13 @@ export class MotionHub extends EventEmitter {
     kind = normalizeKind(kind);
     const cfg = this.getConfig();
     const cam = cfg.cameras.find((c) => String(c.id) === String(cameraId));
-    if (cam?.hidden) return false;
+    if (cam?.hidden) {
+      return false;
+    }
     const now = Date.now();
-    if (this.coolingDown(`${cameraId}:${kind}`, cfg, now)) return false;
+    if (this.coolingDown(`${cameraId}:${kind}`, cfg, now)) {
+      return false;
+    }
     const event = {
       cameraId: String(cameraId),
       name: this.getCameraName(cameraId) || cam?.name || defaultCameraName(cameraId),
@@ -96,16 +102,26 @@ export class MotionHub extends EventEmitter {
     return true;
   }
 
-  /** True while the last accepted event of `key` is younger than the cooldown; otherwise starts a new one. */
+  /**
+   * True while the last accepted event of `key` is younger than the cooldown; otherwise starts a new one.
+   *
+   * @param {string} key `<camera>:<kind>`
+   * @param {{surveillance: {motionCooldownSeconds?: number}}} cfg effective configuration
+   * @param {number} now current time in ms
+   * @returns {boolean} true if the event is suppressed
+   */
   coolingDown(key, cfg, now) {
     const cooldownMs = (cfg.surveillance.motionCooldownSeconds ?? DEFAULT_COOLDOWN_SECONDS) * 1000;
-    if (now - (this.last.get(key) || 0) < cooldownMs) return true;
+    if (now - (this.last.get(key) || 0) < cooldownMs) {
+      return true;
+    }
     this.last.set(key, now);
     return false;
   }
 
   /**
    * Called for every state change; fires for cameras whose motion / people datapoint switches on.
+   *
    * @param {string} id state id
    * @param {{val: unknown}} entry new state
    */
@@ -120,10 +136,16 @@ export class MotionHub extends EventEmitter {
     const prev = this.prev.get(id);
     this.prev.set(id, val);
     // only a rising edge (off -> on) counts; the very first value after (re)connecting is ignored
-    if (prev === undefined || isOn(prev) || !isOn(val)) return;
+    if (prev === undefined || isOn(prev) || !isOn(val)) {
+      return;
+    }
     for (const cam of cams) {
-      if (cam.motionState === id) this.trigger({ cameraId: cam.id, source: 'ioBroker', kind: 'motion' });
-      if (cam.peopleState === id) this.trigger({ cameraId: cam.id, source: 'ioBroker', kind: 'people' });
+      if (cam.motionState === id) {
+        this.trigger({ cameraId: cam.id, source: 'ioBroker', kind: 'motion' });
+      }
+      if (cam.peopleState === id) {
+        this.trigger({ cameraId: cam.id, source: 'ioBroker', kind: 'people' });
+      }
     }
   }
 }
@@ -131,6 +153,13 @@ export class MotionHub extends EventEmitter {
 /**
  * Whether an event shows a pop-up: the global switch of the kind and the schedule rules, the master switch
  * of the camera and its switch for the kind must all allow it.
+ *
+ * @param {{app: object}} cfg effective configuration
+ * @param {{popup?: boolean, popupMotion?: boolean, popupPeople?: boolean}|undefined} cam camera configuration, if any
+ * @param {'motion'|'people'} kind kind of detection
+ * @param {string|number} cameraId camera id
+ * @param {number} now time of the event in ms
+ * @returns {boolean} true if the browsers show a pop-up
  */
 function popupWanted(cfg, cam, kind, cameraId, now) {
   const camKindOn = kind === 'people' ? cam?.popupPeople !== false : cam?.popupMotion !== false;

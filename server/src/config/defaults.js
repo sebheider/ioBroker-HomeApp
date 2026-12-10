@@ -37,6 +37,7 @@ const newToken = () => crypto.randomBytes(TOKEN_BYTES).toString('hex');
 
 /**
  * Refresh interval in seconds within the allowed range.
+ *
  * @param {unknown} v
  * @param {number} fallback for missing or invalid values
  * @returns {number}
@@ -63,6 +64,7 @@ export const SETUP_SYSTEMS = Object.freeze([
 
 /**
  * The `setup` section: whether the setup assistant was completed (or skipped), when, and the chosen systems.
+ *
  * @param {unknown} [value] stored or submitted section
  * @returns {{completed: boolean, completedAt: string|null, systems: string[]}}
  */
@@ -93,6 +95,7 @@ const appDefaults = () => ({
 /**
  * Cleans the `app` section submitted by the settings editor: allowed values, ranges and schedule rules;
  * invalid values fall back to the defaults. Other fields are kept as they are.
+ *
  * @param {object} app
  * @returns {object}
  */

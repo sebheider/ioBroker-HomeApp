@@ -8,6 +8,7 @@
  * built here.
  */
 import { LocalizedError, errorText, tr } from '../i18n/index.js';
+import * as timers from '../util/timers.js';
 import { list } from './normalize.js';
 
 /** Spotify's accounts service (login, tokens). */
@@ -45,26 +46,44 @@ export class SpotifyError extends LocalizedError {
 
 /**
  * Explanation of an error answer of the Web API.
+ *
  * @param {number} status HTTP status
  * @param {string|null} reason `error.reason` of the answer (`PREMIUM_REQUIRED`, `NO_ACTIVE_DEVICE` …)
  * @param {string} [message] `error.message` of the answer (English, from Spotify)
  * @returns {import('../i18n/index.js').I18nText}
  */
 export function spotifyMessage(status, reason, message = '') {
-  if (reason === 'PREMIUM_REQUIRED') return tr('spotify.premiumRequired');
-  if (reason === 'NO_ACTIVE_DEVICE') return tr('spotify.noActiveDevice');
-  if (status === 401) return tr('spotify.loginExpired');
-  if (status === 403 && /not registered|developer dashboard/i.test(message)) return tr('spotify.accountNotRegistered');
-  if (status === 403) return message ? tr('spotify.actionNotAllowedDetails', { message }) : tr('spotify.actionNotAllowed');
-  if (status === 404) return reason ? tr('spotify.notFoundReason', { reason }) : tr('spotify.deviceOrContentNotFound');
-  if (status === 429) return tr('spotify.tooManyRequests');
-  if (status >= 500) return tr('spotify.unavailable');
+  if (reason === 'PREMIUM_REQUIRED') {
+    return tr('spotify.premiumRequired');
+  }
+  if (reason === 'NO_ACTIVE_DEVICE') {
+    return tr('spotify.noActiveDevice');
+  }
+  if (status === 401) {
+    return tr('spotify.loginExpired');
+  }
+  if (status === 403 && /not registered|developer dashboard/i.test(message)) {
+    return tr('spotify.accountNotRegistered');
+  }
+  if (status === 403) {
+    return message ? tr('spotify.actionNotAllowedDetails', { message }) : tr('spotify.actionNotAllowed');
+  }
+  if (status === 404) {
+    return reason ? tr('spotify.notFoundReason', { reason }) : tr('spotify.deviceOrContentNotFound');
+  }
+  if (status === 429) {
+    return tr('spotify.tooManyRequests');
+  }
+  if (status >= 500) {
+    return tr('spotify.unavailable');
+  }
   return message ? errorText(message) : tr('spotify.errorStatus', { status });
 }
 
 /**
  * Error code of a failed `fetch`: Node only says "fetch failed" and keeps the reason in `cause` (several
  * addresses tried: an AggregateError with one error per address).
+ *
  * @param {unknown} err
  * @returns {string} e.g. `EAI_AGAIN`, '' if unknown
  */
@@ -73,22 +92,40 @@ export function networkCode(err) {
   return String(cause?.code ?? list(cause?.errors).find((e) => e.code)?.code ?? '');
 }
 
-/** Why a request to `host` got no answer (name resolution, connection, certificate, timeout …). */
+/**
+ * Why a request to `host` got no answer (name resolution, connection, certificate, timeout …).
+ *
+ * @param {unknown} err error thrown by `fetch`
+ * @param {string} host e.g. `accounts.spotify.com`
+ */
 function noAnswerReason(err, host) {
   const code = networkCode(err);
-  if (err?.name === 'TimeoutError') return tr('spotify.hostTimeout', { host });
-  if (DNS_ERRORS.has(code)) return tr('spotify.hostNotResolvable', { host, code });
-  if (CONNECT_ERRORS.has(code)) return tr('spotify.hostNoConnection', { host, code });
-  if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY|ERR_TLS|ERR_SSL/.test(code)) return tr('spotify.hostCertificateRejected', { host, code });
-  if (code === 'ECONNRESET' || code === 'EPIPE' || code.startsWith('UND_ERR')) return tr('spotify.hostConnectionAborted', { host, code });
+  if (err?.name === 'TimeoutError') {
+    return tr('spotify.hostTimeout', { host });
+  }
+  if (DNS_ERRORS.has(code)) {
+    return tr('spotify.hostNotResolvable', { host, code });
+  }
+  if (CONNECT_ERRORS.has(code)) {
+    return tr('spotify.hostNoConnection', { host, code });
+  }
+  if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY|ERR_TLS|ERR_SSL/.test(code)) {
+    return tr('spotify.hostCertificateRejected', { host, code });
+  }
+  if (code === 'ECONNRESET' || code === 'EPIPE' || code.startsWith('UND_ERR')) {
+    return tr('spotify.hostConnectionAborted', { host, code });
+  }
   const msg = err?.cause?.message || err?.message;
-  if (!msg) return tr('spotify.hostUnknownError', { host });
+  if (!msg) {
+    return tr('spotify.hostUnknownError', { host });
+  }
   // a technical message (English, from Node) passes through
   return `${host}: ${msg}${code && !msg.includes(code) ? ` (${code})` : ''}`;
 }
 
 /**
  * Explanation of a request to `host` that got no answer.
+ *
  * @param {unknown} err error thrown by `fetch`
  * @param {string} host e.g. `accounts.spotify.com`
  * @returns {import('../i18n/index.js').I18nText} "Spotify not reachable: <reason>."
@@ -100,6 +137,7 @@ export function networkMessage(err, host) {
 /**
  * `fetch` with a timeout. A failed connection is tried once more (nothing reached Spotify yet, so even the
  * one-time code of the login stays valid).
+ *
  * @param {typeof fetch} fetchImpl
  * @param {string|URL} url
  * @param {RequestInit} [init]
@@ -113,7 +151,7 @@ export async function spotifyFetch(fetchImpl, url, init = {}, { retryDelay = RET
       return await fetchImpl(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
     } catch (err) {
       if (attempt === 0 && CONNECT_ERRORS.has(networkCode(err))) {
-        await new Promise((resolve) => setTimeout(resolve, retryDelay));
+        await timers.delay(retryDelay);
         continue;
       }
       throw new SpotifyError(NO_ANSWER_STATUS, networkMessage(err, new URL(url).host), { cause: err });

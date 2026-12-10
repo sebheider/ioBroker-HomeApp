@@ -19,6 +19,7 @@ const JOB_EVENTS = Object.freeze({ done: 'printerDone', error: 'printerError', c
 
 /**
  * Duration of a print: "1 h 25 min" / "12 min".
+ *
  * @param {number} ms
  * @returns {import('../i18n/index.js').I18nText}
  */
@@ -29,21 +30,50 @@ export function formatDuration(ms) {
   return hours ? tr('pushover.durationHoursMinutes', { hours, minutes }) : tr('pushover.durationMinutes', { minutes });
 }
 
-/** Subject of a sentence about a print: the quoted file name, or "the print". */
+/**
+ * Subject of a sentence about a print: the quoted file name, or "the print".
+ *
+ * @param {string|null|undefined} file name of the printed file
+ * @returns {import('../i18n/index.js').I18nText} localized subject
+ */
 const printSubject = (file) => (file ? tr('pushover.printFile', { file }) : tr('pushover.thePrint'));
 
-/** Name of the printer for a title. */
+/**
+ * Name of the printer for a title.
+ *
+ * @param {import('./service.js').Text|null|undefined} name configured or reported printer name
+ * @returns {import('./service.js').Text} the name, "3D printer" without one
+ */
 const printerTitle = (name) => name || tr('pushover.printerTitle');
 
-/** "… is paused", optionally with the reason and the progress. */
+/**
+ * "… is paused", optionally with the reason and the progress.
+ *
+ * @param {import('../i18n/index.js').I18nText} file subject of the sentence (see {@link printSubject})
+ * @param {unknown} reason reason of the pause (text or localized text), null if unknown
+ * @param {number|null} percent rounded completion, null if unknown
+ * @returns {import('../i18n/index.js').I18nText} localized message
+ */
 function pausedText(file, reason, percent) {
-  if (reason && percent !== null) return tr('pushover.printPausedReasonAt', { file, reason, percent });
-  if (reason) return tr('pushover.printPausedReason', { file, reason });
-  if (percent !== null) return tr('pushover.printPausedAt', { file, percent });
+  if (reason && percent !== null) {
+    return tr('pushover.printPausedReasonAt', { file, reason, percent });
+  }
+  if (reason) {
+    return tr('pushover.printPausedReason', { file, reason });
+  }
+  if (percent !== null) {
+    return tr('pushover.printPausedAt', { file, percent });
+  }
   return tr('pushover.printPaused', { file });
 }
 
-/** Message about the end or the pause of a print job. */
+/**
+ * Message about the end or the pause of a print job.
+ *
+ * @param {{phase: string, file?: string|null, ts: number, startedAt?: number|null, error?: unknown,
+ *   completion?: number|null}} job `job` event of the PrinterService
+ * @returns {import('../i18n/index.js').I18nText} localized message
+ */
 function jobText(job) {
   const file = printSubject(job.file);
   const duration = job.startedAt != null ? formatDuration(job.ts - job.startedAt) : null;
@@ -62,6 +92,7 @@ function jobText(job) {
 
 /**
  * Push event, title and text of a print job event (`job` event of the PrinterService).
+ *
  * @param {{phase: string, file?: string|null, ts: number, startedAt?: number|null, error?: unknown,
  *   completion?: number|null}} job `error`: reason of an error or a pause (text or localized text)
  * @param {string} [printerName] name of the printer (default: "3D printer")
@@ -70,38 +101,65 @@ function jobText(job) {
  */
 export function printerMessage(job, printerName) {
   const event = Object.hasOwn(JOB_EVENTS, job.phase) ? JOB_EVENTS[job.phase] : null;
-  if (!event) return null;
+  if (!event) {
+    return null;
+  }
   return { event, title: printerTitle(printerName), message: jobText(job) };
 }
 
-/** Calendar days from `from` to `to` in local time (0 = same day, 1 = tomorrow). */
+/**
+ * Calendar days from `from` to `to` in local time (0 = same day, 1 = tomorrow).
+ *
+ * @param {Date} from start date
+ * @param {Date} to end date
+ * @returns {number} number of midnights in between
+ */
 function calendarDaysBetween(from, to) {
   const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   return Math.round((midnight(to) - midnight(from)) / MS_PER_DAY);
 }
 
-/** Remaining time: "1 h 20 min left, done at about 15:40" ("tomorrow" or a date for another day). */
+/**
+ * Remaining time: "1 h 20 min left, done at about 15:40" ("tomorrow" or a date for another day).
+ *
+ * @param {number} seconds remaining print time in seconds
+ * @param {number} now current time in ms
+ * @returns {import('../i18n/index.js').I18nText} localized text
+ */
 function remainingText(seconds, now) {
   const end = new Date(now + seconds * 1000);
   const days = calendarDaysBetween(new Date(now), end);
   const duration = formatDuration(seconds * 1000);
   return computedText((locale) => {
     const time = end.toLocaleTimeString(intlTag(locale), { hour: '2-digit', minute: '2-digit' });
-    if (days === 0) return translate(locale, 'pushover.printRemaining', { duration, time });
-    if (days === 1) return translate(locale, 'pushover.printRemainingTomorrow', { duration, time });
+    if (days === 0) {
+      return translate(locale, 'pushover.printRemaining', { duration, time });
+    }
+    if (days === 1) {
+      return translate(locale, 'pushover.printRemainingTomorrow', { duration, time });
+    }
     const date = end.toLocaleDateString(intlTag(locale), { day: '2-digit', month: '2-digit' });
     return translate(locale, 'pushover.printRemainingOnDate', { duration, time, date });
   });
 }
 
-/** A first line and an optional detail line of separated parts. */
+/**
+ * A first line and an optional detail line of separated parts.
+ *
+ * @param {import('../i18n/index.js').I18nText} head first line
+ * @param {import('../i18n/index.js').I18nText[]} details parts of the detail line (may be empty)
+ * @returns {import('../i18n/index.js').I18nText} the combined text
+ */
 function withDetails(head, details) {
-  if (!details.length) return head;
+  if (!details.length) {
+    return head;
+  }
   return computedText((locale) => `${renderValue(head, locale)}\n${details.map((d) => renderValue(d, locale)).join(DETAIL_SEPARATOR)}`);
 }
 
 /**
  * Title and text of a regular status update while printing.
+ *
  * @param {object} data `data` of the PrinterService (`name`, `job.file`, `progress`, `bambu.layer`)
  * @param {number} [now] current time in ms
  * @returns {{title: import('./service.js').Text, message: import('../i18n/index.js').I18nText}}
@@ -130,6 +188,7 @@ export function printerProgressMessage(data, now = Date.now()) {
  * printing (not while paused or disconnected), the first one `minutes` after the start of the print.
  */
 export class PrintProgressTimer {
+  /** Starts without a job to follow. */
   constructor() {
     /** Job the timer follows. */
     this.jobId = null;
@@ -153,7 +212,9 @@ export class PrintProgressTimer {
       this.last = now;
       return false;
     }
-    if (!data.connected || data.state !== 'printing' || now - this.last < minutes * MS_PER_MINUTE) return false;
+    if (!data.connected || data.state !== 'printing' || now - this.last < minutes * MS_PER_MINUTE) {
+      return false;
+    }
     this.last = now;
     return true;
   }

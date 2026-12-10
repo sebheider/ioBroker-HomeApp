@@ -10,6 +10,7 @@ import { getServerLocale, translate } from '../i18n/index.js';
 
 /**
  * Id for rooms and devices: "Küche Süd" -> "kueche_sued".
+ *
  * @param {unknown} s
  * @returns {string}
  */
@@ -58,6 +59,7 @@ const ROOM_KEYWORDS = [
 
 /**
  * Catalog key of the room a device name suggests.
+ *
  * @param {string} text device name
  * @returns {string} `names.*` key; `names.otherRoom` if nothing matches
  */
@@ -72,6 +74,7 @@ const SCENE_ICONS = [
 
 /**
  * Icon of a scene.
+ *
  * @param {string} label scene name
  * @returns {string}
  */
@@ -87,6 +90,7 @@ const DEVICE_ICONS = [
 
 /**
  * Icon a device name suggests, or undefined (the device type's default icon applies).
+ *
  * @param {string} name
  * @returns {string|undefined}
  */
@@ -96,12 +100,18 @@ export const HEATING_ACTUATOR = /heizaktor|heizung|heating/i;
 /** Hue entertainment areas are no lamps. */
 export const ENTERTAINMENT = /entertainment/i;
 
-/** Parent of an ioBroker id (everything before the last dot). */
+/**
+ * Parent of an ioBroker id (everything before the last dot).
+ *
+ * @param {string} id ioBroker id
+ * @returns {string} the parent id
+ */
 export const parentOf = (id) => id.slice(0, id.lastIndexOf('.'));
 
 /**
  * Display name of an ioBroker object: a plain name, or the best translation of a name object
  * (the requested language, then English, then German, then any).
+ *
  * @param {unknown} name `common.name`
  * @param {string} [locale]
  * @returns {string}
@@ -112,6 +122,7 @@ export const objectName = (name, locale = getServerLocale()) =>
 /**
  * Explicit room membership from the room enums (`enum.rooms.*`); a state's own membership takes
  * precedence over that of its channel or device.
+ *
  * @param {Map<string, object>} objects
  * @param {string} [locale] language of translated room names
  * @returns {(ids: string[]) => string|null} room name of the first of `ids` (or their parents) that is a member
@@ -119,27 +130,41 @@ export const objectName = (name, locale = getServerLocale()) =>
 export function enumRoomLookup(objects, locale) {
   const members = new Map();
   for (const [id, o] of [...objects].sort(([a], [b]) => a.localeCompare(b))) {
-    if (!id.startsWith('enum.rooms.')) continue;
+    if (!id.startsWith('enum.rooms.')) {
+      continue;
+    }
     for (const member of o.common?.members || []) {
-      if (!members.has(member)) members.set(member, objectName(o.common.name, locale) || id.slice('enum.rooms.'.length));
+      if (!members.has(member)) {
+        members.set(member, objectName(o.common.name, locale) || id.slice('enum.rooms.'.length));
+      }
     }
   }
   return (ids) => {
     let level = [...ids];
     while (level.length) {
-      for (const id of level) if (members.has(id)) return members.get(id);
+      for (const id of level) {
+        if (members.has(id)) {
+          return members.get(id);
+        }
+      }
       level = [...new Set(level.map(parentOf).filter((id) => id.includes('.')))];
     }
     return null;
   };
 }
 
-/** The first three segments of an id: adapter, instance and device ("hm-rpc.0.ABC123"). */
+/**
+ * The first three segments of an id: adapter, instance and device ("hm-rpc.0.ABC123").
+ *
+ * @param {string} id ioBroker id
+ * @returns {string} the device id
+ */
 export const deviceOf = (id) => id.split('.').slice(0, 3).join('.');
 
 /**
  * Device name from an object name, without the technical parts adapters add to it: a Homematic channel
  * suffix ("Rollade:4.LEVEL", "Rollade:4") and a trailing state name ("Esstisch.bri" for `hue.0.Esstisch.bri`).
+ *
  * @param {unknown} name object name
  * @param {string} [id] id of the object the name belongs to
  * @returns {string}
@@ -149,7 +174,9 @@ export function cleanName(name, id = '') {
     .trim()
     .replace(/:\d+(\..*)?$/, '');
   const state = id.split('.').pop();
-  if (state && text.toLowerCase().endsWith(`.${state.toLowerCase()}`)) text = text.slice(0, -state.length - 1);
+  if (state && text.toLowerCase().endsWith(`.${state.toLowerCase()}`)) {
+    text = text.slice(0, -state.length - 1);
+  }
   return text.trim();
 }
 
@@ -157,13 +184,16 @@ export function cleanName(name, id = '') {
  * Splits the naming convention "floor - room - device" (common on Homematic CCUs, usable with any adapter):
  * "EG - Küche - Rollade:4.LEVEL" -> { floor: 'EG', room: 'Küche', device: 'Rollade' }. Other names are
  * returned as the device name.
+ *
  * @param {unknown} name
  * @returns {{floor: string|null, room: string|null, device: string}}
  */
 export function parseFloorRoomName(name) {
   const clean = cleanName(name);
   const m = clean.match(/^(EG|OG|KG|DG|UG)\s*-\s*(.+?)\s*-\s*(.+)$/);
-  if (m) return { floor: m[1], room: m[2].trim(), device: m[3].trim() };
+  if (m) {
+    return { floor: m[1], room: m[2].trim(), device: m[3].trim() };
+  }
   return { floor: null, room: null, device: clean };
 }
 
@@ -180,19 +210,23 @@ export class RoomBook {
 
   /**
    * Registers a room and returns a lazy key that is resolved in {@link resolve}.
+   *
    * @param {string|null} room room name (user data); empty: the room "Other"
    * @param {string|null} [floor]
    */
   key(room, floor = null) {
     const name = room || this.t('names.otherRoom');
     const floors = this.floorsByRoom.get(name) || new Set();
-    if (floor) floors.add(floor);
+    if (floor) {
+      floors.add(floor);
+    }
     this.floorsByRoom.set(name, floors);
     return { room: name, floor };
   }
 
   /**
    * Registers a room the discovery names itself ("Weather", "Garden", …).
+   *
    * @param {string} key catalog key of the room name
    */
   named(key) {
@@ -201,6 +235,7 @@ export class RoomBook {
 
   /**
    * Registers the room a device name suggests (see {@link guessRoomKey}).
+   *
    * @param {string} text device name
    * @param {string|null} [floor]
    */
@@ -210,6 +245,7 @@ export class RoomBook {
 
   /**
    * Final room of a key, once all rooms are known.
+   *
    * @param {{room: string, floor: string|null}} k
    * @returns {{id: string, name: string, icon: string}}
    */

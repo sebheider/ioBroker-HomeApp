@@ -8,17 +8,33 @@ import { HEATING_ACTUATOR, deviceOf, iconFor, parentOf, parseFloorRoomName, slug
 
 /**
  * Adds the devices.
+ *
  * @param {import('../discovery.js').DiscoveryContext} ctx
  */
 export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
-  /** Room of a Homematic device: from its name, otherwise `fallbackKey` (catalog key) or a guess. */
+  /**
+   * Room of a Homematic device: from its name, otherwise `fallbackKey` (catalog key) or a guess.
+   *
+   * @param {{floor: string|null, room: string|null, device: string}} hm parsed device name (see parseFloorRoomName)
+   * @param {string} [fallbackKey] catalog key of the room used when the name has none
+   * @returns {{room: string, floor: string|null}} room key (see RoomBook#key)
+   */
   const hmRoom = (hm, fallbackKey) => {
-    if (hm.room) return rooms.key(hm.room, hm.floor);
+    if (hm.room) {
+      return rooms.key(hm.room, hm.floor);
+    }
     return fallbackKey ? rooms.key(t(fallbackKey), hm.floor) : rooms.guess(hm.device, hm.floor);
   };
-  /** Humidity sensor for a channel `base` that has a HUMIDITY datapoint. */
+  /**
+   * Humidity sensor for a channel `base` that has a HUMIDITY datapoint.
+   *
+   * @param {string} base channel id
+   * @param {{room: string, floor: string|null}} roomKey room key of the device (see RoomBook#key)
+   */
   const addHumidity = (base, roomKey) => {
-    if (!byId.has(`${base}.HUMIDITY`)) return;
+    if (!byId.has(`${base}.HUMIDITY`)) {
+      return;
+    }
     add(
       {
         id: `hm_${slug(base)}_hum`,
@@ -36,7 +52,9 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
     const base = parentOf(o.id);
     const roomKey = hmRoom(parseFloorRoomName(o.name));
     const states = { target: o.id };
-    if (byId.has(`${base}.ACTUAL_TEMPERATURE`)) states.current = `${base}.ACTUAL_TEMPERATURE`;
+    if (byId.has(`${base}.ACTUAL_TEMPERATURE`)) {
+      states.current = `${base}.ACTUAL_TEMPERATURE`;
+    }
     add(
       {
         id: `hm_${slug(base)}`,
@@ -53,7 +71,9 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
   // Blinds: HmIP shutter actuators are controlled via channel 4, channel 3 is the read-only transmitter
   for (const o of matching(/^hm-rpc\.\d+\.[^.]+\.4\.LEVEL$/, (x) => x.write)) {
     const sibling = byId.get(o.id.replace(/\.4\.LEVEL$/, '.3.LEVEL'));
-    if (!sibling || sibling.role !== 'level.blind') continue;
+    if (!sibling || sibling.role !== 'level.blind') {
+      continue;
+    }
     const hm = parseFloorRoomName(o.name);
     add(
       { id: `hm_${slug(parentOf(o.id))}`, type: 'blind', name: hm.device || t('names.blind'), states: { position: o.id }, options: {} },
@@ -66,10 +86,16 @@ export function discoverHomematic({ all, byId, rooms, add, matching, t }) {
   const isSwitch = (x) => /\.\d+\.STATE$/.test(x.id) && x.role === 'switch';
   // switch channels per device, counted once instead of scanning all objects for every switch
   const switchesPerDevice = new Map();
-  for (const x of all) if (isSwitch(x)) switchesPerDevice.set(deviceOf(x.id), (switchesPerDevice.get(deviceOf(x.id)) || 0) + 1);
+  for (const x of all) {
+    if (isSwitch(x)) {
+      switchesPerDevice.set(deviceOf(x.id), (switchesPerDevice.get(deviceOf(x.id)) || 0) + 1);
+    }
+  }
   for (const o of matching(/^hm-rpc\.\d+\.[^.]+\.\d+\.STATE$/, (x) => x.role === 'switch' && x.write)) {
     const hm = parseFloorRoomName(o.name);
-    if (HEATING_ACTUATOR.test(hm.device)) continue;
+    if (HEATING_ACTUATOR.test(hm.device)) {
+      continue;
+    }
     const channel = o.id.split('.').slice(-2, -1)[0];
     // actuators with several switch channels get the channel number appended to the name
     const sameDevice = switchesPerDevice.get(deviceOf(o.id)) || 0;

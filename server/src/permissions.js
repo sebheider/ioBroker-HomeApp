@@ -33,17 +33,21 @@ const USER_PREFIX = 'system.user.';
 
 /**
  * ioBroker user id for a login name (an id that already has the prefix is kept as it is).
+ *
  * @param {unknown} name e.g. `Home App`
  * @returns {string} e.g. `system.user.home_app`
  */
 export const userIdOf = (name) => {
   const text = String(name || '').trim();
-  if (text.startsWith(USER_PREFIX)) return text;
+  if (text.startsWith(USER_PREFIX)) {
+    return text;
+  }
   return `${USER_PREFIX}${text.toLowerCase().replace(/\s+/g, '_')}`;
 };
 
 /**
  * True for the administrator and every member of the administrator group (js-controller grants them everything).
+ *
  * @param {string} userId
  * @param {string[]} [groups] ids of the groups the user is a member of
  */
@@ -51,6 +55,7 @@ export const isAdministrator = (userId, groups = []) => userId === ADMIN_USER ||
 
 /**
  * Decides whether a user may write a state.
+ *
  * @param {object|undefined} acl object ACL (may be missing = no restriction)
  * @param {string} userId e.g. system.user.homeapp
  * @param {string[]} userGroups ids of the groups the user is a member of
@@ -59,11 +64,19 @@ export const isAdministrator = (userId, groups = []) => userId === ADMIN_USER ||
  *   rule that decided it
  */
 export function analyseWrite(acl, userId, userGroups, groupsAllowWrite) {
-  if (!groupsAllowWrite) return { writable: false, reason: 'groups' };
-  if (!acl || acl.state === undefined) return { writable: true, reason: 'no-acl' };
+  if (!groupsAllowWrite) {
+    return { writable: false, reason: 'groups' };
+  }
+  if (!acl || acl.state === undefined) {
+    return { writable: true, reason: 'no-acl' };
+  }
   const state = Number(acl.state);
-  if (acl.owner === userId) return { writable: Boolean(state & OWNER_WRITE), reason: 'owner' };
-  if (userGroups.includes(acl.ownerGroup)) return { writable: Boolean(state & GROUP_WRITE), reason: 'group' };
+  if (acl.owner === userId) {
+    return { writable: Boolean(state & OWNER_WRITE), reason: 'owner' };
+  }
+  if (userGroups.includes(acl.ownerGroup)) {
+    return { writable: Boolean(state & GROUP_WRITE), reason: 'group' };
+  }
   return { writable: Boolean(state & OTHERS_WRITE), reason: 'others' };
 }
 
@@ -82,21 +95,33 @@ const CONTROL_KEYS = {
 
 /**
  * All state ids the app writes to (device control fields and scene actions), without duplicates.
+ *
  * @param {{devices?: object[], scenes?: object[]}} cfg effective configuration
  * @returns {string[]}
  */
 export function controlIds(cfg) {
   const ids = new Set();
   for (const device of cfg.devices || []) {
-    for (const key of CONTROL_KEYS[device.type] || []) if (device.states?.[key]) ids.add(device.states[key]);
+    for (const key of CONTROL_KEYS[device.type] || []) {
+      if (device.states?.[key]) {
+        ids.add(device.states[key]);
+      }
+    }
   }
-  for (const scene of cfg.scenes || []) for (const action of scene.actions || []) if (action.state) ids.add(action.state);
+  for (const scene of cfg.scenes || []) {
+    for (const action of scene.actions || []) {
+      if (action.state) {
+        ids.add(action.state);
+      }
+    }
+  }
   return [...ids];
 }
 
 /**
  * Script for the ioBroker "javascript" adapter that grants "others: write" on the given states. It only
  * extends the ACL of objects that lack the bit and logs a summary; nothing is deleted or renamed.
+ *
  * @param {string[]} ids state ids
  * @returns {string} JavaScript source to paste into a new script of the javascript adapter
  */

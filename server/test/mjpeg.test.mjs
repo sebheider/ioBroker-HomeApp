@@ -27,7 +27,9 @@ test('MjpegParser splits frames with and without Content-Length across chunk bor
     Buffer.from('\r\n'),
     Buffer.from('--frame\r\n'),
   ]);
-  for (let i = 0; i < data.length; i += 5) parser.push(data.subarray(i, i + 5));
+  for (let i = 0; i < data.length; i += 5) {
+    parser.push(data.subarray(i, i + 5));
+  }
   assert.equal(frames.length, 2);
   assert.deepEqual(frames[0].body, jpeg(1));
   assert.deepEqual(frames[1].body, jpeg(2));
@@ -42,7 +44,11 @@ test('MjpegParser skips leading garbage and accepts LF-only headers', () => {
   assert.deepEqual(frames[0].body, jpeg(7));
 });
 
-/** Fake camera: an MJPEG server whose frames are pushed by the test. */
+/**
+ * Fake camera: an MJPEG server whose frames are pushed by the test.
+ *
+ * @param {import('node:test').TestContext} t the test (closes the server when it ends)
+ */
 async function fakeCamera(t) {
   const conns = new Set();
   let opened = 0;
@@ -77,7 +83,14 @@ async function fakeCamera(t) {
   };
 }
 
-/** App that serves the shared stream at /stream. */
+/**
+ * App that serves the shared stream at /stream.
+ *
+ * @param {import('node:test').TestContext} t the test (closes hub and server when it ends)
+ * @param {import('../src/mjpeg.js').MjpegHub} hub the hub that shares the stream
+ * @param {import('../src/mjpeg.js').SharedStream['open']} open opens the upstream
+ * @returns {Promise<string>} URL of the stream
+ */
 async function hubServer(t, hub, open) {
   const server = http.createServer(async (req, res) => {
     try {
@@ -95,7 +108,13 @@ async function hubServer(t, hub, open) {
   return `http://127.0.0.1:${server.address().port}/stream`;
 }
 
-/** Opens a viewer and collects the frames it receives. */
+/**
+ * Opens a viewer and collects the frames it receives.
+ *
+ * @param {string} url URL of the stream
+ * @returns {Promise<{res: import('node:http').IncomingMessage, frames: number[]}>} the response and the received
+ *   frames (the number in each picture)
+ */
 function viewer(url) {
   return new Promise((resolve, reject) => {
     http
@@ -110,7 +129,9 @@ function viewer(url) {
 }
 
 const until = async (check) => {
-  for (let i = 0; i < 100 && !check(); i++) await new Promise((r) => setTimeout(r, 10));
+  for (let i = 0; i < 100 && !check(); i++) {
+    await new Promise((r) => setTimeout(r, 10));
+  }
   assert.ok(check());
 };
 

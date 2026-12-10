@@ -6,7 +6,7 @@
  * station) together with rooms and scenes. All data comes from ioBroker: an area only appears once an
  * ioBroker adapter provides its datapoints.
  *
- * ioBroker roles and enum.functions.* are detected with @iobroker/type-detector;
+ * ioBroker roles and enum.functions.* are detected with `@iobroker/type-detector`;
  * enum.rooms.* takes precedence over room guesses.
  *
  * Order (a datapoint belongs to one device only; a device whose datapoints were taken before is dropped):
@@ -14,7 +14,7 @@
  *      adapter maps its datapoints onto a lawn mower, PV system, heat pump, air conditioner or weather
  *      station – things the type detector cannot recognise as a whole and would only find in pieces
  *      (single sensors, a setpoint as thermostat). Built-in profiles plus the user's own ones.
- *   2. the ioBroker standard roles and function enums (discovery/generic.js, @iobroker/type-detector) decide
+ *   2. the ioBroker standard roles and function enums (discovery/generic.js, `@iobroker/type-detector`) decide
  *      everything else for every adapter: lights, sockets, blinds, thermostats, sensors, air conditioners and
  *      a weather station.
  *   3. adapter-specific code only adds what the roles do not describe: the scene buttons of Hue room groups
@@ -47,6 +47,7 @@ const TYPE_ORDER = { light: 0, switch: 1, thermostat: 2, climate: 3, heatpump: 4
 
 /**
  * Shared state of one discovery run, handed to every adapter module.
+ *
  * @typedef {object} DiscoveryContext
  * @property {object[]} all every state as `{id, name, role, type, …common}`
  * @property {Map<string, object>} byId the same, by id
@@ -64,10 +65,16 @@ const TYPE_ORDER = { light: 0, switch: 1, thermostat: 2, climate: 3, heatpump: 4
 /**
  * The scene "all lights off" built from every discovered light; null without lights. Sockets and switch
  * actuators stay out – what they switch is unknown (a function enum "light" makes them lights).
+ *
+ * @param {Array<{type: string, states: Record<string, string>}>} devices the discovered devices
+ * @param {(key: string, values?: object) => string} t catalog text in the language of the run
+ * @returns {object|null} the scene, null without lights
  */
 function allLightsOffScene(devices, t) {
   const lights = devices.filter((d) => d.type === 'light' && (d.states.power || d.states.brightness));
-  if (!lights.length) return null;
+  if (!lights.length) {
+    return null;
+  }
   return {
     id: 'alle_lichter_aus',
     name: t('discovery.allLightsOff'),
@@ -78,6 +85,7 @@ function allLightsOffScene(devices, t) {
 
 /**
  * Runs the discovery.
+ *
  * @param {Map<string, object>} objects full ioBroker objects or legacy state info (id -> common info)
  * @param {(id: string) => Promise<unknown>} read reads the current value of a state (used for names)
  * @param {{locale?: string, profiles?: object[]}} [opts] `locale`: language of the invented names (default: the
@@ -112,7 +120,9 @@ export async function discover(objects, read, { locale = getServerLocale(), prof
     rooms,
     add: (device, roomKey) => {
       const ids = Object.values(device.states).filter(Boolean);
-      if (ids.some((id) => claimed.has(id))) return false;
+      if (ids.some((id) => claimed.has(id))) {
+        return false;
+      }
       ids.forEach((id) => claimed.add(id));
       devices.push({ ...device, _room: roomKey });
       return true;
@@ -142,10 +152,14 @@ export async function discover(objects, read, { locale = getServerLocale(), prof
     delete d._room;
     // "Wohnzimmer Schrank" inside the room "Wohnzimmer" is shown as "Schrank"
     const stripped = d.name.replace(new RegExp(`^${escapeRegExp(room.name)}\\s+`, 'i'), '');
-    if (stripped && stripped !== d.name && stripped.length > 2) d.name = stripped[0].toUpperCase() + stripped.slice(1);
+    if (stripped && stripped !== d.name && stripped.length > 2) {
+      d.name = stripped[0].toUpperCase() + stripped.slice(1);
+    }
   }
   const lightsOff = allLightsOffScene(devices, t);
-  if (lightsOff) scenes.unshift(lightsOff);
+  if (lightsOff) {
+    scenes.unshift(lightsOff);
+  }
 
   // stable ordering: rooms alphabetically, devices by room, type and name
   devices.sort((a, b) => a.room.localeCompare(b.room) || TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || a.name.localeCompare(b.name, locale));

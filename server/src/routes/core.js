@@ -33,6 +33,7 @@ const SEARCH_LIMIT = { default: 30, min: 1, max: 100 };
 
 /**
  * Registers the core routes.
+ *
  * @param {import('express').Express} app
  * @param {import('./index.js').ApiDeps} deps
  */
@@ -44,13 +45,25 @@ export function registerCoreRoutes(app, deps) {
   registerAlertRoutes(app, deps);
 }
 
-/** Every datapoint value the browser may show: the active source plus the local kiosk sensors. */
+/**
+ * Every datapoint value the browser may show: the active source plus the local kiosk sensors.
+ *
+ * @param {import('./index.js').ApiDeps} deps the integrations of the routes
+ * @param {import('./index.js').ApiDeps['getSource']} deps.getSource returns the active state source
+ * @param {import('./index.js').ApiDeps['kiosk']} deps.kiosk wall display agents and their datapoints
+ * @returns {Record<string, {val: unknown}>} state entries by datapoint id
+ */
 const stateSnapshot = ({ getSource, kiosk }) => ({
   ...Object.fromEntries(getSource().states),
   ...(kiosk ? Object.fromEntries(kiosk.states) : {}),
 });
 
-/** Start-up data, status, WebSocket ticket and the list of the wall displays. */
+/**
+ * Start-up data, status, WebSocket ticket and the list of the wall displays.
+ *
+ * @param {import('express').Express} app the express app
+ * @param {import('./index.js').ApiDeps} deps the integrations of the routes
+ */
 function registerStartupRoutes(app, deps) {
   const {
     store,
@@ -69,7 +82,9 @@ function registerStartupRoutes(app, deps) {
     isAdmin,
   } = deps;
 
-  if (wsToken) app.get('/api/ws-token', (_req, res) => res.json({ token: wsToken() }));
+  if (wsToken) {
+    app.get('/api/ws-token', (_req, res) => res.json({ token: wsToken() }));
+  }
 
   app.get('/api/bootstrap', async (req, res) => {
     const user = userOf(req);
@@ -94,7 +109,14 @@ function registerStartupRoutes(app, deps) {
   app.get('/api/kiosk', (_req, res) => res.json({ agents: kiosk ? kiosk.list() : [] }));
 }
 
-/** Settings editor and custom start page. */
+/**
+ * Settings editor and custom start page.
+ *
+ * @param {import('express').Express} app the express app
+ * @param {import('./index.js').ApiDeps} deps the integrations of the routes
+ * @param {import('./index.js').ApiDeps['store']} deps.store configuration store
+ * @param {import('./index.js').ApiDeps['isAdmin']} deps.isAdmin whether the user of a request may change the app
+ */
 function registerConfigRoutes(app, { store, isAdmin }) {
   app.get('/api/config', async (req, res) => {
     // the tokens open the webhook and the kiosk endpoints without login – only for whoever may change them
@@ -114,22 +136,44 @@ function registerConfigRoutes(app, { store, isAdmin }) {
   );
 
   app.put('/api/dashboard', (req, res) => {
-    if (!req.body || typeof req.body !== 'object' || !Array.isArray(req.body.widgets)) return fail(res, 400, 'api.invalidDashboard');
+    if (!req.body || typeof req.body !== 'object' || !Array.isArray(req.body.widgets)) {
+      return fail(res, 400, 'api.invalidDashboard');
+    }
     res.json({ ok: true, dashboard: store.setDashboard(req.body) });
   });
 }
 
-/** Writing datapoints, scenes and the recorded history. Writes run with the rights of the user of the request. */
+/**
+ * Writing datapoints, scenes and the recorded history. Writes run with the rights of the user of the request.
+ *
+ * @param {import('express').Express} app the express app
+ * @param {import('./index.js').ApiDeps} deps the integrations of the routes
+ * @param {import('./index.js').ApiDeps['store']} deps.store configuration store
+ * @param {import('./index.js').ApiDeps['getSource']} deps.getSource returns the active state source
+ * @param {import('./index.js').ApiDeps['userOf']} deps.userOf ioBroker user id whose rights apply to a write
+ * @param {import('./index.js').ApiDeps['demo']} deps.demo simulated state source (its history in demo mode)
+ * @param {import('./index.js').ApiDeps['history']} deps.history recorded time series
+ * @param {import('./index.js').ApiDeps['kiosk']} deps.kiosk wall display agents and their datapoints
+ */
 function registerStateRoutes(app, { store, getSource, userOf, demo, history, kiosk }) {
-  /** Configured ids and the local kiosk datapoints. */
+  /**
+   * Configured ids and the local kiosk datapoints.
+   *
+   * @param {string} id datapoint id
+   * @returns {boolean}
+   */
   const knownId = (id) => store.stateIds().has(id) || Boolean(kiosk?.states.has(id));
 
   app.post(
     '/api/state',
     jsonRoute(async (req) => {
       const { id, value } = req.body || {};
-      if (typeof id !== 'string' || !store.stateIds().has(id)) throw httpError(400, 'api.unknownDatapoint');
-      if (isKioskId(id)) throw httpError(400, 'api.kioskSensorsReadOnly');
+      if (typeof id !== 'string' || !store.stateIds().has(id)) {
+        throw httpError(400, 'api.unknownDatapoint');
+      }
+      if (isKioskId(id)) {
+        throw httpError(400, 'api.kioskSensorsReadOnly');
+      }
       await getSource().set(id, value, { user: userOf(req) });
       return { ok: true };
     }),
@@ -137,7 +181,9 @@ function registerStateRoutes(app, { store, getSource, userOf, demo, history, kio
 
   app.post('/api/scenes/:id/run', async (req, res) => {
     const scene = store.effective.scenes.find((s) => s.id === req.params.id);
-    if (!scene) return fail(res, 404, 'api.sceneNotFound');
+    if (!scene) {
+      return fail(res, 404, 'api.sceneNotFound');
+    }
     const user = userOf(req);
     // async wrapper: an action that throws synchronously counts as failed instead of failing the request
     const results = await Promise.allSettled((scene.actions || []).map(async (a) => getSource().set(a.state, a.value, { user })));
@@ -157,7 +203,19 @@ function registerStateRoutes(app, { store, getSource, userOf, demo, history, kio
   });
 }
 
-/** Datapoint search, device discovery and the write-permission check. */
+/**
+ * Datapoint search, device discovery and the write-permission check.
+ *
+ * @param {import('express').Express} app the express app
+ * @param {import('./index.js').ApiDeps} deps the integrations of the routes
+ * @param {import('./index.js').ApiDeps['store']} deps.store configuration store
+ * @param {import('./index.js').ApiDeps['getSource']} deps.getSource returns the active state source
+ * @param {import('./index.js').ApiDeps['userOf']} deps.userOf ioBroker user id whose rights apply to a write
+ * @param {import('./index.js').ApiDeps['kiosk']} deps.kiosk wall display agents and their datapoints
+ * @param {import('./index.js').ApiDeps['discover']} deps.discover device discovery over the ioBroker objects
+ * @param {import('./index.js').ApiDeps['controlIds']} deps.controlIds state ids the app writes to
+ * @param {import('./index.js').ApiDeps['buildFixScript']} deps.buildFixScript script that grants write access
+ */
 function registerIoBrokerRoutes(app, { store, getSource, userOf, kiosk, discover, controlIds, buildFixScript }) {
   app.get('/api/iobroker/search', (req, res) => {
     const max = clamp(Math.floor(Number(req.query.limit)) || SEARCH_LIMIT.default, SEARCH_LIMIT.min, SEARCH_LIMIT.max);
@@ -170,7 +228,9 @@ function registerIoBrokerRoutes(app, { store, getSource, userOf, kiosk, discover
     '/api/discovery',
     jsonRoute(async () => {
       const source = getSource();
-      if (store.isDemo || !source.connected) throw httpError(409, 'api.discoveryNotInDemo');
+      if (store.isDemo || !source.connected) {
+        throw httpError(409, 'api.discoveryNotInDemo');
+      }
       await source.refreshObjects?.();
       await source.discoveryReady;
       // the full objects (with channels, devices and enums) when the source has them
@@ -183,8 +243,12 @@ function registerIoBrokerRoutes(app, { store, getSource, userOf, kiosk, discover
     '/api/iobroker/permissions',
     jsonRoute(async (req) => {
       const source = getSource();
-      if (store.isDemo) throw httpError(409, 'api.notInDemo');
-      if (!source.connected) throw httpError(409, 'iobroker.notAvailable');
+      if (store.isDemo) {
+        throw httpError(409, 'api.notInDemo');
+      }
+      if (!source.connected) {
+        throw httpError(409, 'iobroker.notAvailable');
+      }
       const ids = controlIds(store.effective);
       const check = await source.checkWriteAccess(ids, userOf(req));
       const blocked = check.items.filter((item) => item.found && !item.writable);
@@ -201,12 +265,24 @@ function registerIoBrokerRoutes(app, { store, getSource, userOf, kiosk, discover
   );
 }
 
-/** Notifications and the preview of the pop-up schedule rules. */
+/**
+ * Notifications and the preview of the pop-up schedule rules.
+ *
+ * @param {import('express').Express} app the express app
+ * @param {import('./index.js').ApiDeps} deps the integrations of the routes
+ * @param {import('./index.js').ApiDeps['store']} deps.store configuration store
+ * @param {import('./index.js').ApiDeps['alerts']} deps.alerts user-defined notifications
+ * @param {import('./index.js').ApiDeps['allAlerts']} deps.allAlerts all current notifications
+ * @param {import('./index.js').ApiDeps['cameraList']} deps.cameraList cameras as shown in the app
+ * @param {import('./index.js').ApiDeps['kindPopupAllowed']} deps.kindPopupAllowed whether a detection may pop up
+ */
 function registerAlertRoutes(app, { store, alerts, allAlerts, cameraList, kindPopupAllowed }) {
   app.get('/api/alerts', (_req, res) => res.json(allAlerts()));
   app.post('/api/alerts/ack', (_req, res) => res.json({ ok: true, acknowledged: alerts.ackAll() }));
   app.post('/api/alerts/:id/ack', (req, res) => {
-    if (!alerts.ack(req.params.id)) return fail(res, 404, 'api.alertNotFound');
+    if (!alerts.ack(req.params.id)) {
+      return fail(res, 404, 'api.alertNotFound');
+    }
     res.json({ ok: true });
   });
 

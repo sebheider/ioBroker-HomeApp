@@ -35,6 +35,7 @@ const PROFILES_DIR = 'profiles';
 
 /**
  * Creates the integrations; nothing is connected before the configuration is applied (see apply-config.js).
+ *
  * @param {object} [options]
  * @param {ioBroker.Adapter|null} [options.adapter] the adapter object web gave the extension (null without
  *   ioBroker, e.g. the development server)
@@ -65,7 +66,12 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
   /** Alert rules of the current configuration (cached: they are checked on every state change). */
   let alertRules = [];
 
-  /** Current value of any datapoint: kiosk sensors are local, everything else comes from the source. */
+  /**
+   * Current value of any datapoint: kiosk sensors are local, everything else comes from the source.
+   *
+   * @param {string} id datapoint id
+   * @returns {unknown} the value, undefined if unknown
+   */
   const stateValue = (id) => (isKioskId(id) ? kiosk.states.get(id) : source.states.get(id))?.val;
 
   /** Cameras as shown in the app (Surveillance Station / demo + the user's overrides), see cameras.js. */
@@ -91,7 +97,9 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
    */
   async function outdoorConditions() {
     const cfg = store.effective;
-    if (!cfg.modules.weather) return null;
+    if (!cfg.modules.weather) {
+      return null;
+    }
     const position = validCoords(cfg.weather?.latitude, cfg.weather?.longitude);
     const forecast = position ? await weather.forecast(position.lat, position.lon) : store.isDemo ? demoForecast() : null;
     return forecast ? { temperature: forecast.current.temp, humidity: forecast.current.humidity } : null;
@@ -162,6 +170,7 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
 /**
  * Loads the external modules installed through the settings page and attaches them to the configuration
  * (their settings are cleaned against the manifests). A broken module is logged and listed with its error.
+ *
  * @param {ConfigStore} store
  * @param {string} moduleDir
  */
@@ -169,7 +178,9 @@ function loadExtensions(store, moduleDir) {
   const extensions = new ExtensionRegistry({ dir: path.resolve(moduleDir) }).load();
   store.setExtensions(extensions);
   for (const item of extensions.list()) {
-    if (item.error) console.error(`External module "${item.id}" is broken: ${item.error}`);
+    if (item.error) {
+      console.error(`External module "${item.id}" is broken: ${item.error}`);
+    }
   }
   return extensions;
 }
@@ -178,6 +189,7 @@ function loadExtensions(store, moduleDir) {
  * Stops every integration of a context (timers, connections) and persists the history. The simulated wall
  * display of the demo mode (demo-kiosk.js) is not part of the context and is stopped by its owner
  * (runtime.js).
+ *
  * @param {ReturnType<typeof createContext>} ctx
  */
 export function stopIntegrations(ctx) {

@@ -40,10 +40,20 @@ const EMPTY_MESSAGE = '–';
  * @typedef {string|import('../i18n/index.js').I18nText} Text plain or localized text
  */
 
-/** A text in the server language (see the file comment). */
+/**
+ * A text in the server language (see the file comment).
+ *
+ * @param {Text} text plain or localized text
+ * @returns {string} the rendered text
+ */
 const serverText = (text) => renderValue(text, getServerLocale());
 
-/** Loads the picture of a notification; a failure only costs the picture, never the notification. */
+/**
+ * Loads the picture of a notification; a failure only costs the picture, never the notification.
+ *
+ * @param {() => Promise<Picture|null>} load loads the picture
+ * @returns {Promise<Picture|null>} the picture, null on failure
+ */
 async function loadPicture(load) {
   try {
     return await load();
@@ -52,10 +62,26 @@ async function loadPicture(load) {
   }
 }
 
-/** True for a picture Pushover accepts as attachment. */
+/**
+ * True for a picture Pushover accepts as attachment.
+ *
+ * @param {Picture|null|undefined} image picture to attach
+ * @returns {boolean} true if type and size are accepted
+ */
 const attachable = (image) => Boolean(image?.body && IMAGE_TYPES.test(image.type) && image.body.length <= MAX_IMAGE_BYTES);
 
-/** Form of one message (see {@link PushoverService#send}). */
+/**
+ * Form of one message (see {@link PushoverService#send}).
+ *
+ * @param {object} msg the message
+ * @param {Text} msg.title title
+ * @param {Text} msg.message text
+ * @param {number} msg.priority Pushover priority (-2 … 2)
+ * @param {string|null} msg.url link to the app, null for none
+ * @param {Picture|null} msg.image attached picture, null for none
+ * @param {object} cfg sanitized settings (`token`, `user`, `device`, `sound`)
+ * @returns {FormData} the form for the API
+ */
 function messageForm({ title, message, priority, url, image }, cfg) {
   const form = new FormData();
   form.set('token', cfg.token);
@@ -67,8 +93,12 @@ function messageForm({ title, message, priority, url, image }, cfg) {
     form.set('retry', String(EMERGENCY.retry));
     form.set('expire', String(EMERGENCY.expire));
   }
-  if (cfg.device) form.set('device', cfg.device.replace(/\s+/g, ''));
-  if (cfg.sound) form.set('sound', cfg.sound);
+  if (cfg.device) {
+    form.set('device', cfg.device.replace(/\s+/g, ''));
+  }
+  if (cfg.sound) {
+    form.set('sound', cfg.sound);
+  }
   if (url) {
     form.set('url', url);
     form.set('url_title', translate(getServerLocale(), 'pushover.openInApp'));
@@ -79,7 +109,12 @@ function messageForm({ title, message, priority, url, image }, cfg) {
   return form;
 }
 
-/** JSON body of an answer, null if it has none. */
+/**
+ * JSON body of an answer, null if it has none.
+ *
+ * @param {Response} res answer of the Pushover API
+ * @returns {Promise<object|null>} the parsed body
+ */
 async function readJson(res) {
   try {
     return await res.json();
@@ -110,6 +145,7 @@ export class PushoverService {
 
   /**
    * Applies the Pushover settings.
+   *
    * @param {unknown} cfg raw or sanitized `pushover` section of the configuration
    * @param {{demo?: boolean}} [options] in demo mode nothing is sent
    */
@@ -125,6 +161,7 @@ export class PushoverService {
 
   /**
    * Whether events of this kind are pushed at all.
+   *
    * @param {string} event key of PUSH_EVENTS
    */
   wants(event) {
@@ -135,6 +172,7 @@ export class PushoverService {
 
   /**
    * State for the settings page.
+   *
    * @returns {{active: boolean, demo: boolean, lastSent: object|null, lastError: object|null}}
    */
   status() {
@@ -143,6 +181,7 @@ export class PushoverService {
 
   /**
    * Pushes one event if its kind is switched on. Errors are logged and kept for the status, never thrown.
+   *
    * @param {string} event key of PUSH_EVENTS
    * @param {{title: Text, message: Text, view?: string|null, image?: (() => Promise<Picture|null>)|null,
    *   forceImage?: boolean}} notification `view`: page of the app the notification links to,
@@ -150,9 +189,13 @@ export class PushoverService {
    * @returns {Promise<boolean>} whether it was sent
    */
   async notify(event, { title, message, view = null, image = null, forceImage = false }) {
-    if (!this.wants(event)) return false;
+    if (!this.wants(event)) {
+      return false;
+    }
     const now = this.now();
-    if (this.rateLimited(now)) return false;
+    if (this.rateLimited(now)) {
+      return false;
+    }
     const picture = image && (this.cfg.attachImage || forceImage) ? await loadPicture(image) : null;
     const priority = effectivePriority(this.cfg, this.cfg.events[event].priority, new Date(now));
     try {
@@ -166,12 +209,18 @@ export class PushoverService {
     }
   }
 
-  /** Counts a notification against the rate limit; true if it must be dropped. */
+  /**
+   * Counts a notification against the rate limit; true if it must be dropped.
+   *
+   * @param {number} now current time in ms
+   * @returns {boolean} true if the rate limit is reached
+   */
   rateLimited(now) {
     this.sentAt = this.sentAt.filter((t) => now - t < RATE_WINDOW_MS);
     if (this.sentAt.length >= RATE_LIMIT) {
-      if (!this.throttled)
+      if (!this.throttled) {
         console.warn(`[Pushover] More than ${RATE_LIMIT} notifications in ${RATE_WINDOW_MS / 60000} minutes, dropping further ones.`);
+      }
       this.throttled = true;
       return true;
     }
@@ -182,13 +231,16 @@ export class PushoverService {
 
   /**
    * Sends one message (also used for the test message with unsaved credentials).
+   *
    * @param {{title: Text, message: Text, priority?: number, url?: string|null, image?: Picture|null}} msg
    * @param {object} [cfg] sanitized settings to use; default: the configured ones
    * @returns {Promise<object>} the answer of the API
    * @throws {LocalizedError} when the credentials are missing, Pushover is unreachable or rejects the message
    */
   async send({ title, message, priority = 0, url = null, image = null }, cfg = this.cfg) {
-    if (!cfg.user || !cfg.token) throw new LocalizedError('pushover.credentialsMissing');
+    if (!cfg.user || !cfg.token) {
+      throw new LocalizedError('pushover.credentialsMissing');
+    }
     const form = messageForm({ title, message, priority, url, image }, cfg);
     let res;
     try {

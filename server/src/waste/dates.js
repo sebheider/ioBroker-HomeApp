@@ -7,6 +7,7 @@ const pad = (n) => String(n).padStart(2, '0');
 
 /**
  * Local calendar day of a date.
+ *
  * @param {Date} date
  * @returns {string} 'YYYY-MM-DD'
  */
@@ -14,6 +15,7 @@ export const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1
 
 /**
  * Local midnight of a calendar day.
+ *
  * @param {string} key 'YYYY-MM-DD'
  * @returns {Date}
  */
@@ -24,6 +26,7 @@ export const dayStart = (key) => {
 
 /**
  * The day `n` days after `key` (before it for a negative `n`); daylight saving changes do not matter.
+ *
  * @param {string} key 'YYYY-MM-DD'
  * @param {number} n
  * @returns {string} 'YYYY-MM-DD'

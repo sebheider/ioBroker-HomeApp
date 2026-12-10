@@ -34,23 +34,37 @@ const AUTH_STATUSES = new Set([401, 403]);
 
 /**
  * Localized explanation of a failed request to OctoPrint (shown as the `error` of the printer state).
+ *
  * @param {unknown} err error of a request (`status` = HTTP status, `code` = Node error code)
  * @returns {import('../i18n/index.js').I18nText}
  */
 export function connectionMessage(err) {
   const code = codeOf(err);
   const msg = String(err?.message || '');
-  if (AUTH_STATUSES.has(err?.status)) return tr('printer.octoprintApiKeyInvalid');
-  if (code === 'ECONNREFUSED') return tr('printer.octoprintConnectionRefused');
-  if (HOST_NOT_FOUND_CODES.has(code)) return tr('printer.hostNotFound');
-  if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY/.test(code) || /certificate/i.test(msg)) return tr('printer.certificateUntrusted');
-  if (code === 'EPROTO' || /wrong version number|ssl/i.test(msg)) return tr('printer.httpsPortMismatch');
-  if (UNREACHABLE_CODES.has(code)) return tr('printer.octoprintUnreachable');
+  if (AUTH_STATUSES.has(err?.status)) {
+    return tr('printer.octoprintApiKeyInvalid');
+  }
+  if (code === 'ECONNREFUSED') {
+    return tr('printer.octoprintConnectionRefused');
+  }
+  if (HOST_NOT_FOUND_CODES.has(code)) {
+    return tr('printer.hostNotFound');
+  }
+  if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY/.test(code) || /certificate/i.test(msg)) {
+    return tr('printer.certificateUntrusted');
+  }
+  if (code === 'EPROTO' || /wrong version number|ssl/i.test(msg)) {
+    return tr('printer.httpsPortMismatch');
+  }
+  if (UNREACHABLE_CODES.has(code)) {
+    return tr('printer.octoprintUnreachable');
+  }
   return fallbackErrorText(err);
 }
 
 /**
  * Reads a complete response body.
+ *
  * @param {import('node:http').IncomingMessage} res
  * @param {number} limit largest accepted size in bytes
  * @returns {Promise<Buffer>}
@@ -70,7 +84,12 @@ async function readBody(res, limit) {
   return Buffer.concat(chunks);
 }
 
-/** Origin (`http://host:port`) of an address, null if it is no valid URL. */
+/**
+ * Origin (`http://host:port`) of an address, null if it is no valid URL.
+ *
+ * @param {string} address absolute address
+ * @returns {string|null} the origin
+ */
 function originOrNull(address) {
   try {
     return new URL(address).origin;
@@ -99,6 +118,7 @@ export class OctoPrintSource {
 
   /**
    * GET request; resolves with the response as soon as its headers arrive.
+   *
    * @param {string} href absolute address
    * @param {{timeout?: number, json?: boolean}} [opts] `json` asks for a JSON answer
    * @returns {Promise<import('node:http').IncomingMessage>}
@@ -108,7 +128,9 @@ export class OctoPrintSource {
       const url = new URL(href);
       const secure = url.protocol === 'https:';
       const headers = json ? { Accept: 'application/json' } : {};
-      if (url.origin === this.base && this.cfg.apiKey) headers['X-Api-Key'] = this.cfg.apiKey;
+      if (url.origin === this.base && this.cfg.apiKey) {
+        headers['X-Api-Key'] = this.cfg.apiKey;
+      }
       const options = { method: 'GET', agent: this.agents[secure ? 'https' : 'http'], timeout, headers };
       const req = (secure ? https : http).request(url, options, resolve);
       req.on('timeout', () => req.destroy(Object.assign(new Error('Request timed out'), { code: 'ETIMEDOUT' })));
@@ -119,15 +141,20 @@ export class OctoPrintSource {
 
   /**
    * JSON request to the API.
+   *
    * @param {string} path e.g. `/api/job`
    * @param {number[]} [noData] status codes that mean "no data" (answer null)
    * @throws {LocalizedError} invalid address, HTTP error (with `status`) or an answer that is no JSON
    */
   async get(path, noData = []) {
-    if (!this.base) throw new LocalizedError('printer.invalidAddress');
+    if (!this.base) {
+      throw new LocalizedError('printer.invalidAddress');
+    }
     const res = await this.request(this.origin + path, { json: true });
     const body = await readBody(res, MAX_JSON_BYTES);
-    if (noData.includes(res.statusCode)) return null;
+    if (noData.includes(res.statusCode)) {
+      return null;
+    }
     if (res.statusCode >= 400) {
       throw new LocalizedError('printer.octoprintHttpError', { status: res.statusCode }, { status: res.statusCode });
     }
@@ -142,7 +169,9 @@ export class OctoPrintSource {
   async loadMeta() {
     const optional = (path) => this.get(path).catch(() => null);
     const [version, user, settings] = await Promise.all(['/api/version', '/api/currentuser', '/api/settings'].map(optional));
-    if (!version) return;
+    if (!version) {
+      return;
+    }
     this.meta = {
       version: trimText(version.text || (version.server ? `OctoPrint ${version.server}` : ''), 60) || null,
       user: user?.name ? trimText(user.name, 80) : null,
@@ -154,10 +183,13 @@ export class OctoPrintSource {
 
   /**
    * Current state plus `meta` (version, user, name, webcam).
+   *
    * @throws {Error} if OctoPrint is not reachable or the key is not accepted (see {@link connectionMessage})
    */
   async read() {
-    if (!this.meta || Date.now() - this.metaAt > META_REFRESH_MS) await this.loadMeta();
+    if (!this.meta || Date.now() - this.metaAt > META_REFRESH_MS) {
+      await this.loadMeta();
+    }
     const [job, printer] = await Promise.all([this.get('/api/job'), this.get('/api/printer?exclude=sd', [PRINTER_NOT_CONNECTED])]);
     return { ...normalizeStatus({ job, printer }), meta: this.meta };
   }
@@ -174,7 +206,12 @@ export class OctoPrintSource {
     return urls.includes(this.goodSnapshot) ? [this.goodSnapshot, ...urls.filter((u) => u !== this.goodSnapshot)] : urls;
   }
 
-  /** One picture from `href`; any answer that is not an image is refused. */
+  /**
+   * One picture from `href`; any answer that is not an image is refused.
+   *
+   * @param {string} href absolute snapshot address
+   * @returns {Promise<{body: Buffer, type: string}>} the picture with its content type
+   */
   async fetchPicture(href) {
     const res = await this.request(href);
     const type = String(res.headers['content-type'] || '');
@@ -188,6 +225,7 @@ export class OctoPrintSource {
 
   /**
    * Current webcam picture, from the first address that delivers one.
+   *
    * @returns {Promise<{body: Buffer, type: string}>}
    * @throws {LocalizedError} naming the reason of the last failed address
    */
@@ -209,6 +247,7 @@ export class OctoPrintSource {
 
   /**
    * Opens the MJPEG stream of the webcam.
+   *
    * @returns {Promise<import('node:http').IncomingMessage>} the upstream response, to be piped to the browser
    * @throws {LocalizedError} when no address delivers a multipart stream
    */
@@ -216,7 +255,9 @@ export class OctoPrintSource {
     for (const href of webcamUrls(this.cfg, this.meta?.webcam, 'stream')) {
       try {
         const res = await this.request(href, { timeout: STREAM_TIMEOUT_MS });
-        if (res.statusCode === 200 && /multipart/i.test(String(res.headers['content-type'] || ''))) return res;
+        if (res.statusCode === 200 && /multipart/i.test(String(res.headers['content-type'] || ''))) {
+          return res;
+        }
         res.destroy();
       } catch {
         /* next address */

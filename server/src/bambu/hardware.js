@@ -39,6 +39,7 @@ const ACTIVE_NOZZLE_SHIFT = 4;
 
 /**
  * Fan speed in percent from the raw value 0 … 15, in steps of 10 % like Bambu Studio.
+ *
  * @param {unknown} raw
  * @returns {number|null}
  */
@@ -47,20 +48,45 @@ export const fanPercent = (raw) => {
   return n === null ? null : Math.min(100, Math.ceil(((n / MAX_FAN_RAW) * 100) / 10) * 10);
 };
 
-/** Filament colour `RRGGBBAA` as `#rrggbb` (null if missing or invalid). */
+/**
+ * Filament colour `RRGGBBAA` as `#rrggbb` (null if missing or invalid).
+ *
+ * @param {unknown} c `tray_color` of the report
+ * @returns {string|null} CSS colour
+ */
 const trayColor = (c) => (/^[0-9a-f]{6}/i.test(String(c || '')) ? `#${String(c).slice(0, 6).toLowerCase()}` : null);
 
-/** Side of extruder / nozzle `id`: 0 is the right, 1 the left one. */
+/**
+ * Side of extruder / nozzle `id`: 0 is the right, 1 the left one.
+ *
+ * @param {number|string} id extruder or nozzle id of the report
+ * @returns {'left'|'right'} side of the nozzle
+ */
 const sideOf = (id) => (Number(id) === 0 ? 'right' : 'left');
 
-/** Extruders 0 and 1 of `device.extruder.info` (only printers of the newer generation report them). */
+/**
+ * Extruders 0 and 1 of `device.extruder.info` (only printers of the newer generation report them).
+ *
+ * @param {object} p merged report
+ * @returns {object[]} extruder entries of the report
+ */
 const extruderList = (p) =>
   Array.isArray(p.device?.extruder?.info) ? p.device.extruder.info.filter((e) => isObj(e) && [0, 1].includes(Number(e.id))) : [];
 
-/** Whether the printer has two nozzles (H2D, X2D …). */
+/**
+ * Whether the printer has two nozzles (H2D, X2D …).
+ *
+ * @param {object} p merged report
+ * @returns {boolean} true with two nozzles
+ */
 const isDualNozzle = (p) => extruderList(p).length > 1;
 
-/** Index of the nozzle in use (0 right, 1 left; 15 while switching). */
+/**
+ * Index of the nozzle in use (0 right, 1 left; 15 while switching).
+ *
+ * @param {object} p merged report
+ * @returns {number} nozzle index
+ */
 const activeNozzle = (p) => {
   const state = num(p.device?.extruder?.state);
   return state === null ? 0 : (state >> ACTIVE_NOZZLE_SHIFT) & 0xf;
@@ -68,12 +94,15 @@ const activeNozzle = (p) => {
 
 /**
  * One AMS slot or external spool.
+ *
  * @param {object} t tray of the report
  * @param {{active: boolean, nozzle: 'left'|'right'|null}} loaded see {@link readAms}
  */
 function readTray(t, loaded) {
   const type = trimText(t.tray_type, 30);
-  if (!type) return { id: trimText(t.id, 8), empty: true, ...loaded };
+  if (!type) {
+    return { id: trimText(t.id, 8), empty: true, ...loaded };
+  }
   const remain = num(t.remain);
   return {
     id: trimText(t.id, 8),
@@ -93,6 +122,9 @@ function readTray(t, loaded) {
  * Filament loaded per nozzle as `[{ nozzle, unit, slot }]` (unit 254 / 255 = external spool). Newer
  * printers report it per extruder (`snow` = unit << 8 | slot), older ones in `ams.tray_now`
  * (unit * 4 + slot, AMS HT units from 128, 254 = external spool, 255 = none).
+ *
+ * @param {object} [p] merged report
+ * @returns {{nozzle: number, unit: number, slot: number}[]} loaded filament per nozzle
  */
 function loadedFilament(p = {}) {
   const extruders = extruderList(p).filter((e) => num(e.snow) !== null);
@@ -102,18 +134,28 @@ function loadedFilament(p = {}) {
       .filter((l) => l.slot !== SNOW_NONE_SLOT);
   }
   const now = num(p.ams?.tray_now);
-  if (now === null || now === TRAY_NONE) return [];
-  if (now === TRAY_EXTERNAL) return [{ nozzle: 0, unit: TRAY_EXTERNAL, slot: 0 }];
+  if (now === null || now === TRAY_NONE) {
+    return [];
+  }
+  if (now === TRAY_EXTERNAL) {
+    return [{ nozzle: 0, unit: TRAY_EXTERNAL, slot: 0 }];
+  }
   return [now >= AMS_HT_FIRST_ID ? { nozzle: 0, unit: now, slot: 0 } : { nozzle: 0, unit: now >> 2, slot: now & 3 }];
 }
 
-/** Display name of an AMS unit: `AMS A` … or `AMS HT 1` … (the same in every language). */
+/**
+ * Display name of an AMS unit: `AMS A` … or `AMS HT 1` … (the same in every language).
+ *
+ * @param {number} id unit number of the report
+ * @returns {string} display name
+ */
 const amsName = (id) => (id >= AMS_HT_FIRST_ID ? `AMS HT ${id - AMS_HT_FIRST_ID + 1}` : `AMS ${String.fromCharCode(65 + (id % 26))}`);
 
 /**
  * AMS units with their slots and the external spools (`vir_slot` of the dual-nozzle printers, `vt_tray` of
  * older ones). `active` marks the spool of the nozzle in use; `nozzle` tells dual-nozzle printers which
  * side a spool feeds (`'left'` / `'right'`, an identifier – the external spools' `label` is the text).
+ *
  * @param {object} [p] merged report
  */
 export function readAms(p = {}) {
@@ -159,6 +201,7 @@ export function readAms(p = {}) {
 /**
  * Fans in percent with their (localized) names; the X2D names them like its screen and – like the P2S –
  * has a second aux fan.
+ *
  * @param {object} [p] merged report
  * @param {string|null} [model] model code
  * @returns {{key: string, label: import('../i18n/index.js').I18nText, percent: number|null}[]}
@@ -180,6 +223,7 @@ export function readFans(p = {}, model = null) {
 
 /**
  * Nozzle(s) with diameter and type; `active` (only with two nozzles) marks the one in use.
+ *
  * @param {object} [p] merged report
  */
 export function readNozzles(p = {}) {
@@ -204,6 +248,7 @@ export function readNozzles(p = {}) {
 /**
  * Temperatures: nozzle(s), bed and – where the model has a sensor – chamber. Newer firmware reports packed
  * values per extruder and in `device.bed` / `device.ctc`, older firmware flat fields.
+ *
  * @param {object} p merged report
  * @param {string|null} model model code
  * @returns {{key: string, label: import('../i18n/index.js').I18nText, actual: number, target: number|null}[]}
@@ -211,7 +256,9 @@ export function readNozzles(p = {}) {
 export function readBambuTemps(p, model) {
   const out = [];
   const add = (key, label, actual, target) => {
-    if (actual === null) return;
+    if (actual === null) {
+      return;
+    }
     out.push({ key, label, actual: round1(actual), target: target === null ? null : round1(target) });
   };
   const extruders = p.device?.extruder?.info;
@@ -221,12 +268,20 @@ export function readBambuTemps(p, model) {
       const t = unpack(e.temp);
       add(`tool${Number(e.id)}`, nozzleLabel(list.length > 1 ? sideOf(e.id) : null), t.actual, t.target);
     }
-  } else add('tool0', nozzleLabel(null), num(p.nozzle_temper), num(p.nozzle_target_temper));
+  } else {
+    add('tool0', nozzleLabel(null), num(p.nozzle_temper), num(p.nozzle_target_temper));
+  }
   const bed = unpack(p.device?.bed?.info?.temp);
-  if (bed) add('bed', tr('printer.bed'), bed.actual, bed.target);
-  else add('bed', tr('printer.bed'), num(p.bed_temper), num(p.bed_target_temper));
+  if (bed) {
+    add('bed', tr('printer.bed'), bed.actual, bed.target);
+  } else {
+    add('bed', tr('printer.bed'), num(p.bed_temper), num(p.bed_target_temper));
+  }
   const chamber = unpack(p.device?.ctc?.info?.temp);
-  if (chamber) add('chamber', tr('printer.chamber'), chamber.actual, chamber.target || null);
-  else if (CHAMBER_MODELS.has(model)) add('chamber', tr('printer.chamber'), num(p.chamber_temper), null);
+  if (chamber) {
+    add('chamber', tr('printer.chamber'), chamber.actual, chamber.target || null);
+  } else if (CHAMBER_MODELS.has(model)) {
+    add('chamber', tr('printer.chamber'), num(p.chamber_temper), null);
+  }
   return out;
 }

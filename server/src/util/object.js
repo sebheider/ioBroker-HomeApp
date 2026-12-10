@@ -5,6 +5,7 @@
 
 /**
  * Truthy for plain objects: not null, not an array.
+ *
  * @param {unknown} v
  */
 export const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -12,6 +13,7 @@ export const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 /**
  * Deep merge for plain objects; arrays and primitives of `extra` replace those of `base`.
  * Neither argument is modified: nested objects are copied along the merged paths.
+ *
  * @param {object} base e.g. the default configuration
  * @param {object|null|undefined} extra values that win (e.g. the stored configuration)
  * @returns {object}

@@ -18,7 +18,11 @@ const PLAYLIST_COVER_OFFSET = 10;
 /** Different covers drawn in total. */
 const COVER_COUNT = 20;
 
-/** URI part of a name (`Lumen Drive` -> `LumenDrive`). */
+/**
+ * URI part of a name (`Lumen Drive` -> `LumenDrive`).
+ *
+ * @param {string} name album or artist name
+ */
 const slug = (name) => name.replace(/\W/g, '');
 const albumUri = (album) => `spotify:album:demo${slug(album)}`;
 const artistUri = (artist) => `spotify:artist:demo${slug(artist)}`;
@@ -86,11 +90,17 @@ const QUEUE_SHOWN = 8;
 /** Most tracks skipped at once when catching up with the time. */
 const MAX_SKIPS = 50;
 
-/** A playlist without its track indexes (the form the browser gets). */
+/**
+ * A playlist without its track indexes (the form the browser gets).
+ *
+ * @param {object} playlist demo playlist
+ * @param {number[]} playlist.tracks indexes of its tracks in the demo catalogue (dropped)
+ */
 const publicPlaylist = ({ tracks: _tracks, ...playlist }) => playlist;
 
 /**
  * Square cover of the demo catalogue: a colour gradient with the initials of the title.
+ *
  * @param {unknown} n cover number (tracks 0 … 9, playlists 10 …); anything else is mapped into the range
  * @returns {string} SVG
  */
@@ -137,22 +147,36 @@ export class DemoSpotifySource {
     return DEMO_TRACKS[this.order[this.pos]];
   }
 
-  /** Playback position at `now` (ms). */
+  /**
+   * Playback position at `now` (ms).
+   *
+   * @param {number} now current time (ms)
+   */
   progress(now) {
     return this.playing ? this.position + (now - this.since) : this.position;
   }
 
-  /** Moves on to the next track(s) once the current one has ended (repeating a track restarts it). */
+  /**
+   * Moves on to the next track(s) once the current one has ended (repeating a track restarts it).
+   *
+   * @param {number} now current time (ms)
+   */
   advance(now) {
     for (let skips = 0; skips < MAX_SKIPS && this.progress(now) >= this.current().duration; skips++) {
       const over = this.progress(now) - this.current().duration;
-      if (this.repeat !== 'track') this.step(1);
+      if (this.repeat !== 'track') {
+        this.step(1);
+      }
       this.position = 0;
       this.since = now - over;
     }
   }
 
-  /** Skips one track forward (1) or back (-1); with shuffle to a random one. */
+  /**
+   * Skips one track forward (1) or back (-1); with shuffle to a random one.
+   *
+   * @param {1|-1} dir direction
+   */
   step(dir) {
     this.history.unshift(this.current());
     this.history = this.history.slice(0, HISTORY_MAX);
@@ -160,13 +184,22 @@ export class DemoSpotifySource {
     this.pos = this.shuffle ? Math.floor(Math.random() * n) : (this.pos + dir + n) % n;
   }
 
-  /** Continues from the position of `now` (e.g. after a pause or a device change). */
+  /**
+   * Continues from the position of `now` (e.g. after a pause or a device change).
+   *
+   * @param {number} at playback position to continue from (ms)
+   * @param {number} now current time (ms)
+   */
   resumeAt(at, now) {
     this.position = at;
     this.since = now;
   }
 
-  /** Playback state at `now` (shape of normalizePlayback). */
+  /**
+   * Playback state at `now` (shape of normalizePlayback).
+   *
+   * @param {number} [now] current time (ms), default: now
+   */
   async read(now = Date.now()) {
     this.advance(now);
     const dev = DEMO_DEVICES.find((d) => d.id === this.deviceId);
@@ -199,7 +232,11 @@ export class DemoSpotifySource {
     }));
   }
 
-  /** Searches the demo catalogue (titles, artists and albums containing `q`). */
+  /**
+   * Searches the demo catalogue (titles, artists and albums containing `q`).
+   *
+   * @param {string} q search text
+   */
   async search(q) {
     const want = String(q || '').toLowerCase();
     const hit = (s) => s.toLowerCase().includes(want);
@@ -242,7 +279,12 @@ export class DemoSpotifySource {
     return this.history.map((t) => ({ ...t }));
   }
 
-  /** Plays a context: playlist, album or artist of the demo catalogue (unknown: everything). */
+  /**
+   * Plays a context: playlist, album or artist of the demo catalogue (unknown: everything).
+   *
+   * @param {string} uri Spotify URI of the context, e.g. `spotify:playlist:demopl0`
+   * @param {string} [offsetUri] URI of the track to start with (default: the first one)
+   */
   playContext(uri, offsetUri) {
     const playlist = DEMO_PLAYLISTS.find((p) => p.uri === uri);
     let indexes = playlist
@@ -250,23 +292,32 @@ export class DemoSpotifySource {
       : DEMO_TRACKS.map((t, i) => [t, i])
           .filter(([t]) => t.albumUri === uri || artistUri(t.artists) === uri)
           .map(([, i]) => i);
-    if (!indexes.length) indexes = DEMO_TRACKS.map((_, i) => i);
+    if (!indexes.length) {
+      indexes = DEMO_TRACKS.map((_, i) => i);
+    }
     this.order = indexes;
     const start = DEMO_TRACKS.findIndex((t) => t.uri === offsetUri);
     this.pos = Math.max(0, indexes.indexOf(start));
     this.context = { uri, type: uri.split(':')[1] };
   }
 
-  /** Plays a list of tracks (unknown URIs are skipped; none known: the first track). */
+  /**
+   * Plays a list of tracks (unknown URIs are skipped; none known: the first track).
+   *
+   * @param {string[]} uris Spotify track URIs
+   */
   playTracks(uris) {
     this.order = uris.map((u) => DEMO_TRACKS.findIndex((t) => t.uri === u)).filter((i) => i >= 0);
-    if (!this.order.length) this.order = [0];
+    if (!this.order.length) {
+      this.order = [0];
+    }
     this.pos = 0;
     this.context = null;
   }
 
   /**
    * Executes a sanitized command (see sanitizeCommand in commands.js).
+   *
    * @param {object} c
    * @param {number} [now]
    * @throws {SpotifyError} 404 when transferring to an unknown device
@@ -277,14 +328,18 @@ export class DemoSpotifySource {
     const restart = () => this.resumeAt(0, now);
     switch (c.action) {
       case 'play':
-        if (c.deviceId && DEMO_DEVICES.some((d) => d.id === c.deviceId)) this.deviceId = c.deviceId;
+        if (c.deviceId && DEMO_DEVICES.some((d) => d.id === c.deviceId)) {
+          this.deviceId = c.deviceId;
+        }
         if (c.uris) {
           this.playTracks(c.uris);
           restart();
         } else if (c.contextUri) {
           this.playContext(c.contextUri, c.offsetUri);
           restart();
-        } else this.resumeAt(at, now);
+        } else {
+          this.resumeAt(at, now);
+        }
         this.playing = true;
         break;
       case 'pause':
@@ -296,7 +351,9 @@ export class DemoSpotifySource {
         restart();
         break;
       case 'previous':
-        if (at <= RESTART_THRESHOLD_MS) this.step(-1);
+        if (at <= RESTART_THRESHOLD_MS) {
+          this.step(-1);
+        }
         restart();
         break;
       case 'seek':
@@ -312,7 +369,9 @@ export class DemoSpotifySource {
         this.repeat = c.state;
         break;
       case 'transfer':
-        if (!DEMO_DEVICES.some((d) => d.id === c.deviceId)) throw new SpotifyError(404, spotifyMessage(404, null));
+        if (!DEMO_DEVICES.some((d) => d.id === c.deviceId)) {
+          throw new SpotifyError(404, spotifyMessage(404, null));
+        }
         this.deviceId = c.deviceId;
         this.resumeAt(at, now);
         this.playing = c.play || this.playing;
@@ -331,10 +390,17 @@ export class DemoSpotifySource {
     return null;
   }
 
+  /** Nothing to release (part of the source interface). */
   close() {}
 }
 
-/** One entry per key, in the order of first appearance (built from the last item with that key). */
+/**
+ * One entry per key, in the order of first appearance (built from the last item with that key).
+ *
+ * @param {object[]} items items to deduplicate
+ * @param {(item: object) => string} keyOf key of an item
+ * @param {(item: object) => object} toEntry entry built from an item
+ */
 function uniqueBy(items, keyOf, toEntry) {
   return [...new Map(items.map((item) => [keyOf(item), toEntry(item)])).values()];
 }

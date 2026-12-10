@@ -1,14 +1,14 @@
 # build output, dependencies and runtime data
 node_modules/
-client/dist/
+src-www/dist/
 dist-release/
 data/
 
 # written by npm and the release script (JSON.stringify layout), formatting them would only cause churn
 package.json
 package-lock.json
-client/package.json
-client/package-lock.json
+src-www/package.json
+src-www/package-lock.json
 server/package.json
 io-package.json
 

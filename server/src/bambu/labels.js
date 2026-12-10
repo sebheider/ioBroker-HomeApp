@@ -11,7 +11,13 @@
 import { tr } from '../i18n/index.js';
 import { trimText } from '../util/text.js';
 
-/** Own-property lookup, so report values like `constructor` never hit the prototype. */
+/**
+ * Own-property lookup, so report values like `constructor` never hit the prototype.
+ *
+ * @param {Record<string|number, string>} map catalog keys by report value
+ * @param {string|number} value raw report value
+ * @returns {string|undefined} the catalog key, undefined if unknown
+ */
 const lookup = (map, value) => (Object.hasOwn(map, value) ? map[value] : undefined);
 
 /**
@@ -134,6 +140,7 @@ const TPU_HIGH_FLOW = 'TPU High Flow';
 
 /**
  * Text of a `gcode_state`.
+ *
  * @param {string} gcodeState upper-case state of the report, e.g. `RUNNING`
  * @returns {import('../i18n/index.js').I18nText|string} the localized text, an unknown state as reported
  */
@@ -144,6 +151,7 @@ export function gcodeStateText(gcodeState) {
 
 /**
  * Text of a print stage.
+ *
  * @param {number} id stage number of the report
  * @returns {import('../i18n/index.js').I18nText} its localized text, "Step 42" for an unknown stage
  */
@@ -154,12 +162,14 @@ export function stageText(id) {
 
 /**
  * Whether `level` is a speed level of the `print_speed` command (1 silent … 4 ludicrous).
+ *
  * @param {number} level
  */
 export const isSpeedLevel = (level) => Boolean(lookup(SPEED_LEVEL_KEYS, level));
 
 /**
  * Text of a speed level.
+ *
  * @param {number} level `spd_lvl` of the report
  * @returns {import('../i18n/index.js').I18nText} its localized name, "Level 7" for an unknown one
  */
@@ -170,6 +180,7 @@ export function speedLevelText(level) {
 
 /**
  * Name of a fan.
+ *
  * @param {'part'|'aux'|'aux2'|'chamber'|'heatbreak'} key fan identifier
  * @param {string|null} model model code; the X2D names its fans differently
  * @returns {import('../i18n/index.js').I18nText}
@@ -180,43 +191,64 @@ export function fanLabel(key, model) {
 
 /**
  * Name of a nozzle and its temperature sensor.
+ *
  * @param {'left'|'right'|null} side side on printers with two nozzles, null for the only nozzle
  * @returns {import('../i18n/index.js').I18nText}
  */
 export function nozzleLabel(side) {
-  if (side === 'left') return tr('printer.nozzleLeft');
-  if (side === 'right') return tr('printer.nozzleRight');
+  if (side === 'left') {
+    return tr('printer.nozzleLeft');
+  }
+  if (side === 'right') {
+    return tr('printer.nozzleRight');
+  }
   return tr('printer.nozzle');
 }
 
 /**
  * Name of an external spool.
+ *
  * @param {'left'|'right'|null} side nozzle the spool feeds on printers with two nozzles, else null
  * @returns {import('../i18n/index.js').I18nText}
  */
 export function externalSpoolLabel(side) {
-  if (side === 'left') return tr('printer.externalSpoolLeft');
-  if (side === 'right') return tr('printer.externalSpoolRight');
+  if (side === 'left') {
+    return tr('printer.externalSpoolLeft');
+  }
+  if (side === 'right') {
+    return tr('printer.externalSpoolRight');
+  }
   return tr('printer.externalSpool');
 }
 
 /**
  * Nozzle type from a word (`hardened_steel`) or the code of newer printers (`HS01`: the 2nd letter H/E
  * means high flow, U the TPU high flow nozzle; the digits name the material).
+ *
  * @param {unknown} value `nozzle_type` of the report
  * @returns {import('../i18n/index.js').I18nText|string|null} localized type, an unknown code as reported,
  *   null if empty
  */
 export function nozzleTypeName(value) {
   const type = trimText(value, 40);
-  if (!type) return null;
+  if (!type) {
+    return null;
+  }
   const typeKey = lookup(NOZZLE_TYPE_KEYS, type);
-  if (typeKey) return tr(typeKey);
+  if (typeKey) {
+    return tr(typeKey);
+  }
   const code = /^[A-Z]([A-Z])(\d\d)/i.exec(type);
-  if (!code) return type;
+  if (!code) {
+    return type;
+  }
   const flow = code[1].toUpperCase();
-  if (flow === TPU_HIGH_FLOW_LETTER) return TPU_HIGH_FLOW;
+  if (flow === TPU_HIGH_FLOW_LETTER) {
+    return TPU_HIGH_FLOW;
+  }
   const materialKey = lookup(NOZZLE_MATERIAL_KEYS, code[2]);
-  if (!materialKey) return type;
+  if (!materialKey) {
+    return type;
+  }
   return HIGH_FLOW_LETTERS.has(flow) ? tr('printer.nozzleHighFlow', { material: tr(materialKey) }) : tr(materialKey);
 }

@@ -13,7 +13,7 @@ export default defineConfig({
   base: '/homeapp/',
   server: {
     port: 5173,
-    // the app bundles ../CHANGELOG.md (version + release notes, see src/lib/version.ts)
+    // the app bundles ../README.md (version + release notes from its changelog, see src/lib/version.ts)
     fs: { allow: ['..'] },
     proxy: {
       '/homeapp/api': 'http://localhost:8099',

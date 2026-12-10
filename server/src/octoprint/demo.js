@@ -41,7 +41,14 @@ const HISTORY_STEP_MS = 10000;
 /** Commands of a running print, which the demo refuses. */
 const PRINT_ACTIONS = ['pause', 'resume', 'stop'];
 
-/** Picture of the simulated webcam: a print bed with a boat that grows with the progress. */
+/**
+ * Picture of the simulated webcam: a print bed with a boat that grows with the progress.
+ *
+ * @param {number} completion progress of the print in percent
+ * @param {boolean} printing whether the print runs (moves the print head)
+ * @param {number} now current time in ms (print head position, clock)
+ * @returns {string} SVG document
+ */
 function demoWebcamSvg(completion, printing, now) {
   const h = Math.round(130 * (completion / 100));
   const top = 282 - h;
@@ -84,14 +91,24 @@ export class DemoPrinterSource {
     this.bambu = bambu ? { light: true, speed: 2 } : null;
   }
 
-  /** Phase of the endless cycle at `now`: printing or idle, `t` = ms since the phase began. */
+  /**
+   * Phase of the endless cycle at `now`: printing or idle, `t` = ms since the phase began.
+   *
+   * @param {number} now current time in ms
+   * @returns {{printing: boolean, t: number}} the phase
+   */
   phase(now) {
     const cycle = DEMO_PRINT_MS + DEMO_IDLE_MS;
     const t = (((now - this.start) % cycle) + cycle) % cycle;
     return t < DEMO_PRINT_MS ? { printing: true, t } : { printing: false, t: t - DEMO_PRINT_MS };
   }
 
-  /** Nozzle and bed at `now` as `[actual, target]`: heating up at the start, cooling down afterwards. */
+  /**
+   * Nozzle and bed at `now` as `[actual, target]`: heating up at the start, cooling down afterwards.
+   *
+   * @param {number} now current time in ms
+   * @returns {{tool0: number[], bed: number[]}} temperatures in °C
+   */
   tempsAt(now) {
     const p = this.phase(now);
     if (p.printing) {
@@ -108,6 +125,7 @@ export class DemoPrinterSource {
 
   /**
    * Printer state at `now` (the shape of OctoPrintSource#read, or of BambuSource#read with `bambu`).
+   *
    * @param {number} [now]
    */
   async read(now = Date.now()) {
@@ -115,7 +133,9 @@ export class DemoPrinterSource {
     const t = this.tempsAt(now);
     const total = DEMO_PRINT_MS / 1000;
     const done = p.printing ? p.t / 1000 : total;
-    if (this.bambu) return demoBambu({ printing: p.printing, done, total, temps: t, settings: this.bambu, name: DEMO_BAMBU_NAME });
+    if (this.bambu) {
+      return demoBambu({ printing: p.printing, done, total, temps: t, settings: this.bambu, name: DEMO_BAMBU_NAME });
+    }
     return {
       // OctoPrint's own state texts are English
       state: p.printing ? 'printing' : 'idle',
@@ -136,7 +156,11 @@ export class DemoPrinterSource {
     };
   }
 
-  /** Temperature curves of the last 30 minutes in steps of 10 seconds (shape of OctoPrintSource#temps). */
+  /**
+   * Temperature curves of the last 30 minutes in steps of 10 seconds (shape of OctoPrintSource#temps).
+   *
+   * @param {number} [now] current time in ms (default: `Date.now()`)
+   */
   async temps(now = Date.now()) {
     const out = {
       tool0: { label: tr('printer.nozzle'), actual: [], target: [] },
@@ -152,7 +176,11 @@ export class DemoPrinterSource {
     return out;
   }
 
-  /** The drawn webcam picture (SVG). */
+  /**
+   * The drawn webcam picture (SVG).
+   *
+   * @param {number} [now] current time in ms (default: `Date.now()`)
+   */
   async snapshot(now = Date.now()) {
     const p = this.phase(now);
     const completion = p.printing ? (p.t / DEMO_PRINT_MS) * 100 : 100;
@@ -161,6 +189,7 @@ export class DemoPrinterSource {
 
   /**
    * The demo has no camera stream.
+   *
    * @throws {LocalizedError} always (status 404)
    */
   async openStream() {
@@ -169,17 +198,26 @@ export class DemoPrinterSource {
 
   /**
    * Light and speed are simulated; a demo print cannot be paused or stopped.
+   *
    * @param {string} action `light` ({ on }) or `speed` ({ level })
    * @param {{on?: boolean, level?: number}} [params]
    * @throws {LocalizedError} for the OctoPrint demo, print commands and unknown commands (status 400)
    */
   async command(action, params = {}) {
-    if (!this.bambu) throw new LocalizedError('printer.controlsOnlyBambu');
-    if (action === 'light') this.bambu.light = Boolean(params.on);
-    else if (action === 'speed' && isSpeedLevel(Number(params.level))) this.bambu.speed = Number(params.level);
-    else if (PRINT_ACTIONS.includes(action)) throw new LocalizedError('printer.notPossibleInDemo');
-    else throw new LocalizedError('printer.unknownCommand', {}, { status: 400 });
+    if (!this.bambu) {
+      throw new LocalizedError('printer.controlsOnlyBambu');
+    }
+    if (action === 'light') {
+      this.bambu.light = Boolean(params.on);
+    } else if (action === 'speed' && isSpeedLevel(Number(params.level))) {
+      this.bambu.speed = Number(params.level);
+    } else if (PRINT_ACTIONS.includes(action)) {
+      throw new LocalizedError('printer.notPossibleInDemo');
+    } else {
+      throw new LocalizedError('printer.unknownCommand', {}, { status: 400 });
+    }
   }
 
+  /** Nothing to release: the simulation holds no connections or timers. */
   close() {}
 }

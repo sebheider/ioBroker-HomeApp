@@ -16,6 +16,7 @@ const BAD_GATEWAY = 502;
 
 /**
  * Runs an upstream request; a failure is reported with the name of the service that failed.
+ *
  * @template T
  * @param {() => Promise<T>} request
  * @param {string} key catalog key of the error text, with an `{error}` placeholder
@@ -40,7 +41,9 @@ export function registerWeatherRoutes(app, { store, weather, validCoords, demoFo
     jsonRoute(async () => {
       const w = store.effective.weather;
       const pos = validCoords(w?.latitude, w?.longitude);
-      if (!pos) return store.isDemo ? { configured: true, ...demoForecast() } : { configured: false };
+      if (!pos) {
+        return store.isDemo ? { configured: true, ...demoForecast() } : { configured: false };
+      }
       const forecast = await upstream(() => weather.forecast(pos.lat, pos.lon), 'weather.forecastUnreachable');
       return { configured: true, ...forecast };
     }),

@@ -1,6 +1,13 @@
 import zlib from 'node:zlib';
 
-/** Minimal ZIP writer (stored or deflated entries) for the tests. */
+/**
+ * Minimal ZIP writer (stored or deflated entries) for the tests.
+ *
+ * @param {Record<string, string|Buffer>} files file contents by path inside the archive
+ * @param {object} [options] archive options
+ * @param {number} [options.method] compression method: 8 deflated (default), 0 stored
+ * @returns {Buffer} the ZIP archive
+ */
 export function zip(files, { method = 8 } = {}) {
   const locals = [];
   const centrals = [];

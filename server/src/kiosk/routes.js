@@ -6,6 +6,7 @@
  */
 import { safeEqual } from '../auth.js';
 import { fail, sendError } from '../routes/respond.js';
+import * as timers from '../util/timers.js';
 import { MAX_STREAMS } from './hub.js';
 import { sanitizeKiosk } from './settings.js';
 
@@ -22,6 +23,7 @@ const RETRY_MS = 5000;
  *   POST /api/kiosk/radar   live radar frame `{id, radar}` in, `{ok, live}` out (live = keep sending)
  * A wrong or missing token is answered with 403 `{error: 'token'}` (a code, not a text: the agent logs
  * the status).
+ *
  * @param {import('express').Express|import('express').Router} app
  * @param {{hub: import('./hub.js').KioskHub, getToken: () => string, getSettings: () => object, pingMs?: number}} deps
  */
@@ -31,7 +33,13 @@ export function registerKioskReport(app, { hub, getToken, getSettings, pingMs = 
     const token = String(req.query.token || bearer || '');
     return Boolean(token) && safeEqual(token, getToken());
   };
-  /** Express middleware: lets only requests with the kiosk token through. */
+  /**
+   * Express middleware: lets only requests with the kiosk token through.
+   *
+   * @param {import('express').Request} req incoming request
+   * @param {import('express').Response} res response (403 without a valid token)
+   * @param {import('express').NextFunction} next continues with the route handler
+   */
   const requireToken = (req, res, next) => (allowed(req) ? next() : res.status(403).json({ error: 'token' }));
 
   app.post('/api/kiosk/report', requireToken, (req, res) => {
@@ -50,7 +58,9 @@ export function registerKioskReport(app, { hub, getToken, getSettings, pingMs = 
 
   let streams = 0;
   app.get('/api/kiosk/events', requireToken, (req, res) => {
-    if (streams >= MAX_STREAMS) return fail(res, 503, 'kiosk.tooManyConnections');
+    if (streams >= MAX_STREAMS) {
+      return fail(res, 503, 'kiosk.tooManyConnections');
+    }
     streams += 1;
     // X-Accel-Buffering: nginx must pass every event right away
     res.writeHead(200, {
@@ -64,7 +74,7 @@ export function registerKioskReport(app, { hub, getToken, getSettings, pingMs = 
     const sendWake = (wake) => event({ ...wake, ageMs: 0 });
     // without an `id` older agents ignore it (they only know wakes)
     const askRadar = (on) => on && event({ type: 'radar' });
-    const ping = setInterval(() => res.write(': ping\n\n'), pingMs); // keeps proxies and the agent's read timeout happy
+    const ping = timers.setInterval(() => res.write(': ping\n\n'), pingMs); // keeps proxies and the agent's read timeout happy
     hub.on('wake', sendWake);
     hub.on('radarWatch', askRadar);
     askRadar(hub.radarWatched);
@@ -72,7 +82,7 @@ export function registerKioskReport(app, { hub, getToken, getSettings, pingMs = 
     // differ between Node versions); it is emitted exactly once, so the counter stays balanced.
     res.on('close', () => {
       streams -= 1;
-      clearInterval(ping);
+      timers.clearInterval(ping);
       hub.off('wake', sendWake);
       hub.off('radarWatch', askRadar);
     });

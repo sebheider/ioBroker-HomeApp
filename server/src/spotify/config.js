@@ -8,6 +8,7 @@ import { trimText } from '../util/text.js';
 /**
  * Cleans the `spotify` section of the configuration. `refreshToken` and `account` are written by the login
  * only (config/store.js keeps the browser from setting them).
+ *
  * @param {object} [o] stored or submitted section (anything else gives the defaults)
  * @returns {{enabled: boolean, clientId: string, refreshToken: string, account: string, device: string,
  *   onlyDevice: boolean, dashboard: boolean, pauseMinutes: number, pollSeconds: number}}

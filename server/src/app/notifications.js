@@ -19,6 +19,7 @@ const SETTLE_MS = 60 * 1000;
 
 /**
  * Creates the fan-out for one app instance.
+ *
  * @param {ReturnType<import('./context.js').createContext>} ctx
  * @param {(msg: object) => void} broadcast sends a message to every browser (see live.js)
  * @returns {{broadcastAlerts: () => void, settle: () => void}}
@@ -32,17 +33,31 @@ export function createAlertFanout(ctx, broadcast) {
   /** Before this time nothing wakes the wall displays or is pushed (see `settle`). */
   let quietUntil = 0;
 
-  /** Own rules can be excluded from the push notifications one by one; waste and ventilation hints have no rule. */
+  /**
+   * Own rules can be excluded from the push notifications one by one; waste and ventilation hints have no rule.
+   *
+   * @param {{id: string, source?: string}} alert a notification (`source` is set for waste and ventilation hints)
+   * @returns {boolean} whether the notification may be pushed
+   */
   const pushable = (alert) => Boolean(alert.source) || ctx.alertRules.find((rule) => rule.id === alert.id)?.push !== false;
 
-  /** Pushes the new notifications and the all-clear of ended own notifications. */
+  /**
+   * Pushes the new notifications and the all-clear of ended own notifications.
+   *
+   * @param {object[]} raised new notifications, not yet acknowledged (see pushover/alert-tracker.js)
+   * @param {object[]} cleared notifications that are over
+   */
   function pushAlerts(raised, cleared) {
     for (const alert of raised) {
-      if (pushable(alert)) pushover.notify(alertEvent(alert), { title: alert.name, message: alert.message, view: alert.view });
+      if (pushable(alert)) {
+        pushover.notify(alertEvent(alert), { title: alert.name, message: alert.message, view: alert.view });
+      }
     }
     // only for own rules whose notification was pushed in the first place
     for (const alert of cleared) {
-      if (alert.source || !pushable(alert) || !pushover.wants(alertEvent(alert))) continue;
+      if (alert.source || !pushable(alert) || !pushover.wants(alertEvent(alert))) {
+        continue;
+      }
       pushover.notify('cleared', {
         title: tr('pushover.alertClearedTitle', { name: alert.name }),
         message: tr('pushover.alertClearedMessage', { message: alert.message }),
@@ -59,7 +74,9 @@ export function createAlertFanout(ctx, broadcast) {
     // the tracker must see every list, also during the quiet period, to know what is new afterwards
     const { raised, cleared } = pushTracker.update(list);
     if (Date.now() >= quietUntil) {
-      for (const alert of fresh) kiosk.wake({ reason: 'alert', severity: alert.severity, title: alert.name });
+      for (const alert of fresh) {
+        kiosk.wake({ reason: 'alert', severity: alert.severity, title: alert.name });
+      }
       pushAlerts(raised, cleared);
     }
     broadcast({ t: 'alerts', alerts: list });

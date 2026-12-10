@@ -42,16 +42,20 @@ export class SpotifyWebSource {
 
   /**
    * A valid access token; parallel callers share one renewal.
+   *
    * @returns {Promise<string>}
    */
   token() {
-    if (this.access && Date.now() < this.expires - TOKEN_RENEW_MARGIN_MS) return Promise.resolve(this.access);
+    if (this.access && Date.now() < this.expires - TOKEN_RENEW_MARGIN_MS) {
+      return Promise.resolve(this.access);
+    }
     this.refreshing ??= this.refresh().finally(() => (this.refreshing = null));
     return this.refreshing;
   }
 
   /**
    * Exchanges the refresh token for an access token (Spotify may rotate the refresh token).
+   *
    * @throws {SpotifyError} status 401; `fatal` when the login was revoked
    */
   async refresh() {
@@ -84,6 +88,7 @@ export class SpotifyWebSource {
 
   /**
    * Request to the Web API; a rejected access token is renewed once.
+   *
    * @param {string} method
    * @param {string} path below the API base, e.g. `/me/player`
    * @param {{query?: Record<string, unknown>, body?: unknown}} [opts]
@@ -94,7 +99,11 @@ export class SpotifyWebSource {
     for (let attempt = 0; ; attempt++) {
       const token = await this.token();
       const url = new URL(API + path);
-      for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
+      for (const [k, v] of Object.entries(query ?? {})) {
+        if (v !== undefined && v !== null) {
+          url.searchParams.set(k, String(v));
+        }
+      }
       const res = await this.fetch(url, {
         method,
         headers: { Authorization: `Bearer ${token}`, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
@@ -105,7 +114,9 @@ export class SpotifyWebSource {
         continue;
       }
       const data = await readJson(res);
-      if (res.ok) return data;
+      if (res.ok) {
+        return data;
+      }
       throw apiError(res, data?.error);
     }
   }
@@ -120,7 +131,11 @@ export class SpotifyWebSource {
     return normalizeDevices(await this.call('GET', '/me/player/devices'));
   }
 
-  /** Searches tracks, albums, artists and playlists. */
+  /**
+   * Searches tracks, albums, artists and playlists.
+   *
+   * @param {string} q search text
+   */
   async search(q) {
     return normalizeSearch(await this.call('GET', '/search', { query: { q, type: 'track,album,artist,playlist', limit: SEARCH_LIMIT } }));
   }
@@ -151,6 +166,7 @@ export class SpotifyWebSource {
 
   /**
    * Executes a sanitized command (see sanitizeCommand in commands.js).
+   *
    * @param {object} c
    * @returns {Promise<unknown>} the (usually empty) answer
    */
@@ -179,17 +195,30 @@ export class SpotifyWebSource {
     }
   }
 
+  /** Nothing to release (part of the source interface). */
   close() {}
 }
 
-/** Body of a `play` command: tracks, a context with optional start track, or none (resume). */
+/**
+ * Body of a `play` command: tracks, a context with optional start track, or none (resume).
+ *
+ * @param {{uris?: string[], contextUri?: string, offsetUri?: string}} c sanitized `play` command
+ */
 function playBody(c) {
-  if (c.uris) return { uris: c.uris };
-  if (c.contextUri) return { context_uri: c.contextUri, ...(c.offsetUri ? { offset: { uri: c.offsetUri } } : {}) };
+  if (c.uris) {
+    return { uris: c.uris };
+  }
+  if (c.contextUri) {
+    return { context_uri: c.contextUri, ...(c.offsetUri ? { offset: { uri: c.offsetUri } } : {}) };
+  }
   return undefined;
 }
 
-/** The JSON of an answer; null for empty answers (204) and anything that is no JSON. */
+/**
+ * The JSON of an answer; null for empty answers (204) and anything that is no JSON.
+ *
+ * @param {Response} res answer of the Web API
+ */
 async function readJson(res) {
   const raw = res.status === 204 ? '' : await res.text();
   try {
@@ -199,11 +228,18 @@ async function readJson(res) {
   }
 }
 
-/** SpotifyError for an error answer (`error` is an object with message and reason, or a string). */
+/**
+ * SpotifyError for an error answer (`error` is an object with message and reason, or a string).
+ *
+ * @param {Response} res error answer of the Web API
+ * @param {{message?: string, reason?: string}|string|undefined} error `error` field of the answer
+ */
 function apiError(res, error) {
   const reason = error?.reason ?? null;
   const message = typeof error === 'string' ? error : (error?.message ?? '');
   const err = new SpotifyError(res.status, spotifyMessage(res.status, reason, message), { reason });
-  if (res.status === 429) err.retryAfter = Number(res.headers.get('retry-after')) || DEFAULT_RETRY_AFTER_S;
+  if (res.status === 429) {
+    err.retryAfter = Number(res.headers.get('retry-after')) || DEFAULT_RETRY_AFTER_S;
+  }
   return err;
 }

@@ -13,6 +13,7 @@ export const BAMBU_CAMERAS = ['auto', 'jpeg', 'rtsp', 'url', 'off'];
 
 /**
  * Host of a pasted address: `mqtts://192.168.1.50:8883/x` -> `192.168.1.50` (scheme, port and path dropped).
+ *
  * @param {unknown} value
  */
 const hostOf = (value) =>
@@ -23,6 +24,7 @@ const hostOf = (value) =>
 
 /**
  * Cleans the `bambu` section of the configuration.
+ *
  * @param {object} [o] stored or submitted section (anything else gives the defaults)
  * @returns {{host: string, serial: string, accessCode: string, camera: string, streamUrl: string, controls: boolean}}
  */

@@ -12,7 +12,7 @@
  *   - `X-Accel-Buffering: no` keeps reverse proxies (nginx) from buffering the stream.
  */
 import { LocalizedError } from './i18n/index.js';
-import { nextDelay } from './util/timers.js';
+import * as timers from './util/timers.js';
 
 /** Multipart boundary of the streams served to the browsers. */
 export const BOUNDARY = 'homeappframe';
@@ -41,6 +41,7 @@ const STREAM_HEADERS = Object.freeze({
 
 /**
  * Boundary of a multipart content type.
+ *
  * @param {unknown} contentType e.g. `multipart/x-mixed-replace; boundary="--frame"`
  * @returns {string|null} the boundary without quotes and leading dashes (`frame`), or null
  */
@@ -55,11 +56,19 @@ const HEADER_END_LF = Buffer.from('\n\n');
 /** Bytes that may separate a body from the next boundary ("\r\n--"); a JPEG never ends with them. */
 const TRAILING = new Set([0x0d, 0x0a, 0x2d]);
 
-/** End of the part headers starting at `from` (CRLF or LF-only style, whichever comes first), or null. */
+/**
+ * End of the part headers starting at `from` (CRLF or LF-only style, whichever comes first), or null.
+ *
+ * @param {Buffer} buf buffered stream data
+ * @param {number} from position to search from
+ * @returns {{index: number, length: number}|null} position and length of the empty line
+ */
 function findHeaderEnd(buf, from) {
   const crlf = buf.indexOf(HEADER_END_CRLF, from);
   const lf = buf.indexOf(HEADER_END_LF, from);
-  if (lf >= 0 && (crlf < 0 || lf < crlf)) return { index: lf, length: HEADER_END_LF.length };
+  if (lf >= 0 && (crlf < 0 || lf < crlf)) {
+    return { index: lf, length: HEADER_END_LF.length };
+  }
   return crlf >= 0 ? { index: crlf, length: HEADER_END_CRLF.length } : null;
 }
 
@@ -80,17 +89,23 @@ export class MjpegParser {
 
   /**
    * Feeds a chunk of the upstream body; complete frames are passed to the callback.
+   *
    * @param {Buffer} chunk
    */
   push(chunk) {
     this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
-    while (this.takePart());
+    while (this.takePart()) {
+      // takePart() does the work; repeat until no complete part is left
+    }
     // a frame that never completes (wrong boundary, broken stream) must not grow the buffer forever
-    if (this.buf.length > MAX_BUFFER) this.buf = Buffer.alloc(0);
+    if (this.buf.length > MAX_BUFFER) {
+      this.buf = Buffer.alloc(0);
+    }
   }
 
   /**
    * Removes the next complete part from the buffer and reports its frame.
+   *
    * @returns {boolean} false when more data is needed
    */
   takePart() {
@@ -100,15 +115,23 @@ export class MjpegParser {
       this.buf = this.buf.subarray(Math.max(0, this.buf.length - this.marker.length + 1));
       return false;
     }
-    if (start > 0) this.buf = this.buf.subarray(start);
+    if (start > 0) {
+      this.buf = this.buf.subarray(start);
+    }
     const headerEnd = findHeaderEnd(this.buf, this.marker.length);
-    if (!headerEnd) return false;
+    if (!headerEnd) {
+      return false;
+    }
     const headers = this.buf.toString('latin1', this.marker.length, headerEnd.index);
     const bodyStart = headerEnd.index + headerEnd.length;
     const body = this.locateBody(headers, bodyStart);
-    if (!body) return false;
+    if (!body) {
+      return false;
+    }
     const type = /content-type:\s*([^\r\n;]+)/i.exec(headers)?.[1].trim() || 'image/jpeg';
-    if (body.end > bodyStart) this.onFrame({ type, body: Buffer.from(this.buf.subarray(bodyStart, body.end)) });
+    if (body.end > bodyStart) {
+      this.onFrame({ type, body: Buffer.from(this.buf.subarray(bodyStart, body.end)) });
+    }
     this.buf = this.buf.subarray(body.next);
     return true;
   }
@@ -116,6 +139,10 @@ export class MjpegParser {
   /**
    * End of the body that starts at `bodyStart` and the position of the next part, or null if the body is
    * not complete yet.
+   *
+   * @param {string} headers part headers
+   * @param {number} bodyStart position of the body in the buffer
+   * @returns {{end: number, next: number}|null} end of the body and start of the next part
    */
   locateBody(headers, bodyStart) {
     const length = /content-length:\s*(\d+)/i.exec(headers);
@@ -124,15 +151,20 @@ export class MjpegParser {
       return end > this.buf.length ? null : { end, next: end };
     }
     const next = this.buf.indexOf(this.marker, bodyStart);
-    if (next < 0) return null;
+    if (next < 0) {
+      return null;
+    }
     let end = next;
-    while (end > bodyStart && TRAILING.has(this.buf[end - 1])) end--;
+    while (end > bodyStart && TRAILING.has(this.buf[end - 1])) {
+      end--;
+    }
     return { end, next };
   }
 }
 
 /**
  * One frame as part of the outgoing multipart stream; the next boundary follows right away.
+ *
  * @param {{type: string, body: Buffer}} frame
  * @returns {Buffer}
  */
@@ -181,6 +213,7 @@ export class MjpegHub {
 
   /**
    * Sends the stream `key` to the response `res`.
+   *
    * @param {string} key identifies the upstream, e.g. `camera:7`
    * @param {SharedStream['open']} open creates the upstream (an http response with a multipart content
    *   type) when nobody watches it yet
@@ -192,7 +225,7 @@ export class MjpegHub {
    */
   async attach(key, open, req, res) {
     const entry = this.streams.get(key) ?? this.start(key, open);
-    clearTimeout(entry.linger);
+    timers.clearTimeout(entry.linger);
     entry.linger = null;
     entry.waiting++;
     try {
@@ -200,21 +233,35 @@ export class MjpegHub {
     } finally {
       entry.waiting--;
     }
-    if (this.streams.get(key) !== entry) throw new LocalizedError('mjpeg.streamEnded');
+    if (this.streams.get(key) !== entry) {
+      throw new LocalizedError('mjpeg.streamEnded');
+    }
     // the viewer may have left while the upstream was being opened
-    if (res.destroyed || res.writableEnded || req.socket?.destroyed) return this.release(key, entry);
+    if (res.destroyed || res.writableEnded || req.socket?.destroyed) {
+      return this.release(key, entry);
+    }
 
     res.writeHead(200, STREAM_HEADERS);
     res.socket?.setNoDelay?.(true);
     res.write(`--${BOUNDARY}\r\n`);
-    if (entry.last) res.write(framePart(entry.last));
+    if (entry.last) {
+      res.write(framePart(entry.last));
+    }
     entry.clients.add(res);
     res.on('close', () => {
-      if (entry.clients.delete(res)) this.release(key, entry);
+      if (entry.clients.delete(res)) {
+        this.release(key, entry);
+      }
     });
   }
 
-  /** Creates the shared stream `key`; its `ready` rejects if the first connection fails. */
+  /**
+   * Creates the shared stream `key`; its `ready` rejects if the first connection fails.
+   *
+   * @param {string} key identifies the upstream
+   * @param {SharedStream['open']} open creates the upstream
+   * @returns {SharedStream} the new shared stream
+   */
   start(key, open) {
     /** @type {SharedStream} */
     const entry = {
@@ -237,18 +284,23 @@ export class MjpegHub {
     });
     entry.ready.catch(() => {}); // the waiting callers handle the error
     // a stream without new frames is reopened (the camera may hang without closing the connection)
-    entry.watchdog = setInterval(
+    entry.watchdog = timers.setInterval(
       () => {
-        if (entry.upstream && Date.now() - entry.lastAt > this.stallMs) entry.upstream.destroy();
+        if (entry.upstream && Date.now() - entry.lastAt > this.stallMs) {
+          entry.upstream.destroy();
+        }
       },
       Math.min(WATCHDOG_MS, this.stallMs),
     );
-    entry.watchdog.unref?.();
+    timers.unref(entry.watchdog);
     return entry;
   }
 
   /**
    * Opens the upstream and feeds its frames to the viewers.
+   *
+   * @param {string} key identifies the upstream
+   * @param {SharedStream} entry the shared stream
    * @throws {Error} if the upstream cannot be opened or is no multipart stream
    */
   async connect(key, entry) {
@@ -256,7 +308,9 @@ export class MjpegHub {
     const boundary = boundaryOf(upstream.headers?.['content-type']);
     if (this.streams.get(key) !== entry || !boundary) {
       upstream.destroy();
-      if (!boundary) throw new LocalizedError('mjpeg.boundaryMissing');
+      if (!boundary) {
+        throw new LocalizedError('mjpeg.boundaryMissing');
+      }
       return;
     }
     entry.upstream = upstream;
@@ -265,9 +319,13 @@ export class MjpegHub {
     upstream.on('data', (chunk) => parser.push(chunk));
     let gone = false;
     const lost = () => {
-      if (gone) return;
+      if (gone) {
+        return;
+      }
       gone = true;
-      if (entry.upstream === upstream) entry.upstream = null;
+      if (entry.upstream === upstream) {
+        entry.upstream = null;
+      }
       this.lost(key, entry);
     };
     upstream.on('end', lost);
@@ -278,62 +336,105 @@ export class MjpegHub {
   /**
    * The upstream ended or failed: viewers stay connected (showing the last frame) while it is opened
    * again with a growing delay, so a camera or webcam restart heals without the browsers noticing.
+   *
+   * @param {string} key identifies the upstream
+   * @param {SharedStream} entry the shared stream
    */
   lost(key, entry) {
-    if (this.streams.get(key) !== entry || entry.retry) return;
-    if (!this.watched(entry)) return this.close(key, entry);
-    entry.delay = nextDelay(entry.delay, this.retryMs, this.maxRetryMs);
-    entry.retry = setTimeout(() => {
+    if (this.streams.get(key) !== entry || entry.retry) {
+      return;
+    }
+    if (!this.watched(entry)) {
+      return this.close(key, entry);
+    }
+    entry.delay = timers.nextDelay(entry.delay, this.retryMs, this.maxRetryMs);
+    entry.retry = timers.setTimeout(() => {
       entry.retry = null;
-      if (this.streams.get(key) !== entry) return;
-      if (!this.watched(entry)) return this.close(key, entry);
+      if (this.streams.get(key) !== entry) {
+        return;
+      }
+      if (!this.watched(entry)) {
+        return this.close(key, entry);
+      }
       this.connect(key, entry).catch(() => this.lost(key, entry));
     }, entry.delay);
-    entry.retry.unref?.();
+    timers.unref(entry.retry);
   }
 
-  /** Whether a viewer watches the stream or waits for it. */
+  /**
+   * Whether a viewer watches the stream or waits for it.
+   *
+   * @param {SharedStream} entry the shared stream
+   * @returns {boolean} true while somebody watches or waits
+   */
   watched(entry) {
     return entry.clients.size > 0 || entry.waiting > 0;
   }
 
-  /** Sends a frame to every viewer whose connection keeps up; busy viewers skip it. */
+  /**
+   * Sends a frame to every viewer whose connection keeps up; busy viewers skip it.
+   *
+   * @param {SharedStream} entry the shared stream
+   * @param {{type: string, body: Buffer}} frame new frame of the upstream
+   */
   broadcast(entry, frame) {
     entry.last = frame;
     entry.lastAt = Date.now();
     entry.delay = 0;
     let part = null;
     for (const res of entry.clients) {
-      if (res.destroyed || res.writableLength > MAX_QUEUED_BYTES) continue;
+      if (res.destroyed || res.writableLength > MAX_QUEUED_BYTES) {
+        continue;
+      }
       part ??= framePart(frame);
       res.write(part);
     }
   }
 
-  /** Closes the upstream shortly after the last viewer left. */
+  /**
+   * Closes the upstream shortly after the last viewer left.
+   *
+   * @param {string} key identifies the upstream
+   * @param {SharedStream} entry the shared stream
+   */
   release(key, entry) {
-    if (this.watched(entry) || this.streams.get(key) !== entry) return;
-    clearTimeout(entry.linger);
-    entry.linger = setTimeout(() => {
-      if (!this.watched(entry)) this.close(key, entry);
+    if (this.watched(entry) || this.streams.get(key) !== entry) {
+      return;
+    }
+    timers.clearTimeout(entry.linger);
+    entry.linger = timers.setTimeout(() => {
+      if (!this.watched(entry)) {
+        this.close(key, entry);
+      }
     }, this.lingerMs);
-    entry.linger.unref?.();
+    timers.unref(entry.linger);
   }
 
-  /** Ends the upstream and all viewers of `key`. */
+  /**
+   * Ends the upstream and all viewers of `key`.
+   *
+   * @param {string} key identifies the upstream
+   * @param {SharedStream} entry the shared stream
+   */
   close(key, entry) {
-    if (this.streams.get(key) === entry) this.streams.delete(key);
-    clearTimeout(entry.linger);
-    clearTimeout(entry.retry);
-    clearInterval(entry.watchdog);
+    if (this.streams.get(key) === entry) {
+      this.streams.delete(key);
+    }
+    timers.clearTimeout(entry.linger);
+    timers.clearTimeout(entry.retry);
+    timers.clearInterval(entry.watchdog);
     entry.upstream?.destroy();
     entry.upstream = null;
-    for (const res of entry.clients) res.end();
+    for (const res of entry.clients) {
+      res.end();
+    }
     entry.clients.clear();
   }
 
   /** Ends every stream (e.g. on shutdown). */
   closeAll() {
-    for (const [key, entry] of [...this.streams]) this.close(key, entry);
+    for (const [key, entry] of [...this.streams]) {
+      this.close(key, entry);
+    }
   }
 }

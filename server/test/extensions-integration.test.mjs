@@ -31,16 +31,25 @@ async function waitFor(fn, timeout = 10000) {
   while (Date.now() < end) {
     try {
       const value = await fn();
-      if (value) return value;
+      if (value) {
+        return value;
+      }
     } catch (error) {
-      if (error.cause?.code !== 'ECONNREFUSED') throw error;
+      if (error.cause?.code !== 'ECONNREFUSED') {
+        throw error;
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
   throw new Error('Timed out waiting for HomeApp');
 }
 
-/** Starts the development server (demo mode) on a data folder; resolves with its base URL once it answers. */
+/**
+ * Starts the development server (demo mode) on a data folder; resolves with its base URL once it answers.
+ *
+ * @param {import('node:test').TestContext} t the test (stops the server when it ends)
+ * @param {string} data path of the data folder
+ */
 async function startApp(t, data) {
   const port = await freePort();
   const child = spawn(process.execPath, [devServer, '--port', String(port), '--data', data], {
@@ -48,7 +57,9 @@ async function startApp(t, data) {
     stdio: 'ignore',
   });
   const stop = async () => {
-    if (child.exitCode !== null || child.signalCode !== null) return;
+    if (child.exitCode !== null || child.signalCode !== null) {
+      return;
+    }
     child.kill();
     await once(child, 'exit');
   };

@@ -44,11 +44,18 @@ const FFMPEG_STDERR_CHARS = 600;
 /** User of the camera logins (the password is the access code). */
 const CAMERA_USER = 'bblp';
 
-/** A LocalizedError with a Node-style error code (lets the callers tell timeouts apart). */
+/**
+ * A LocalizedError with a Node-style error code (lets the callers tell timeouts apart).
+ *
+ * @param {Error} err error to extend
+ * @param {string} code Node-style error code, e.g. `ETIMEDOUT`
+ * @returns {Error & {code: string}} the same error with `code` set
+ */
 const withCode = (err, code) => Object.assign(err, { code });
 
 /**
  * Camera kind for the setting and the report.
+ *
  * @param {string} setting `bambu.camera` of the configuration (`auto` picks by report and model)
  * @param {object|null} report merged report (`ipcam.rtsp_url` tells whether LAN live view is on)
  * @param {string|null} model model code
@@ -56,15 +63,22 @@ const withCode = (err, code) => Object.assign(err, { code });
  *   view is switched off
  */
 export function cameraKind(setting, report, model) {
-  if (setting !== 'auto') return setting;
+  if (setting !== 'auto') {
+    return setting;
+  }
   const rtsp = report?.ipcam?.rtsp_url;
-  if (typeof rtsp === 'string' && /^rtsps?:/i.test(rtsp)) return 'rtsp';
-  if (rtsp === 'disable') return 'disabled';
+  if (typeof rtsp === 'string' && /^rtsps?:/i.test(rtsp)) {
+    return 'rtsp';
+  }
+  if (rtsp === 'disable') {
+    return 'disabled';
+  }
   return RTSP_MODELS.has(model) ? 'rtsp' : 'jpeg';
 }
 
 /**
  * The login packet of the JPEG camera (port 6000).
+ *
  * @param {string} accessCode
  * @returns {Buffer} 80 bytes
  */
@@ -87,6 +101,7 @@ export class JpegFrameParser {
 
   /**
    * Feeds received bytes; complete pictures are passed to the callback (anything but a JPEG is skipped).
+   *
    * @param {Buffer} chunk
    * @throws {LocalizedError} on an implausible picture size (the stream is out of step)
    */
@@ -94,17 +109,24 @@ export class JpegFrameParser {
     this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
     while (this.buf.length >= FRAME_HEADER_BYTES) {
       const size = this.buf.readUInt32LE(0);
-      if (size < 4 || size > MAX_IMAGE_BYTES) throw new LocalizedError('printer.cameraUnexpectedData');
-      if (this.buf.length < FRAME_HEADER_BYTES + size) return;
+      if (size < 4 || size > MAX_IMAGE_BYTES) {
+        throw new LocalizedError('printer.cameraUnexpectedData');
+      }
+      if (this.buf.length < FRAME_HEADER_BYTES + size) {
+        return;
+      }
       const body = Buffer.from(this.buf.subarray(FRAME_HEADER_BYTES, FRAME_HEADER_BYTES + size));
       this.buf = this.buf.subarray(FRAME_HEADER_BYTES + size);
-      if (body[0] === 0xff && body[1] === 0xd8) this.onFrame({ type: 'image/jpeg', body });
+      if (body[0] === 0xff && body[1] === 0xd8) {
+        this.onFrame({ type: 'image/jpeg', body });
+      }
     }
   }
 }
 
 /**
  * Producer for the JPEG camera of the P1 / A1 series (TLS, port 6000).
+ *
  * @param {{host: string, accessCode: string, port?: number, connect?: typeof tls.connect}} opts `connect`
  *   replaces the TLS connection in tests
  */
@@ -120,7 +142,9 @@ export function jpegProducer({ host, accessCode, port = JPEG_PORT, connect = tls
     sock.setTimeout(JPEG_IDLE_TIMEOUT_MS, () => sock.destroy(withCode(new LocalizedError('printer.cameraNotResponding'), 'ETIMEDOUT')));
     sock.once('secureConnect', () => sock.write(jpegAuthPacket(accessCode)));
     sock.once('connect', () => {
-      if (!sock.encrypted) sock.write(jpegAuthPacket(accessCode)); // plain socket in tests
+      if (!sock.encrypted) {
+        sock.write(jpegAuthPacket(accessCode));
+      } // plain socket in tests
     });
     sock.on('data', (chunk) => {
       try {
@@ -136,7 +160,13 @@ export function jpegProducer({ host, accessCode, port = JPEG_PORT, connect = tls
   };
 }
 
-/** ffmpeg arguments that turn the RTSPS stream at `url` into MJPEG on stdout. */
+/**
+ * ffmpeg arguments that turn the RTSPS stream at `url` into MJPEG on stdout.
+ *
+ * @param {string} url RTSPS address including the access code
+ * @param {number} fps frame rate of the output
+ * @returns {string[]} command line arguments
+ */
 const ffmpegArgs = (url, fps) => [
   '-hide_banner',
   '-loglevel',
@@ -160,7 +190,13 @@ const ffmpegArgs = (url, fps) => [
   'pipe:1',
 ];
 
-/** Last line of ffmpeg's error output with the credentials of RTSP addresses removed. */
+/**
+ * Last line of ffmpeg's error output with the credentials of RTSP addresses removed.
+ *
+ * @param {string} stderr collected error output of ffmpeg
+ * @param {number|null} code exit code of the process
+ * @returns {string} error message
+ */
 const ffmpegError = (stderr, code) =>
   stderr
     .trim()
@@ -170,6 +206,7 @@ const ffmpegError = (stderr, code) =>
 
 /**
  * Producer that converts the RTSPS stream (X1 / H2 / P2 series) with ffmpeg to JPEG pictures.
+ *
  * @param {{url: string, fps?: number, spawn?: typeof spawnProcess}} opts `url` includes the access code;
  *   `spawn` replaces the child process in tests
  */
@@ -205,6 +242,11 @@ export function rtspProducer({ url, fps = RTSP_FPS, spawn = spawnProcess }) {
 /**
  * Reads one picture answer completely and ends the producer (a snapshot address is asked again and again
  * by the FrameCamera).
+ *
+ * @param {import('node:http').IncomingMessage} res response of the snapshot address
+ * @param {string} type content type of the response
+ * @param {(frame: {type: string, body: Buffer}) => void} onFrame receives the picture
+ * @param {(err: Error|null) => void} onEnd called when the producer has finished
  */
 function readPicture(res, type, onFrame, onEnd) {
   const chunks = [];
@@ -213,8 +255,11 @@ function readPicture(res, type, onFrame, onEnd) {
     size += chunk.length;
     // destroy WITH an error: a plain destroy() emits neither 'end' nor 'error', and the camera would wait
     // forever for this producer to finish
-    if (size > MAX_IMAGE_BYTES) res.destroy(new LocalizedError('printer.cameraPictureTooLarge'));
-    else chunks.push(chunk);
+    if (size > MAX_IMAGE_BYTES) {
+      res.destroy(new LocalizedError('printer.cameraPictureTooLarge'));
+    } else {
+      chunks.push(chunk);
+    }
   });
   res.on('end', () => {
     onFrame({ type: type.split(';')[0], body: Buffer.concat(chunks) });
@@ -226,6 +271,7 @@ function readPicture(res, type, onFrame, onEnd) {
 
 /**
  * Producer for an own MJPEG stream or snapshot address.
+ *
  * @param {{url: string}} opts
  */
 export function urlProducer({ url }) {
@@ -240,7 +286,9 @@ export function urlProducer({ url }) {
           res.destroy();
           return onEnd(new LocalizedError('printer.cameraUrlHttpError', { status: res.statusCode }));
         }
-        if (type.startsWith('image/')) return readPicture(res, type, onFrame, onEnd);
+        if (type.startsWith('image/')) {
+          return readPicture(res, type, onFrame, onEnd);
+        }
         const boundary = boundaryOf(type);
         if (!boundary) {
           res.destroy();

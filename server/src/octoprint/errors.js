@@ -16,6 +16,7 @@ export const UNREACHABLE_CODES = new Set(['EHOSTUNREACH', 'ENETUNREACH', 'ETIMED
 
 /**
  * Error code of a thrown value.
+ *
  * @param {unknown} err
  * @returns {string} the code (`ECONNREFUSED`, `MQTT_CONNACK` …) or '' if there is none
  */
@@ -24,6 +25,7 @@ export const codeOf = (err) => String(err?.code || '');
 /**
  * Text of an error that none of the known cases explains: the localized text of a LocalizedError, the
  * (technical) message of any other error, or "Unknown error" for an error without a message.
+ *
  * @param {unknown} err
  * @returns {import('../i18n/index.js').I18nText}
  */

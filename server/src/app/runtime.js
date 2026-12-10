@@ -11,7 +11,13 @@
  * Life cycle: {@link createHomeApp} builds everything without connecting anything; `start()` begins the
  * history recording, serves the WebSocket and applies the configuration – and applies it again whenever the
  * settings are saved; `stop()` undoes all of that.
+ *
+ * Timers: while the app runs inside ioBroker, the timers of all modules run through the adapter object
+ * (registered with util/timers.js on `start()`, released on `stop()`), so the adapter cancels whatever is
+ * left over when it is unloaded – a rule of the ioBroker repository. Without an adapter (development server)
+ * the global timers are used.
  */
+import { useAdapterTimers } from '../util/timers.js';
 import { applyConfig } from './apply-config.js';
 import { createContext, stopIntegrations } from './context.js';
 import { DemoKiosk } from './demo-kiosk.js';
@@ -33,6 +39,7 @@ import { createAlertFanout } from './notifications.js';
 
 /**
  * Builds the app; nothing connects before `start()`.
+ *
  * @param {object} options
  * @param {ioBroker.Adapter|null} [options.adapter] the adapter object web gave the extension (none: no ioBroker)
  * @param {string} [options.systemLanguage] the ioBroker system language (see createContext)
@@ -54,6 +61,8 @@ export function createHomeApp({ adapter, systemLanguage, moduleDir, publicDir, u
 
   let running = false;
   let detachLivePush = null;
+  /** Whether the timers run through the adapter object (web's adapter offers the adapter timer functions). */
+  const adapterTimers = typeof adapter?.setTimeout === 'function';
   const reapply = () => running && applyConfig(ctx, deps);
   const pushDashboard = (dashboard) => live.broadcast({ t: 'dashboard', dashboard });
 
@@ -63,8 +72,14 @@ export function createHomeApp({ adapter, systemLanguage, moduleDir, publicDir, u
     publicRouter: app.publicRouter,
 
     start(server, wsPath) {
-      if (running) return;
+      if (running) {
+        return;
+      }
       running = true;
+      // before anything schedules a timer: from now on the adapter cancels the timers when it is unloaded
+      if (adapterTimers) {
+        useAdapterTimers(adapter);
+      }
       ctx.history.start(function* () {
         yield* ctx.source.states.entries();
         yield* ctx.kiosk.states.entries();
@@ -90,6 +105,10 @@ export function createHomeApp({ adapter, systemLanguage, moduleDir, publicDir, u
       stopIntegrations(ctx);
       demoKiosk.stop();
       tickets.clear();
+      // the timers cancelled above were cleared through the adapter that created them; new ones use the globals
+      if (adapterTimers) {
+        useAdapterTimers(null);
+      }
     },
   };
 }

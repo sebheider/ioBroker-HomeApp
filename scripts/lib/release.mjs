@@ -1,10 +1,14 @@
 /**
- * Versioning helpers for the adapter release: version parsing and bumps, the CHANGELOG.md release
+ * Versioning helpers for the adapter release: version parsing and bumps, the changelog release
  * section, the io-package.json news, the version consistency check and the ioBroker repository file
  * that lets Admin offer updates.
  *
- * CHANGELOG.md is the source of the release notes: the app shows it as "What's new", the GitHub
- * release takes its section and the io-package.json news are derived from it.
+ * The changelog is the "## Changelog" section of README.md, in the format of the ioBroker repository
+ * (and of `@alcalzone/release-script`): unreleased changes under "### **WORK IN PROGRESS**", every release
+ * under "### x.y.z (YYYY-MM-DD)", optionally grouped by "#### New/Changed/Fixed" sub-headings; older
+ * releases move to CHANGELOG_OLD.md. It is the source of the release notes: the app shows it as
+ * "What's new", the GitHub release takes the section of its version and the io-package.json news are
+ * derived from it.
  *
  * All functions are pure (no file system or git access); the command line tool scripts/release.mjs
  * reads and writes the files.
@@ -19,14 +23,14 @@ import { createHash } from 'node:crypto';
  * @property {string[]} pre prerelease identifiers, e.g. ['beta', '1'] for "1.2.0-beta.1"; empty for a release
  */
 
-/** @typedef {Record<string, any>} Json parsed content of a JSON file */
+/** @typedef {Record<string, unknown>} Json parsed content of a JSON file */
 
 /** Files carrying the version, relative to the project root. Lock files keep it in two places. */
 export const VERSION_FILES = [
   'package.json',
   'package-lock.json',
-  'client/package.json',
-  'client/package-lock.json',
+  'src-www/package.json',
+  'src-www/package-lock.json',
   'server/package.json',
   'io-package.json',
 ];
@@ -38,8 +42,12 @@ export const LANGUAGES = ['en', 'de', 'ru', 'pt', 'nl', 'fr', 'it', 'es', 'pl', 
 export const MAX_NEWS = 7;
 
 const VERSION_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
-const UNRELEASED_RE = /^## \[unreleased\]/i;
-const LATEST_VERSION_RE = /^## \[(\d+\.\d+\.\d+[^\]]*)\]/m;
+/** "## Changelog" heading of README.md. */
+const CHANGELOG_HEADING_RE = /^##\s+changelog\s*$/i;
+/** Heading of the changes not released yet (the placeholder of the ioBroker release script). */
+export const WORK_IN_PROGRESS = '### **WORK IN PROGRESS**';
+/** Heading of a release: "### 1.2.3 (2026-12-10)" (the date is optional). */
+const VERSION_HEADING_RE = /^### (\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\s+\(([^)]*)\))?\s*$/;
 
 /**
  * Splits a version like "1.2.3-beta.1" into its numeric core and the prerelease identifiers.
@@ -50,7 +58,9 @@ const LATEST_VERSION_RE = /^## \[(\d+\.\d+\.\d+[^\]]*)\]/m;
  */
 export function parseVersion(version) {
   const m = VERSION_RE.exec(String(version).trim());
-  if (!m) throw new Error(`Invalid version "${version}" (expected x.y.z or x.y.z-pre)`);
+  if (!m) {
+    throw new Error(`Invalid version "${version}" (expected x.y.z or x.y.z-pre)`);
+  }
   return { major: +m[1], minor: +m[2], patch: +m[3], pre: m[4] ? m[4].split('.') : [] };
 }
 
@@ -65,9 +75,15 @@ export function parseVersion(version) {
 function compareIdentifiers(a, b) {
   const aNumeric = /^\d+$/.test(a);
   const bNumeric = /^\d+$/.test(b);
-  if (aNumeric && bNumeric && +a !== +b) return +a - +b;
-  if (aNumeric !== bNumeric) return aNumeric ? -1 : 1;
-  if (a !== b) return a < b ? -1 : 1;
+  if (aNumeric && bNumeric && +a !== +b) {
+    return +a - +b;
+  }
+  if (aNumeric !== bNumeric) {
+    return aNumeric ? -1 : 1;
+  }
+  if (a !== b) {
+    return a < b ? -1 : 1;
+  }
   return 0;
 }
 
@@ -80,12 +96,20 @@ function compareIdentifiers(a, b) {
  * @returns {number} negative if a < b, 0 if equal, positive if a > b
  */
 function comparePrereleases(a, b) {
-  if (!a.length || !b.length) return b.length - a.length;
+  if (!a.length || !b.length) {
+    return b.length - a.length;
+  }
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    if (a[i] === undefined) return -1;
-    if (b[i] === undefined) return 1;
+    if (a[i] === undefined) {
+      return -1;
+    }
+    if (b[i] === undefined) {
+      return 1;
+    }
     const order = compareIdentifiers(a[i], b[i]);
-    if (order) return order;
+    if (order) {
+      return order;
+    }
   }
   return 0;
 }
@@ -101,7 +125,9 @@ export function compareVersions(a, b) {
   const x = parseVersion(a);
   const y = parseVersion(b);
   for (const part of ['major', 'minor', 'patch']) {
-    if (x[part] !== y[part]) return x[part] - y[part];
+    if (x[part] !== y[part]) {
+      return x[part] - y[part];
+    }
   }
   return comparePrereleases(x.pre, y.pre);
 }
@@ -153,27 +179,70 @@ export function bumpVersion(current, kind) {
 }
 
 /**
- * Line index range of the first "## …" section whose heading matches `test`.
+ * Line range of the changelog: the "## Changelog" section up to the next "## " heading, or the whole
+ * text if it has no such heading (CHANGELOG_OLD.md).
  *
- * @param {string[]} lines lines of CHANGELOG.md
- * @param {(line: string) => boolean} test
- * @returns {{start: number, end: number} | null} heading line and the (exclusive) end of the section
+ * @param {string[]} lines
+ * @returns {{start: number, end: number}} heading line (-1 without heading) and the (exclusive) end
  */
-function findSection(lines, test) {
-  const start = lines.findIndex((line) => line.startsWith('## ') && test(line));
-  if (start < 0) return null;
+function changelogRange(lines) {
+  const start = lines.findIndex((line) => CHANGELOG_HEADING_RE.test(line));
+  if (start < 0) {
+    return { start: -1, end: lines.length };
+  }
   let end = start + 1;
-  while (end < lines.length && !lines[end].startsWith('## ')) end++;
+  while (end < lines.length && !lines[end].startsWith('## ')) {
+    end++;
+  }
   return { start, end };
 }
 
 /**
- * Heading test for the section of `version`.
+ * True for an entry heading of the changelog ("### …" at the start of the line, not a "#### …"
+ * sub-heading; the indented placeholder inside the HTML comment is no heading either).
+ *
+ * @param {string} line
+ * @returns {boolean}
+ */
+const isEntryHeading = (line) => /^### (?!#)/.test(line);
+
+/**
+ * Line index range of the first changelog entry whose heading matches `test`.
+ *
+ * @param {string[]} lines lines of README.md (or CHANGELOG_OLD.md)
+ * @param {(line: string) => boolean} test
+ * @returns {{start: number, end: number} | null} heading line and the (exclusive) end of the entry
+ */
+function findSection(lines, test) {
+  const range = changelogRange(lines);
+  for (let start = range.start + 1; start < range.end; start++) {
+    if (!isEntryHeading(lines[start]) || !test(lines[start])) {
+      continue;
+    }
+    let end = start + 1;
+    while (end < range.end && !isEntryHeading(lines[end])) {
+      end++;
+    }
+    return { start, end };
+  }
+  return null;
+}
+
+/**
+ * Heading test for the entry of `version`.
  *
  * @param {string} version
  * @returns {(line: string) => boolean}
  */
-const isVersionHeading = (version) => (line) => line.startsWith(`## [${version}]`);
+const isVersionHeading = (version) => (line) => VERSION_HEADING_RE.exec(line)?.[1] === version;
+
+/**
+ * Heading test for the unreleased changes.
+ *
+ * @param {string} line
+ * @returns {boolean}
+ */
+const isWorkInProgress = (line) => line.trim().toUpperCase() === WORK_IN_PROGRESS.toUpperCase();
 
 /**
  * Trimmed body of a section.
@@ -191,9 +260,9 @@ const sectionBody = (lines, section) =>
 /**
  * Release notes (Markdown body) of the given version.
  *
- * @param {string} text content of CHANGELOG.md
+ * @param {string} text content of README.md (or CHANGELOG_OLD.md)
  * @param {string} version version without "v"
- * @returns {string} the notes, '' if CHANGELOG.md has no such section
+ * @returns {string} the notes, '' if the changelog has no entry for the version
  */
 export function changelogSection(text, version) {
   const lines = text.split('\n');
@@ -202,37 +271,42 @@ export function changelogSection(text, version) {
 }
 
 /**
- * Version of the newest "## [x.y.z]" heading, as the app reads it (client/src/lib/version.ts).
+ * Version of the newest "### x.y.z" entry of the changelog, as the app reads it
+ * (src-www/src/lib/version.ts).
  *
- * @param {string} text content of CHANGELOG.md
+ * @param {string} text content of README.md
  * @returns {string | null}
  */
 export function latestChangelogVersion(text) {
-  return LATEST_VERSION_RE.exec(text)?.[1] ?? null;
+  const lines = text.split('\n');
+  const section = findSection(lines, (line) => VERSION_HEADING_RE.test(line));
+  return section ? VERSION_HEADING_RE.exec(lines[section.start])[1] : null;
 }
 
 /**
- * Turns the "## [Unreleased]" section into "## [version] – date". No new empty [Unreleased]
- * section is added, because the app would show it as an empty release.
+ * Turns the "### **WORK IN PROGRESS**" entry into "### version (date)". The placeholder comment of
+ * the changelog stays, so the next changes start with a new "### **WORK IN PROGRESS**" heading.
  *
- * @param {string} text content of CHANGELOG.md
+ * @param {string} text content of README.md
  * @param {string} version the new version
  * @param {string} date release date (YYYY-MM-DD)
- * @returns {{text: string, notes: string}} the new changelog text and the release notes of the version
- * @throws {Error} if the version already has a section or there is no (or an empty) [Unreleased] section
+ * @returns {{text: string, notes: string}} the new README.md text and the release notes of the version
+ * @throws {Error} if the version already has an entry or there is no (or an empty) WORK IN PROGRESS entry
  */
 export function releaseChangelog(text, version, date) {
   const lines = text.split('\n');
   if (findSection(lines, isVersionHeading(version))) {
-    throw new Error(`CHANGELOG.md already contains a section for ${version}`);
+    throw new Error(`The changelog in README.md already contains an entry for ${version}`);
   }
-  const section = findSection(lines, (line) => UNRELEASED_RE.test(line));
+  const section = findSection(lines, isWorkInProgress);
   if (!section) {
-    throw new Error('CHANGELOG.md has no "## [Unreleased]" section with the changes of this version');
+    throw new Error(`The changelog in README.md has no "${WORK_IN_PROGRESS}" entry with the changes of this version`);
   }
   const notes = sectionBody(lines, section);
-  if (!notes) throw new Error('The "## [Unreleased]" section in CHANGELOG.md is empty');
-  lines[section.start] = `## [${version}] – ${date}`;
+  if (!notes) {
+    throw new Error(`The "${WORK_IN_PROGRESS}" entry in README.md is empty`);
+  }
+  lines[section.start] = `### ${version} (${date})`;
   return { text: lines.join('\n'), notes };
 }
 
@@ -257,7 +331,7 @@ function plainText(markdown) {
  * no bullets.
  *
  * @param {string} notes release notes (Markdown)
- * @param {number} [max=1000] maximum length; longer texts are cut and end with "…"
+ * @param {number} [max] maximum length (default 1000); longer texts are cut and end with "…"
  * @returns {string}
  */
 export function newsText(notes, max = 1000) {
@@ -286,7 +360,9 @@ export function newsText(notes, max = 1000) {
 export function updateIoPackage(ioPackage, version, text) {
   const news = { [version]: { en: text } };
   for (const [v, entry] of Object.entries(ioPackage.common.news ?? {})) {
-    if (v !== version && Object.keys(news).length < MAX_NEWS) news[v] = entry;
+    if (v !== version && Object.keys(news).length < MAX_NEWS) {
+      news[v] = entry;
+    }
   }
   return { ...ioPackage, common: { ...ioPackage.common, version, news } };
 }
@@ -301,7 +377,9 @@ export function updateIoPackage(ioPackage, version, text) {
  */
 export function updatePackageVersion(pkg, version) {
   const next = { ...pkg, version };
-  if (next.packages?.['']) next.packages = { ...next.packages, '': { ...next.packages[''], version } };
+  if (next.packages?.['']) {
+    next.packages = { ...next.packages, '': { ...next.packages[''], version } };
+  }
   return next;
 }
 
@@ -317,11 +395,11 @@ export function versionOf(file, json) {
 }
 
 /**
- * Problems with the versioning: all files must carry the same version as package.json, CHANGELOG.md
- * and the io-package.json news must describe it, and a release tag must match it.
+ * Problems with the versioning: all files must carry the same version as package.json, the changelog
+ * in README.md and the io-package.json news must describe it, and a release tag must match it.
  *
  * @param {Record<string, Json>} files VERSION_FILES (those that exist) mapped to their parsed content
- * @param {string} changelog content of CHANGELOG.md
+ * @param {string} changelog content of README.md
  * @param {string} [tag] git tag like "v1.2.3" to check as well
  * @returns {string[]} one message per problem; empty if everything is consistent
  */
@@ -330,9 +408,13 @@ export function checkVersions(files, changelog, tag) {
   const version = versionOf('package.json', files['package.json']);
   for (const file of VERSION_FILES) {
     const json = files[file];
-    if (!json) continue;
+    if (!json) {
+      continue;
+    }
     const found = versionOf(file, json);
-    if (found !== version) problems.push(`${file}: version ${found}, expected ${version}`);
+    if (found !== version) {
+      problems.push(`${file}: version ${found}, expected ${version}`);
+    }
     const rootPackage = json.packages?.[''];
     if (rootPackage && rootPackage.version !== version) {
       problems.push(`${file}: packages[""].version ${rootPackage.version}, expected ${version}`);
@@ -344,7 +426,7 @@ export function checkVersions(files, changelog, tag) {
   }
   const latest = latestChangelogVersion(changelog);
   if (latest !== version) {
-    problems.push(`CHANGELOG.md: newest version is ${latest ?? '(none)'}, expected ${version}`);
+    problems.push(`README.md changelog: newest version is ${latest ?? '(none)'}, expected ${version}`);
   }
   if (tag !== undefined && tag !== `v${version}`) {
     problems.push(`Tag ${tag} does not match version ${version} (expected v${version})`);

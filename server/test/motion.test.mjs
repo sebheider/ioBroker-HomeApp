@@ -54,7 +54,9 @@ test('recent motion history covers the six-hour activity timeline', () => {
   Date.now = () => now;
   try {
     const { h } = hub(config());
-    for (let i = 0; i < 31; i++) h.trigger({ cameraId: String(i), source: 'Test' });
+    for (let i = 0; i < 31; i++) {
+      h.trigger({ cameraId: String(i), source: 'Test' });
+    }
     assert.equal(h.recent.length, 31, 'keep more than the previous 30-event limit');
 
     now += 6 * 60 * 60 * 1000 + 1;
@@ -134,13 +136,22 @@ test('Surveillance Station events: the first poll only records, new ones are cla
   assert.deepEqual(tracker.update(list, cfg), [], 'nothing new');
 });
 
-/** Fake DSM: API discovery, login (answered by `login`) and the camera list. */
+/**
+ * Fake DSM: API discovery, login (answered by `login`) and the camera list.
+ *
+ * @param {import('node:test').TestContext} t the test (closes the server when it ends)
+ * @param {(params: Record<string, string>) => object} login answers a login request (its parameters)
+ * @returns {Promise<{logins: Array<Record<string, string>>, cfg: object}>} the received logins and the
+ *   Surveillance Station settings for the fake
+ */
 async function fakeDsm(t, login) {
   const logins = [];
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://dsm');
     let body = '';
-    for await (const chunk of req) body += chunk;
+    for await (const chunk of req) {
+      body += chunk;
+    }
     const params = Object.fromEntries(new URLSearchParams(body || url.search));
     const api = (path, maxVersion) => ({ path, maxVersion, minVersion: 1 });
     let answer = { success: false, error: { code: 103 } };

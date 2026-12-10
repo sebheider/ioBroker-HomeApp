@@ -13,13 +13,19 @@ const DEFAULT_QUIET_HOURS = [{ days: ALL_DAYS, from: '22:00', to: '06:00' }];
 /** Most time windows per list. */
 const MAX_WINDOWS = 20;
 
-/** Minutes since midnight -> 'HH:MM'. */
+/**
+ * Minutes since midnight -> 'HH:MM'.
+ *
+ * @param {number} m minutes since midnight
+ * @returns {string} time as `HH:MM`
+ */
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 /**
  * Cleans a list of weekly time windows `{days, from, to}` (always-on times, quiet hours). Same
  * semantics as the pop-up rules: days 0 = Sunday … 6, windows may run over midnight (the part
  * after midnight belongs to the day it started), `from` equal to `to` means the whole day.
+ *
  * @param {unknown} list
  * @param {object[]} [fallback] used when `list` is not an array (setting never saved)
  * @returns {{days: number[], from: string, to: string}[]}
@@ -40,6 +46,7 @@ export function sanitizeWindows(list, fallback = []) {
 
 /**
  * Cleans the `kiosk` config section (settings sent to the agents).
+ *
  * @param {unknown} [k] stored section
  * @returns {object} every setting in its range, missing ones with their defaults
  */

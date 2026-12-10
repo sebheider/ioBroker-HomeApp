@@ -22,6 +22,7 @@ import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { LocalizedError, errorText } from '../i18n/index.js';
 import { writeFileAtomic } from '../util/fs.js';
+import * as timers from '../util/timers.js';
 import { importedFile, sanitizeWaste } from './config.js';
 import { dayKey } from './dates.js';
 import { demoWasteEvents } from './demo.js';
@@ -57,6 +58,7 @@ const PREVIEW_TTL_MS = 15 * 60 * 1000;
 
 /**
  * Downloads and parses a calendar.
+ *
  * @param {string} url
  * @param {typeof fetch} [fetchImpl]
  * @returns {Promise<{date: string, summary: string}[]>}
@@ -72,6 +74,7 @@ async function loadCalendar(url, fetchImpl) {
 
 /**
  * Checks an address for the settings page: number of dates, kinds of waste and the next pickups.
+ *
  * @param {string} url http(s) or webcal address
  * @param {{fetchImpl?: typeof fetch, now?: Date, assignment?: object}} [opts] `assignment`: `{field, mapping}`
  * @returns {Promise<{url: string, count: number, upcoming: number, last: string|null, kinds: object[], next: object[], entries: object}>}
@@ -79,13 +82,16 @@ async function loadCalendar(url, fetchImpl) {
  */
 export async function previewWaste(url, { fetchImpl, now = new Date(), assignment } = {}) {
   const clean = sanitizeWaste({ url }).url;
-  if (!clean) throw new LocalizedError('waste.invalidAddress', {}, { status: 400 });
+  if (!clean) {
+    throw new LocalizedError('waste.invalidAddress', {}, { status: 400 });
+  }
   return { url: clean, ...summarize(await loadCalendar(clean, fetchImpl), now, assignment) };
 }
 
 /**
  * What the settings page shows of a calendar before it is used: number of dates, kinds and next pickups
  * under the given assignment, and the entries of every field to assign.
+ *
  * @param {object[]} events pickups (see ics.js)
  * @param {Date} now
  * @param {{field?: string, mapping?: unknown}} [assignment] the (unsaved) choice of the settings page
@@ -97,7 +103,9 @@ function summarize(events, now, assignment = {}) {
   const kinds = new Map();
   for (const event of events) {
     const kind = classify(event, compiled);
-    if (kind && !kinds.has(kind.key)) kinds.set(kind.key, { summary: kind.text, key: kind.key, label: kind.label, color: kind.color });
+    if (kind && !kinds.has(kind.key)) {
+      kinds.set(kind.key, { summary: kind.text, key: kind.key, label: kind.label, color: kind.color });
+    }
   }
   return {
     count: events.length,
@@ -111,17 +119,23 @@ function summarize(events, now, assignment = {}) {
 
 /**
  * Checks and parses an uploaded calendar file.
+ *
  * @param {unknown} content the text of the file
  * @returns {{date: string, summary: string}[]}
  * @throws {LocalizedError} (status 400) for a file that is too large, no calendar or without pickups
  */
 function parseUpload(content) {
   const text = typeof content === 'string' ? content : '';
-  if (text.length > MAX_IMPORT_LENGTH)
+  if (text.length > MAX_IMPORT_LENGTH) {
     throw new LocalizedError('waste.fileTooLarge', { size: Math.round(MAX_IMPORT_LENGTH / 1000) }, { status: 400 });
-  if (!/BEGIN:VCALENDAR/i.test(text)) throw new LocalizedError('waste.notICalendar', {}, { status: 400 });
+  }
+  if (!/BEGIN:VCALENDAR/i.test(text)) {
+    throw new LocalizedError('waste.notICalendar', {}, { status: 400 });
+  }
   const events = parseIcs(text);
-  if (!events.length) throw new LocalizedError('waste.noDatesInFile', {}, { status: 400 });
+  if (!events.length) {
+    throw new LocalizedError('waste.noDatesInFile', {}, { status: 400 });
+  }
   return events;
 }
 
@@ -172,8 +186,9 @@ export class WasteService extends EventEmitter {
   loadCache() {
     try {
       const cache = this.file ? JSON.parse(fs.readFileSync(this.file, 'utf8')) : null;
-      if (cache && Array.isArray(cache.events))
+      if (cache && Array.isArray(cache.events)) {
         Object.assign(this, { events: cache.events, url: cache.url || '', fetchedAt: cache.fetchedAt || null });
+      }
     } catch {
       /* no cache yet */
     }
@@ -181,6 +196,7 @@ export class WasteService extends EventEmitter {
 
   /**
    * Applies the configuration; downloads the calendar if the address changed or the cache is old.
+   *
    * @param {unknown} cfg the `waste` section
    * @param {{demo?: boolean}} [opts] `demo`: show the sample calendar while no own address is set
    */
@@ -192,17 +208,25 @@ export class WasteService extends EventEmitter {
     this.demo = demo;
     this.clearTimers();
     this.error = null;
-    if (previousSource !== this.cfg.source) this.switchSource();
-    if (this.fromFile) this.loadImport();
+    if (previousSource !== this.cfg.source) {
+      this.switchSource();
+    }
+    if (this.fromFile) {
+      this.loadImport();
+    }
     if (this.active) {
-      this.tick = setInterval(() => this.update(), TICK_MS);
-      this.tick.unref?.();
-      if (this.fromFile) this.schedule(REFRESH_MS);
-      else if (!this.useDemo) {
+      this.tick = timers.setInterval(() => this.update(), TICK_MS);
+      timers.unref(this.tick);
+      if (this.fromFile) {
+        this.schedule(REFRESH_MS);
+      } else if (!this.useDemo) {
         const age = Date.now() - this.fetchedAt;
         const fresh = this.url === this.cfg.url && this.fetchedAt && age < REFRESH_MS;
-        if (fresh) this.schedule(REFRESH_MS - age);
-        else this.refresh();
+        if (fresh) {
+          this.schedule(REFRESH_MS - age);
+        } else {
+          this.refresh();
+        }
       }
     }
     this.update(true);
@@ -247,6 +271,7 @@ export class WasteService extends EventEmitter {
    * Takes an uploaded calendar file: checks it and stores it as pending. It replaces the previous calendar
    * once the settings are saved with the returned `file` (see {@link loadImport}); another upload before
    * that replaces the pending one.
+   *
    * @param {{name?: unknown, content?: unknown}} upload file name and text
    * @returns {{file: {name: string, importedAt: number}, count: number, upcoming: number, last: string|null, kinds: object[], next: object[]}}
    * @throws {LocalizedError} (status 400) for an unusable file
@@ -268,7 +293,9 @@ export class WasteService extends EventEmitter {
   loadImport() {
     const wanted = this.cfg.file?.importedAt;
     this.fileEvents = [];
-    if (!wanted) return;
+    if (!wanted) {
+      return;
+    }
     const pending = this.readStored(PENDING_FILE);
     if (pending?.importedAt === wanted) {
       this.writeStored(IMPORT_FILE, pending);
@@ -287,6 +314,7 @@ export class WasteService extends EventEmitter {
    * The settings page's view of a calendar under its unsaved assignment (see {@link summarize}): the address
    * (the calendar in use or a tested one is not downloaded again unless `fresh`) or an uploaded file
    * (pending or in use).
+   *
    * @param {{source?: string, url?: unknown, file?: unknown, field?: unknown, mapping?: unknown, fresh?: boolean}} [request]
    * @throws {LocalizedError} for an unusable address, a calendar that cannot be loaded or a missing file
    */
@@ -295,25 +323,36 @@ export class WasteService extends EventEmitter {
     if (source === 'file') {
       const wanted = importedFile(file)?.importedAt;
       const stored = [PENDING_FILE, IMPORT_FILE].map((name) => this.readStored(name)).find((item) => wanted && item?.importedAt === wanted);
-      if (typeof stored?.text !== 'string') throw new LocalizedError('waste.importMissing', {}, { status: 404 });
+      if (typeof stored?.text !== 'string') {
+        throw new LocalizedError('waste.importMissing', {}, { status: 404 });
+      }
       return { file: importedFile(stored), ...summarize(parseIcs(stored.text), this.now(), assignment) };
     }
     const clean = sanitizeWaste({ url }).url;
-    if (!clean) throw new LocalizedError('waste.invalidAddress', {}, { status: 400 });
+    if (!clean) {
+      throw new LocalizedError('waste.invalidAddress', {}, { status: 400 });
+    }
     let events;
-    if (!fresh && clean === this.url && this.fetchedAt) events = this.events;
-    else if (!fresh && this.previewCache?.url === clean && Date.now() - this.previewCache.at < PREVIEW_TTL_MS)
+    if (!fresh && clean === this.url && this.fetchedAt) {
+      events = this.events;
+    } else if (!fresh && this.previewCache?.url === clean && Date.now() - this.previewCache.at < PREVIEW_TTL_MS) {
       events = this.previewCache.events;
-    else {
+    } else {
       events = await loadCalendar(clean, this.fetchImpl);
       this.previewCache = { url: clean, events, at: Date.now() };
     }
     return { url: clean, ...summarize(events, this.now(), assignment) };
   }
 
-  /** A stored upload (null if missing or unreadable). */
+  /**
+   * A stored upload (null if missing or unreadable).
+   *
+   * @param {string} name file name in the data folder (e.g. the pending or the imported calendar)
+   */
   readStored(name) {
-    if (!this.file) return this.memory.get(name) ?? null;
+    if (!this.file) {
+      return this.memory.get(name) ?? null;
+    }
     try {
       return JSON.parse(fs.readFileSync(path.join(path.dirname(this.file), name), 'utf8'));
     } catch {
@@ -321,15 +360,28 @@ export class WasteService extends EventEmitter {
     }
   }
 
-  /** Stores an upload in the data folder (in memory without one). */
+  /**
+   * Stores an upload in the data folder (in memory without one).
+   *
+   * @param {string} name file name in the data folder
+   * @param {{name: string, importedAt: number, text: unknown}} value uploaded calendar with its file info
+   */
   writeStored(name, value) {
-    if (!this.file) return void this.memory.set(name, value);
+    if (!this.file) {
+      return void this.memory.set(name, value);
+    }
     writeFileAtomic(path.join(path.dirname(this.file), name), JSON.stringify(value));
   }
 
-  /** Deletes a stored upload; a missing file is fine. */
+  /**
+   * Deletes a stored upload; a missing file is fine.
+   *
+   * @param {string} name file name in the data folder
+   */
   removeStored(name) {
-    if (!this.file) return void this.memory.delete(name);
+    if (!this.file) {
+      return void this.memory.delete(name);
+    }
     try {
       fs.rmSync(path.join(path.dirname(this.file), name), { force: true });
     } catch (err) {
@@ -337,61 +389,86 @@ export class WasteService extends EventEmitter {
     }
   }
 
-  /** (Re)arms the single download timer. */
+  /**
+   * (Re)arms the single download timer.
+   *
+   * @param {number} ms delay until the next download (at least MIN_SCHEDULE_MS)
+   */
   schedule(ms) {
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.refresh(), Math.max(MIN_SCHEDULE_MS, ms));
-    this.timer.unref?.();
+    timers.clearTimeout(this.timer);
+    this.timer = timers.setTimeout(() => this.refresh(), Math.max(MIN_SCHEDULE_MS, ms));
+    timers.unref(this.timer);
   }
 
   /**
    * Downloads and parses the calendar now. Concurrent calls for the same address share one
    * download (e.g. a reconfigure while the first fetch is still running). A failure is not thrown but
    * stored as {@link WasteService#error}.
+   *
    * @returns {Promise<void>}
    */
   refresh() {
     if (this.fromFile) {
       // nothing to download: parse the uploaded calendar again (repeating events move on with the date)
       this.loadImport();
-      if (!this.stopped && this.active) this.schedule(REFRESH_MS);
+      if (!this.stopped && this.active) {
+        this.schedule(REFRESH_MS);
+      }
       this.update(true);
       return Promise.resolve();
     }
     const url = this.cfg.url;
-    if (!url) return Promise.resolve();
-    if (this.inflight?.url === url) return this.inflight.promise;
+    if (!url) {
+      return Promise.resolve();
+    }
+    if (this.inflight?.url === url) {
+      return this.inflight.promise;
+    }
     const promise = this.download(url).finally(() => {
-      if (this.inflight?.promise === promise) this.inflight = null;
+      if (this.inflight?.promise === promise) {
+        this.inflight = null;
+      }
     });
     this.inflight = { url, promise };
     return promise;
   }
 
-  /** One download of `url`; results are dropped if the address changed meanwhile. */
+  /**
+   * One download of `url`; results are dropped if the address changed meanwhile.
+   *
+   * @param {string} url calendar address of the configuration
+   */
   async download(url) {
     let next;
     try {
       const events = await loadCalendar(url, this.fetchImpl);
-      if (url !== this.cfg.url) return;
+      if (url !== this.cfg.url) {
+        return;
+      }
       Object.assign(this, { events, url, fetchedAt: Date.now(), error: null });
       this.save();
       next = REFRESH_MS;
     } catch (err) {
-      if (url !== this.cfg.url) return;
+      if (url !== this.cfg.url) {
+        return;
+      }
       this.error = errorText(err);
       console.warn(`[waste] ${err.message}`);
       next = RETRY_MS;
     }
     // Only re-arm while the service still runs: a download finishing after stop() or after the
     // calendar was disabled must not resurrect the timer.
-    if (!this.stopped && this.active && !this.useDemo) this.schedule(next);
+    if (!this.stopped && this.active && !this.useDemo) {
+      this.schedule(next);
+    }
     this.update(true);
   }
 
   /** Writes the downloaded pickups to the cache file (survives restarts, avoids refetching). */
   save() {
-    if (!this.file) return;
+    if (!this.file) {
+      return;
+    }
     try {
       writeFileAtomic(this.file, JSON.stringify({ url: this.url, fetchedAt: this.fetchedAt, events: this.events }));
     } catch (err) {
@@ -401,14 +478,21 @@ export class WasteService extends EventEmitter {
 
   /** Pickups of the active calendar (only those of the configured address or file). */
   currentEvents() {
-    if (!this.active) return [];
-    if (this.useDemo) return demoWasteEvents(this.now());
-    if (this.fromFile) return this.fileEvents;
+    if (!this.active) {
+      return [];
+    }
+    if (this.useDemo) {
+      return demoWasteEvents(this.now());
+    }
+    if (this.fromFile) {
+      return this.fileEvents;
+    }
     return this.url === this.cfg.url ? this.events : [];
   }
 
   /**
    * Upcoming pickup days (today included) without the hidden kinds.
+   *
    * @param {number} [limit]
    */
   upcoming(limit = UPCOMING_DAYS) {
@@ -422,6 +506,7 @@ export class WasteService extends EventEmitter {
 
   /**
    * Every kind of waste in the calendar (for the "hidden" setting), with its number of future dates.
+   *
    * @returns {{key: string, label: string, color: string, summary: string, upcoming: number}[]}
    */
   kinds() {
@@ -429,10 +514,14 @@ export class WasteService extends EventEmitter {
     const kinds = new Map();
     for (const e of this.currentEvents()) {
       const classified = classify(e, this.compiled);
-      if (!classified) continue;
+      if (!classified) {
+        continue;
+      }
       const { text, ...kind } = classified;
       const entry = kinds.get(kind.key) ?? { ...kind, summary: text, upcoming: 0 };
-      if (e.date >= today) entry.upcoming++;
+      if (e.date >= today) {
+        entry.upcoming++;
+      }
       kinds.set(kind.key, entry);
     }
     return [...kinds.values()];
@@ -440,12 +529,15 @@ export class WasteService extends EventEmitter {
 
   /** Active hints in the shape of the alerts (see hints.js). */
   hints() {
-    if (!this.active) return [];
+    if (!this.active) {
+      return [];
+    }
     return wasteHints(this.upcoming(HINT_DAYS), this.cfg, this.now());
   }
 
   /**
    * Data for the browser (widget, chip, settings).
+   *
    * @returns {{enabled: boolean, demo: boolean, source: string, file: object|null, error: object|null,
    *   fetchedAt: number|null, last: string|null, upcoming: object[]}}
    *   `error` is a localized text, `last` the last day of the calendar (yearly calendars must be renewed);
@@ -468,6 +560,7 @@ export class WasteService extends EventEmitter {
   /**
    * Re-evaluates the hints; emits `change` if hints, dates, error or the active state differ from the
    * last call.
+   *
    * @param {boolean} [force] emit in any case
    */
   update(force = false) {
@@ -477,15 +570,17 @@ export class WasteService extends EventEmitter {
       this.error,
       this.active,
     ]);
-    if (!force && signature === this.signature) return;
+    if (!force && signature === this.signature) {
+      return;
+    }
     this.signature = signature;
     this.emit('change');
   }
 
   /** Clears the download timer and the hint interval. */
   clearTimers() {
-    clearTimeout(this.timer);
-    clearInterval(this.tick);
+    timers.clearTimeout(this.timer);
+    timers.clearInterval(this.tick);
     this.timer = null;
     this.tick = null;
   }

@@ -3,15 +3,16 @@
  * Release and versioning tool of the adapter.
  *
  *   npm run release -- <patch|minor|major|x.y.z> [--dry-run] [--no-git]
- *       (= node scripts/release.mjs bump …) Releases the "## [Unreleased]" section of CHANGELOG.md
- *       as the new version: sets the version in all package files and io-package.json (incl. news),
- *       then commits and tags "v<version>". Pushing the tag starts .github/workflows/release.yml
- *       (npm, GitHub release, repository file). --dry-run only prints the new version and news,
- *       --no-git writes the files without committing and tagging.
+ *       (= node scripts/release.mjs bump …) Releases the "### **WORK IN PROGRESS**" entry of the
+ *       changelog in README.md as the new version: sets the version in all package files and
+ *       io-package.json (incl. the English news – add the other languages before tagging), then commits
+ *       and tags "v<version>". Pushing the tag starts the deploy job of
+ *       .github/workflows/test-and-release.yml (npm, GitHub release, repository file). --dry-run only
+ *       prints the new version and news, --no-git writes the files without committing and tagging.
  *   node scripts/release.mjs check [--tag v1.2.3]
- *       Fails if the version files, CHANGELOG.md, the io-package.json news or the tag disagree.
+ *       Fails if the version files, the README.md changelog, the io-package.json news or the tag disagree.
  *   node scripts/release.mjs notes <version>
- *       Prints the CHANGELOG.md section of a version (the GitHub release notes).
+ *       Prints the changelog entry of a version from README.md or CHANGELOG_OLD.md (the GitHub release notes).
  *   node scripts/release.mjs repository <out-dir> --repo <owner/name> --ref <tag>
  *       Writes the ioBroker repository file homeapp-repository.json and its hash file.
  *
@@ -36,7 +37,9 @@ import {
 
 /** Project root (the parent of scripts/). */
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const CHANGELOG = 'CHANGELOG.md';
+/** The changelog is the "## Changelog" section of README.md; older releases are in CHANGELOG_OLD.md. */
+const CHANGELOG = 'README.md';
+const CHANGELOG_OLD = 'CHANGELOG_OLD.md';
 const REPOSITORY_FILE = 'homeapp-repository.json';
 const REPOSITORY_HASH_FILE = 'homeapp-repository-hash.json';
 
@@ -59,7 +62,7 @@ const readText = (file) => readFileSync(join(ROOT, file), 'utf8');
  * Reads a JSON file relative to the project root.
  *
  * @param {string} file
- * @returns {any}
+ * @returns {import('./lib/release.mjs').Json}
  */
 const readJson = (file) => JSON.parse(readText(file));
 
@@ -94,14 +97,14 @@ function option(args, name) {
 /**
  * The existing VERSION_FILES with their parsed content (server/ has no lock file, for example).
  *
- * @returns {Record<string, any>}
+ * @returns {Record<string, import('./lib/release.mjs').Json>}
  */
 function readVersionFiles() {
   return Object.fromEntries(VERSION_FILES.filter((f) => existsSync(join(ROOT, f))).map((f) => [f, readJson(f)]));
 }
 
 /**
- * Today's local date as YYYY-MM-DD (the release date in CHANGELOG.md).
+ * Today's local date as YYYY-MM-DD (the release date in the changelog).
  *
  * @returns {string}
  */
@@ -116,7 +119,9 @@ function today() {
  * @param {string[]} problems
  */
 function assertConsistent(problems) {
-  if (problems.length) throw new Error(`Versions are not consistent:\n  ${problems.join('\n  ')}`);
+  if (problems.length) {
+    throw new Error(`Versions are not consistent:\n  ${problems.join('\n  ')}`);
+  }
 }
 
 /**
@@ -125,17 +130,21 @@ function assertConsistent(problems) {
  * @param {string} tag
  */
 function assertGitReady(tag) {
-  if (git('status', '--porcelain')) throw new Error('The working tree is not clean – commit or stash first');
-  if (git('tag', '--list', tag)) throw new Error(`Tag ${tag} already exists`);
+  if (git('status', '--porcelain')) {
+    throw new Error('The working tree is not clean – commit or stash first');
+  }
+  if (git('tag', '--list', tag)) {
+    throw new Error(`Tag ${tag} already exists`);
+  }
 }
 
 /**
- * Writes the new version into all version files and the released CHANGELOG.md.
+ * Writes the new version into all version files and the released changelog (README.md).
  *
- * @param {Record<string, any>} files version files and their current content
+ * @param {Record<string, import('./lib/release.mjs').Json>} files version files and their current content
  * @param {string} version
  * @param {string} news io-package.json news of the version
- * @param {string} changelog new CHANGELOG.md text
+ * @param {string} changelog new README.md text
  * @returns {string[]} the changed files
  */
 function writeRelease(files, version, news, changelog) {
@@ -162,7 +171,7 @@ function commitAndTag(changed, version) {
 }
 
 /**
- * `bump <patch|minor|major|x.y.z> [--dry-run] [--no-git]`: releases the [Unreleased] changes.
+ * `bump <patch|minor|major|x.y.z> [--dry-run] [--no-git]`: releases the WORK IN PROGRESS changes.
  *
  * @param {string[]} args
  */
@@ -170,7 +179,9 @@ function bump(args) {
   const kind = args.find((a) => !a.startsWith('--'));
   const dryRun = args.includes('--dry-run');
   const useGit = !dryRun && !args.includes('--no-git');
-  if (!kind) throw new Error(USAGE.bump);
+  if (!kind) {
+    throw new Error(USAGE.bump);
+  }
 
   const files = readVersionFiles();
   const changelogText = readText(CHANGELOG);
@@ -178,7 +189,9 @@ function bump(args) {
 
   const current = files['package.json'].version;
   const version = bumpVersion(current, kind);
-  if (useGit) assertGitReady(`v${version}`);
+  if (useGit) {
+    assertGitReady(`v${version}`);
+  }
 
   const { text: changelog, notes } = releaseChangelog(changelogText, version, today());
   const news = newsText(notes);
@@ -189,8 +202,11 @@ function bump(args) {
   }
 
   const changed = writeRelease(files, version, news, changelog);
-  if (useGit) commitAndTag(changed, version);
-  else console.log(`Changed: ${changed.join(', ')}`);
+  if (useGit) {
+    commitAndTag(changed, version);
+  } else {
+    console.log(`Changed: ${changed.join(', ')}`);
+  }
 }
 
 /**
@@ -204,15 +220,21 @@ function check(args) {
 }
 
 /**
- * `notes <version>`: prints the CHANGELOG.md section of the version ("v" prefix allowed).
+ * `notes <version>`: prints the changelog entry of the version ("v" prefix allowed) from README.md or,
+ * for older releases, CHANGELOG_OLD.md.
  *
  * @param {string[]} args
  */
 function notes(args) {
   const version = String(args[0] ?? '').replace(/^v/, '');
-  if (!version) throw new Error(USAGE.notes);
-  const text = changelogSection(readText(CHANGELOG), version);
-  if (!text) throw new Error(`CHANGELOG.md has no section for version ${version}`);
+  if (!version) {
+    throw new Error(USAGE.notes);
+  }
+  const old = existsSync(join(ROOT, CHANGELOG_OLD)) ? readText(CHANGELOG_OLD) : '';
+  const text = changelogSection(readText(CHANGELOG), version) || changelogSection(old, version);
+  if (!text) {
+    throw new Error(`The changelog has no entry for version ${version}`);
+  }
   console.log(text);
 }
 
@@ -226,7 +248,9 @@ function repository(args) {
   const outDir = args[0];
   const repo = option(args, '--repo');
   const ref = option(args, '--ref');
-  if (!outDir || !repo || !ref) throw new Error(USAGE.repository);
+  if (!outDir || !repo || !ref) {
+    throw new Error(USAGE.repository);
+  }
   const { json, hash } = buildRepository(readJson('io-package.json'), {
     rawBase: `https://raw.githubusercontent.com/${repo}/${ref}`,
     published: new Date().toISOString(),

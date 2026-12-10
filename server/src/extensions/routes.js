@@ -16,7 +16,12 @@ import { MAX_PACKAGE_BYTES } from './package.js';
  */
 export const SANDBOX_CSP = "sandbox allow-scripts allow-forms; frame-ancestors 'self'";
 
-/** The uploaded package as bytes: a module.json sent as application/json was already parsed by the JSON parser. */
+/**
+ * The uploaded package as bytes: a module.json sent as application/json was already parsed by the JSON parser.
+ *
+ * @param {unknown} body request body (raw bytes or parsed JSON)
+ * @returns {Buffer} the package bytes (empty for anything else)
+ */
 const packageBytes = (body) => (Buffer.isBuffer(body) ? body : isObj(body) ? Buffer.from(JSON.stringify(body)) : Buffer.alloc(0));
 
 /**
@@ -25,6 +30,7 @@ const packageBytes = (body) => (Buffer.isBuffer(body) ? body : isObj(body) ? Buf
  *   POST   /api/extensions          install / update (body: ZIP package or module.json, max. 5 MB)
  *   DELETE /api/extensions/:id      remove with all files
  *   GET    /extensions/:id/<file>   files of a module, always inside the sandbox
+ *
  * @param {import('express').Express} app
  * @param {{registry: import('./registry.js').ExtensionRegistry, onChange: () => void}} deps
  *   `onChange` is called after a module was installed or removed
@@ -47,21 +53,26 @@ export function registerExtensionRoutes(app, { registry, onChange }) {
     },
     // errors of the body parser (package too large, aborted upload)
     (err, _req, res, _next) => {
-      if (err.type === 'entity.too.large')
+      if (err.type === 'entity.too.large') {
         return fail(res, err.status || 413, 'extensions.packageTooLarge', { max: MAX_PACKAGE_BYTES / 1024 / 1024 });
+      }
       sendError(res, err, 400);
     },
   );
 
   app.delete('/api/extensions/:id', (req, res) => {
-    if (!registry.remove(req.params.id)) return fail(res, 404, 'extensions.notInstalled');
+    if (!registry.remove(req.params.id)) {
+      return fail(res, 404, 'extensions.notInstalled');
+    }
     onChange();
     res.json({ ok: true });
   });
 
   app.get('/extensions/:id/*', (req, res) => {
     const asset = registry.asset(req.params.id, req.params[0]);
-    if (!asset) return res.status(404).type('text/plain').send(translate(req.locale, 'api.notFound'));
+    if (!asset) {
+      return res.status(404).type('text/plain').send(translate(req.locale, 'api.notFound'));
+    }
     res.set({
       'Content-Type': asset.type,
       'Content-Security-Policy': SANDBOX_CSP,

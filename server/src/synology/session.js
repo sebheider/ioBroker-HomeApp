@@ -28,10 +28,16 @@ const CAMERA_API = 'SYNO.SurveillanceStation.Camera';
 const DEFAULT_PORTS = { http: 5000, https: 5001 };
 const REQUEST_TIMEOUT_MS = 10000;
 
-/** Reads a complete response body into a Buffer. */
+/**
+ * Reads a complete response body into a Buffer.
+ *
+ * @param {import('node:http').IncomingMessage} res response stream
+ */
 export async function readBody(res) {
   const chunks = [];
-  for await (const chunk of res) chunks.push(chunk);
+  for await (const chunk of res) {
+    chunks.push(chunk);
+  }
   return Buffer.concat(chunks);
 }
 
@@ -75,12 +81,15 @@ export class DsmSession {
 
   /** Throws if the session was closed while a request was running (its result is outdated). */
   assertOpen() {
-    if (this.closed) throw new Error('Surveillance Station session closed by a configuration change');
+    if (this.closed) {
+      throw new Error('Surveillance Station session closed by a configuration change');
+    }
   }
 
   /**
    * Low-level request. Resolves with the raw response so that JSON, images and endless MJPEG streams can
    * all be handled by the caller.
+   *
    * @param {string} pathname path, optionally with a query
    * @param {Record<string, unknown>} [params] query parameters (GET) or form fields (POST)
    * @param {{post?: boolean, timeout?: number}} [options] `timeout`: socket idle time in ms
@@ -91,7 +100,9 @@ export class DsmSession {
     return new Promise((resolve, reject) => {
       const body = new URLSearchParams(params).toString();
       const url = new URL(this.origin + pathname);
-      if (!post && body) url.search = body;
+      if (!post && body) {
+        url.search = body;
+      }
       const headers = post ? { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body) } : {};
       const lib = this.cfg.https ? https : http;
       const req = lib.request(url, { method: post ? 'POST' : 'GET', agent: this.agent, timeout, headers }, resolve);
@@ -99,13 +110,19 @@ export class DsmSession {
       req.on('error', (err) => {
         reject(err instanceof LocalizedError ? err : new LocalizedError('synology.unreachable', { error: err.message }, { cause: err }));
       });
-      if (post) req.write(body);
+      if (post) {
+        req.write(body);
+      }
       req.end();
     });
   }
 
   /**
    * Request whose answer is JSON (every Web API method except images and streams).
+   *
+   * @param {string} pathname path, optionally with a query
+   * @param {Record<string, unknown>} [params] query parameters (GET) or form fields (POST)
+   * @param {{post?: boolean, timeout?: number}} [options] see {@link DsmSession#open}
    * @throws {LocalizedError} when the answer is no JSON (e.g. a proxy error page)
    */
   async json(pathname, params, options) {
@@ -120,25 +137,33 @@ export class DsmSession {
 
   /**
    * Discovers paths and versions of the APIs used by the app (SYNO.API.Info).
+   *
    * @throws {LocalizedError} when the station does not answer properly or Surveillance Station is missing
    */
   async loadApis() {
     const res = await this.json('/webapi/query.cgi', { api: 'SYNO.API.Info', version: 1, method: 'Query', query: APIS.join(',') });
     this.assertOpen();
-    if (!res.success) throw new LocalizedError('synology.apiInfoFailed');
-    if (!res.data?.[CAMERA_API]) throw new LocalizedError('synology.notInstalled');
+    if (!res.success) {
+      throw new LocalizedError('synology.apiInfoFailed');
+    }
+    if (!res.data?.[CAMERA_API]) {
+      throw new LocalizedError('synology.notInstalled');
+    }
     this.apis = res.data;
   }
 
   /**
    * Path and version range of an API.
+   *
    * @param {string} name e.g. `SYNO.SurveillanceStation.Camera`
    * @returns {{path: string, max: number, min: number}}
    * @throws {LocalizedError} when the station does not offer the API
    */
   api(name) {
     const info = this.apis?.[name];
-    if (!info) throw new LocalizedError('synology.apiNotOffered', { api: name });
+    if (!info) {
+      throw new LocalizedError('synology.apiNotOffered', { api: name });
+    }
     return { path: `/webapi/${info.path}`, max: info.maxVersion, min: info.minVersion };
   }
 
@@ -146,13 +171,18 @@ export class DsmSession {
    * Logs in and stores the session id. Concurrent callers (camera refresh, event poll, snapshots,
    * streams) share one login request: parallel logins would open several sessions and could replay a
    * one-time code.
+   *
    * @returns {Promise<void>}
    * @throws {LocalizedError} see {@link loginError}
    */
   login() {
-    if (this.loginPromise) return this.loginPromise;
+    if (this.loginPromise) {
+      return this.loginPromise;
+    }
     const promise = this.#login().finally(() => {
-      if (this.loginPromise === promise) this.loginPromise = null;
+      if (this.loginPromise === promise) {
+        this.loginPromise = null;
+      }
     });
     this.loginPromise = promise;
     return promise;
@@ -165,14 +195,18 @@ export class DsmSession {
 
   /** One login request (see {@link login}). */
   async #login() {
-    if (!this.apis) await this.loadApis();
+    if (!this.apis) {
+      await this.loadApis();
+    }
     const auth = this.api('SYNO.API.Auth');
     const otp = this.otp;
     const res = await this.json(auth.path, loginParams(this.cfg, { version: auth.max, otp }), { post: true });
     this.assertOpen();
     // a one-time code is valid only once: it is never sent again, whether DSM accepted it or not
     this.otp = null;
-    if (!res.success) throw loginError(res.error?.code);
+    if (!res.success) {
+      throw loginError(res.error?.code);
+    }
     if (otp && res.data?.did) {
       this.cfg.deviceId = res.data.did;
       this.onDeviceId(res.data.did);
@@ -182,29 +216,35 @@ export class DsmSession {
 
   /**
    * Runs `attempt` with a valid session and repeats it once after a new login if the session had expired.
+   *
    * @template T
    * @param {() => Promise<{ok: T}|{code: number|undefined}>} attempt one request: its data or its API error code
    * @param {(code: number|undefined) => Error} failure the error of a final failure
    * @returns {Promise<T>}
    */
   async withSession(attempt, failure) {
-    if (!this.sid) await this.login();
+    if (!this.sid) {
+      await this.login();
+    }
     let result = await attempt();
     if (!('ok' in result) && SESSION_ERRORS.has(result.code)) {
       await this.login();
       result = await attempt();
     }
-    if ('ok' in result) return result.ok;
+    if ('ok' in result) {
+      return result.ok;
+    }
     throw failure(result.code);
   }
 
   /**
    * Calls a JSON method of the Web API (logs in first and again after an expired session).
+   *
    * @param {string} apiName e.g. `SYNO.SurveillanceStation.Camera`
    * @param {string} method e.g. `List`
    * @param {Record<string, unknown>} [params]
    * @param {number} [version] wanted version; capped at the highest one the station offers
-   * @returns {Promise<any>} the `data` of the answer
+   * @returns {Promise<unknown>} the `data` of the answer
    * @throws {LocalizedError} when the station rejects the request
    */
   call(apiName, method, params = {}, version) {
