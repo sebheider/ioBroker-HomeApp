@@ -2,7 +2,7 @@
 
 # ioBroker HomeApp
 
-ioBroker HomeApp is an integrated smart-home app delivered as an **ioBroker.web extension**. Its interface, API and integrations run inside the web adapter: the browser uses the normal ioBroker web login, and HomeApp reads, subscribes and writes the ioBroker states directly through the web adapter. There is no separate server, HTTP port, Docker container or ioBroker login to configure.
+ioBroker HomeApp is an integrated smart-home app delivered as an **ioBroker.web extension**: it runs inside the [ioBroker web adapter](https://github.com/ioBroker/ioBroker.web), which must be installed. Its interface, API and integrations run inside the web adapter: the browser uses the normal ioBroker web login, and HomeApp reads, subscribes and writes the ioBroker states directly through the web adapter. There is no separate server, HTTP port, Docker container or ioBroker login to configure.
 
 HomeApp started out as a standalone smart-home app with its own server and was migrated to run as an extension of the ioBroker web adapter. It keeps its integrated backend for device control, discovery, history, alerts, cameras, weather, Spotify, printers, lawn mower, kiosk sensors and external modules. All integrations besides ioBroker itself are optional. HomeApp was developed with the help of AI tools.
 
@@ -25,7 +25,7 @@ The UI is served at `http(s)://<ioBroker-host>:<web-port>/homeapp/`. A wall tabl
 
 Requirements: js-controller 6.0.11+, Admin 7.6.17+, web 9.5.0+, Node.js 22+. HomeApp only runs as an extension of the web adapter.
 
-1. Install and start the ioBroker **web** adapter (9.5.0 or newer). This extension targets `web.0` by default.
+1. Install and start the ioBroker [**web**](https://github.com/ioBroker/ioBroker.web) adapter (9.5.0 or newer). This extension targets `web.0` by default.
 2. Add the HomeApp repository so that Admin lists the adapter and shows its updates. In Admin open **System settings → Repositories**, add a repository named `homeapp` with the URL below, mark it **active** and save. Then install **HomeApp** from **Adapters**. Or on the ioBroker host:
 
    ```bash
