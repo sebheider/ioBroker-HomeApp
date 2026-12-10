@@ -134,7 +134,7 @@ git push origin main v1.0.1 # the command prints the exact line
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
-### **WORK IN PROGRESS**
+### 1.3.1 (2026-12-10)
 
 #### Changed
 
