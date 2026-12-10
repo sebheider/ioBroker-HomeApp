@@ -1,7 +1,7 @@
 {
   "name": "homeapp-client",
   "private": true,
-  "version": "0.11.0",
+  "version": "1.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

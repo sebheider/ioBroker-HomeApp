@@ -1,6 +1,6 @@
 {
   "name": "homeapp-server",
-  "version": "0.11.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Server part of the HomeApp web extension (ES modules); its dependencies are those of the adapter package",
   "type": "module",

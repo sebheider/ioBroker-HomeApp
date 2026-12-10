@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.3.0] – 2026-12-10
 
 ### Changed
 - **Version jump to 1.3.0.** The internal version numbering and the versions on npm did not match: npm already carried the versions 1.1.0, 1.1.1 and 1.2.0 from earlier publishing, while the project counted 0.x internally. An installation of one of those versions would never have been offered 0.x as an update. To make updates go only forward again, the numbering continues at 1.3.0. Functionally 1.3.0 follows 0.11.0 directly.
