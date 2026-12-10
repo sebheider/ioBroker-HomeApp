@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.11.0] – 2026-12-10
 
 ### New
 - **Setup assistant.** On the first start it asks which systems the home has and then guides an administrator through the configuration in the order the sections build on each other: connection, device discovery, rooms, device assignment, scenes, then the chosen features (PV system, weather, lawn mower, ventilation, Surveillance Station and cameras, waste calendar, 3D printer, Spotify, kiosk sensors, notifications) and Pushover last. Every step is the matching settings section and is saved on "Save & continue"; modules not chosen are hidden. It can be restarted any time under Settings → General & app or Help; installations that already have rooms or devices do not open it by themselves.

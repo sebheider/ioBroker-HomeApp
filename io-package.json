@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "homeapp",
-    "version": "0.10.2",
+    "version": "0.11.0",
     "news": {
+      "0.11.0": {
+        "en": "Setup assistant that guides through connection, device discovery, rooms, scenes and the chosen features in the right order; every settings section explains its purpose, data source and dependencies. The app shows which functions need an ioBroker adapter and which run by themselves. Waste calendar: upload an ICS file and assign the calendar entries to the bins. Fixed unreadable drop-down lists in the dark design.",
+        "de": "Einrichtungsassistent, der in der richtigen Reihenfolge durch Verbindung, Gerätesuche, Räume, Szenen und die gewählten Funktionen führt; jeder Einstellungsbereich erklärt Zweck, Datenquelle und Abhängigkeiten. Die App zeigt, welche Funktionen einen ioBroker-Adapter brauchen und welche von selbst laufen. Abfuhrkalender: ICS-Datei hochladen und die Kalendereinträge den Tonnen zuordnen. Unlesbare Auswahllisten im dunklen Design behoben."
+      },
       "0.10.2": {
         "en": "Device discovery goes by the ioBroker standard roles first for every adapter; integration profiles and the Hue/Homematic code only add what the roles do not describe. No duplicate blinds, \"All lights off\" contains lights only, no room guesses that fit only one home. Settings can only be changed by ioBroker administrators. New project address github.com/sebheider/ioBroker.homeapp",
         "de": "Die Gerätesuche richtet sich zuerst nach den ioBroker-Standardrollen, für jeden Adapter gleich; Integrationsprofile und der Hue-/Homematic-Code ergänzen nur, was die Rollen nicht beschreiben. Keine doppelten Rollläden, „Alle Lichter aus“ enthält nur Lichter, keine Raumvermutungen mehr, die nur zu einem Zuhause passen. Einstellungen dürfen nur ioBroker-Administratoren ändern. Neue Projektadresse github.com/sebheider/ioBroker.homeapp"
