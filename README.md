@@ -140,6 +140,10 @@ Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
 - **Frigate cameras.** Besides the Synology Surveillance Station, HomeApp shows the cameras of a Frigate NVR (Settings → Connections & access → Frigate): camera list, snapshots and the MJPEG live view come from the Frigate API (port 5000, or 8971 with login). Motion and person detections come from the datapoints of the ioBroker.frigate adapter (`<instance>.<camera>.motion` / `.person`), which every Frigate camera uses unless other datapoints are set for it; a datapoint that counts (people) triggers when it rises above zero.
 
+#### Fixed
+
+- Camera pictures that are not 16:9 (e.g. a wide panorama camera) filled only the upper part of their tile on the cameras page, the dashboard and the security panel; they now fill the tile.
+
 ### 1.3.1 (2026-12-10)
 
 #### Changed
