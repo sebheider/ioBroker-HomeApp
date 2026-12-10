@@ -29,7 +29,7 @@ Diese Anleitung gibt es auch auf [Englisch](../en/README.md).
 | Komponente | Version |
 | --- | --- |
 | js-controller | ≥ 6.0.11 |
-| Admin | ≥ 7.6.17 |
+| Admin | ≥ 7.6.20 |
 | web | ≥ 9.5.0 |
 | Node.js | ≥ 22 |
 

@@ -96,7 +96,7 @@
       "zh-cn": "适用于壁挂平板、手机和电脑的现代响应式智能家居仪表板——房间、灯光、温控、能源、摄像头、天气等，由 ioBroker web 适配器直接提供"
     },
     "authors": [
-      "Sebastian Heider"
+      "Sebastian Heider <ioBroker.homeapp@gmx.de>"
     ],
     "icon": "homeapp.png",
     "extIcon": "https://raw.githubusercontent.com/sebheider/ioBroker.homeapp/main/admin/homeapp.png",
@@ -156,7 +156,7 @@
     ],
     "globalDependencies": [
       {
-        "admin": ">=7.6.17"
+        "admin": ">=7.6.20"
       }
     ]
   },

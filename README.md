@@ -23,7 +23,7 @@ The UI is served at `http(s)://<ioBroker-host>:<web-port>/homeapp/`. A wall tabl
 
 ## Install
 
-Requirements: js-controller 6.0.11+, Admin 7.6.17+, web 9.5.0+, Node.js 22+. HomeApp only runs as an extension of the web adapter.
+Requirements: js-controller 6.0.11+, Admin 7.6.20+, web 9.5.0+, Node.js 22+. HomeApp only runs as an extension of the web adapter.
 
 1. Install and start the ioBroker [**web**](https://github.com/ioBroker/ioBroker.web) adapter (9.5.0 or newer). This extension targets `web.0` by default.
 2. Add the HomeApp repository so that Admin lists the adapter and shows its updates. In Admin open **System settings → Repositories**, add a repository named `homeapp` with the URL below, mark it **active** and save. Then install **HomeApp** from **Adapters**. Or on the ioBroker host:
@@ -138,7 +138,7 @@ Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
 #### Changed
 
-- **Requirements of the official ioBroker repository.** The interface sources moved from `client/` to `src-www/`, and the package no longer builds anything during the installation (no `prepare` script): it is installed from the ioBroker repository – installed directly from GitHub, the built interface would be missing. Node.js 22 or newer and Admin 7.6.17 or newer are required.
+- **Requirements of the official ioBroker repository.** The interface sources moved from `client/` to `src-www/`, and the package no longer builds anything during the installation (no `prepare` script): it is installed from the ioBroker repository – installed directly from GitHub, the built interface would be missing. Node.js 22 or newer and Admin 7.6.20 or newer are required.
 - The changelog lives in this README (format of the ioBroker repository), older entries in CHANGELOG_OLD.md; the app takes its version and "What's new" from it.
 - The instance settings are translated into all eleven ioBroker languages.
 - The timers of the server run through the adapter, so they end together with the web instance.
@@ -209,7 +209,7 @@ Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
 MIT License
 
-Copyright (c) 2026 Sebastian Heider
+Copyright (c) 2026 Sebastian Heider <ioBroker.homeapp@gmx.de>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -12,6 +12,9 @@ src-www/package-lock.json
 server/package.json
 io-package.json
 
+# written by translate-adapter of @iobroker/adapter-dev in its own layout
+admin/i18n/
+
 # documentation keeps its hand-made layout
 *.md
 
