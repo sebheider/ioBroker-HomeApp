@@ -5,7 +5,8 @@
  * applying a new configuration reconfigures them but keeps these listeners):
  *   - state sources (ioBroker and demo) and the wall display sensors -> live push of the values, motion
  *     states, notification rules and ventilation advice,
- *   - Surveillance Station and the motion hub -> live push, wall display wake-ups and push notifications,
+ *   - Surveillance Station, Frigate and the motion hub -> live push, wall display wake-ups and push
+ *     notifications; the camera list of Frigate -> subscriptions of its detector datapoints,
  *   - notification rules, waste calendar and ventilation advice -> live push and the notification fan-out
  *     (notifications.js),
  *   - 3D printer and Spotify -> live push, wake-ups and push notifications,
@@ -17,7 +18,7 @@
 import { tr } from '../i18n/index.js';
 import { PrintProgressTimer, printerMessage, printerProgressMessage } from '../pushover.js';
 
-/** Quality of the camera picture attached to a motion push notification (see synology.js `snapshot`). */
+/** Quality of the camera picture attached to a motion push notification (see synology.js / frigate.js `snapshot`). */
 const PUSH_SNAPSHOT_QUALITY = 'balanced';
 
 /**
@@ -90,19 +91,28 @@ function wireWallDisplays({ kiosk }, live, demoKiosk) {
 }
 
 /**
- * Motion detection: Surveillance Station -> motion hub -> browsers, wall displays and phones.
+ * Motion detection: Surveillance Station and detector datapoints -> motion hub -> browsers, wall displays
+ * and phones. A new camera list of Frigate changes the detector datapoints the state source delivers.
  *
  * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
  * @param {import('../config.js').ConfigStore} ctx.store configuration store
  * @param {import('../synology.js').SurveillanceClient} ctx.surveillance Synology Surveillance Station client
+ * @param {import('../frigate.js').FrigateClient} ctx.frigate Frigate client
+ * @param {(id: string) => {snapshot: (id: string, quality?: string) => Promise<{body: Buffer, type: string}>}} ctx.cameraSource
+ *   the integration that serves the pictures of a camera
+ * @param {() => string[]} ctx.sourceStateIds datapoints the state source has to deliver
  * @param {import('../motion.js').MotionHub} ctx.motion motion signals of all sources
  * @param {import('../kiosk.js').KioskHub} ctx.kiosk wall display agents (wake-ups)
  * @param {import('../pushover.js').PushoverService} ctx.pushover push notifications to phones
  * @param {ReturnType<import('./live.js').createLivePush>} live push channel to the browsers
  * @param {() => void} broadcastStatus sends the connection status to every browser
  */
-function wireCameras({ store, surveillance, motion, kiosk, pushover }, live, broadcastStatus) {
+function wireCameras(ctx, live, broadcastStatus) {
+  const { store, surveillance, frigate, motion, kiosk, pushover } = ctx;
   surveillance.on('status', broadcastStatus);
+  frigate.on('status', broadcastStatus);
+  // the detectors of the Frigate cameras are only known once Frigate reported its cameras
+  frigate.on('cameras', () => ctx.source.setIds(ctx.sourceStateIds()));
   surveillance.on('motion', (event) => motion.trigger(event));
   // after a 2-factor login DSM issues a device token; saving it makes the code a one-time matter
   surveillance.on('deviceId', (id) => store.setDeviceId(id));
@@ -120,7 +130,7 @@ function wireCameras({ store, surveillance, motion, kiosk, pushover }, live, bro
       title: event.name,
       message: tr(people ? 'pushover.cameraPersonDetected' : 'pushover.cameraMotionDetected', { camera: event.name }),
       view: 'cameras',
-      image: () => surveillance.snapshot(event.cameraId, PUSH_SNAPSHOT_QUALITY),
+      image: () => ctx.cameraSource(event.cameraId).snapshot(event.cameraId, PUSH_SNAPSHOT_QUALITY),
     });
   });
 }

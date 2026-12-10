@@ -15,6 +15,7 @@ import { buildCameraList } from '../cameras.js';
 import { ConfigStore, DATA_DIR } from '../config.js';
 import { DemoSource } from '../demo.js';
 import { ExtensionRegistry } from '../extensions.js';
+import { FrigateClient } from '../frigate.js';
 import { History } from '../history.js';
 import { IntegrationRegistry } from '../integrations/index.js';
 import { IoBrokerSource } from '../iobroker.js';
@@ -51,6 +52,7 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
   const iobroker = new IoBrokerSource(adapter); // the ioBroker states, through the adapter object of web
   const demo = new DemoSource(); // simulated installation of the demo mode
   const surveillance = new SurveillanceClient(); // Synology Surveillance Station: cameras and motion events
+  const frigate = new FrigateClient(); // Frigate NVR: cameras (detections come from ioBroker.frigate datapoints)
   const history = new History(); // minute-resolution time series of numeric states
   const weather = new WeatherService(); // internet forecast, place search, radar index
   const printer = new PrinterService(); // 3D printer (OctoPrint or Bambu Lab, or a simulated one in demo mode)
@@ -74,12 +76,12 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
    */
   const stateValue = (id) => (isKioskId(id) ? kiosk.states.get(id) : source.states.get(id))?.val;
 
-  /** Cameras as shown in the app (Surveillance Station / demo + the user's overrides), see cameras.js. */
+  /** Cameras as shown in the app (Surveillance Station, Frigate / demo + the user's overrides), see cameras.js. */
   const cameraList = () =>
     buildCameraList({
       configured: store.effective.cameras,
       isDemo: store.isDemo,
-      reported: surveillance.cameras,
+      reported: [...surveillance.cameras, ...frigate.cameras],
       recentMotion: motion.recent,
     });
 
@@ -87,7 +89,32 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
   const motion = new MotionHub(
     () => store.effective,
     (id) => cameraList().find((camera) => camera.id === String(id))?.name,
+    // the detector datapoints of the configuration plus the defaults of the Frigate cameras
+    cameraList,
   );
+
+  /**
+   * The integration that serves the pictures of a camera: Frigate for its `frigate-` ids, otherwise the
+   * Surveillance Station.
+   *
+   * @param {string} id camera id
+   * @returns {SurveillanceClient|FrigateClient}
+   */
+  const cameraSource = (id) => (frigate.owns(id) ? frigate : surveillance);
+
+  /**
+   * Every datapoint the state source has to deliver: the ids of the configuration and the detector
+   * datapoints the Frigate cameras bring along. The local kiosk datapoints are not requested from it.
+   *
+   * @returns {string[]}
+   */
+  const sourceStateIds = () => {
+    const ids = new Set(store.stateIds());
+    for (const camera of cameraList()) {
+      [camera.motionState, camera.peopleState].forEach((id) => id && ids.add(id));
+    }
+    return [...ids].filter((id) => !isKioskId(id));
+  };
   /** User-defined notifications. */
   const alerts = new AlertMonitor(() => alertRules, stateValue, jsonFileStore(path.join(DATA_DIR, ALERTS_FILE)));
 
@@ -113,7 +140,7 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
     getKioskAgents: () => kiosk.list().filter((agent) => kiosk.states.has(`${KIOSK_PREFIX}${agent.id}.co2`)),
   });
 
-  /** Connection state of the cameras; the demo cameras need no Surveillance Station. */
+  /** Connection state of the Surveillance Station; the demo cameras need none. */
   const surveillanceStatus = () =>
     store.isDemo
       ? { enabled: true, connected: true, error: null, cameras: store.effective.cameras.length, demo: true }
@@ -127,6 +154,7 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
     iobroker,
     demo,
     surveillance,
+    frigate,
     history,
     weather,
     printer,
@@ -154,6 +182,8 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
     },
     stateValue,
     cameraList,
+    cameraSource,
+    sourceStateIds,
     /** Notifications for the browser: the user's rules plus the hints of the waste calendar and the ventilation advice. */
     allAlerts: () => [...alerts.list(), ...waste.hints(), ...ventilation.hints()],
     /** Connection status of all integrations, sent to the browser on every change. */
@@ -161,6 +191,7 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
       demo: store.isDemo,
       source: source.status(),
       surveillance: surveillanceStatus(),
+      frigate: frigate.status(),
       printer: printer.status(),
       spotify: spotify.status(),
     }),
@@ -197,6 +228,7 @@ export function stopIntegrations(ctx) {
   ctx.iobroker.stop();
   ctx.demo.stop();
   ctx.surveillance.stop();
+  ctx.frigate.stop();
   ctx.alerts.stop();
   ctx.printer.stop();
   ctx.spotify.stop();

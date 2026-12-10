@@ -164,13 +164,13 @@ function MowerStep({ draft }: TabProps) {
   );
 }
 
-/** Surveillance Station: its connection (part of "Connections & access"), saved before the cameras step. */
+/** Camera systems (Surveillance Station, Frigate): their connections (part of "Connections & access"), saved before the cameras step. */
 const SurveillanceStep = (props: TabProps) => <ConnectionTab {...props} only="surveillance" />;
 
 /** Last step: what is set up, what is still open and where to change it later. */
 function FinishStep({ draft, steps }: { draft: AppConfig; steps: SetupStep[] }) {
   const status = useStore((s) => s.status);
-  // one entry per area: the Surveillance Station step repeats the area of the connection step
+  // one entry per area: the camera systems step repeats the area of the connection step
   const shown = steps.filter((step) => step.area && step.id !== 'surveillance');
   return (
     <>

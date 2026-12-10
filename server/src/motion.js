@@ -4,7 +4,8 @@
  * Motion can be reported by independent sources:
  *   1. the Surveillance Station (polling of its event list, see synology/motion-events.js),
  *   2. a webhook called by a Surveillance Station action rule (fastest, see app/http.js),
- *   3. ioBroker datapoints of a motion detector that is mapped to a camera ({@link MotionHub#onState}).
+ *   3. ioBroker datapoints of a motion detector that is mapped to a camera ({@link MotionHub#onState}),
+ *      among them the motion and person datapoints of the ioBroker.frigate adapter for Frigate cameras.
  *
  * Two kinds of detection are kept apart:
  *   - "motion"  normal motion detection,
@@ -21,6 +22,15 @@ import { EventEmitter } from 'node:events';
 import { defaultCameraName } from './cameras.js';
 import { kindPopupAllowed } from './popup-rules.js';
 import { isOn } from './util/states.js';
+
+/**
+ * Whether a detector datapoint reports a detection: switched on, or a count above zero (Frigate reports
+ * the number of people a camera sees).
+ *
+ * @param {unknown} v value of the datapoint
+ * @returns {boolean}
+ */
+const detecting = (v) => isOn(v) || (typeof v === 'number' && v > 0);
 
 /** Motion history shown by the dashboard's six-hour activity timeline. */
 const RECENT_WINDOW_MS = 6 * 60 * 60 * 1000;
@@ -57,11 +67,15 @@ export class MotionHub extends EventEmitter {
   /**
    * @param {() => object} getConfig returns the effective configuration
    * @param {(id: string|number) => string|undefined} [getCameraName] display name of a camera (incl. user overrides)
+   * @param {() => {id: string|number, motionState?: string|null, peopleState?: string|null}[]} [getDetectors]
+   *   cameras with their detector datapoints (default: the configured ones; the app adds the defaults of the
+   *   Frigate cameras)
    */
-  constructor(getConfig, getCameraName = () => undefined) {
+  constructor(getConfig, getCameraName = () => undefined, getDetectors = () => getConfig().cameras) {
     super();
     this.getConfig = getConfig;
     this.getCameraName = getCameraName;
+    this.getDetectors = getDetectors;
     /** `<camera>:<kind>` -> time of the last accepted event (cooldown). */
     this.last = new Map();
     /** State id -> previous value, to detect rising edges in {@link onState}. */
@@ -126,7 +140,7 @@ export class MotionHub extends EventEmitter {
    * @param {{val: unknown}} entry new state
    */
   onState(id, entry) {
-    const cams = this.getConfig().cameras.filter((c) => c.motionState === id || c.peopleState === id);
+    const cams = this.getDetectors().filter((c) => c.motionState === id || c.peopleState === id);
     // only motion datapoints are remembered: storing every state would duplicate the whole state cache
     if (!cams.length) {
       this.prev.delete(id);
@@ -136,7 +150,7 @@ export class MotionHub extends EventEmitter {
     const prev = this.prev.get(id);
     this.prev.set(id, val);
     // only a rising edge (off -> on) counts; the very first value after (re)connecting is ignored
-    if (prev === undefined || isOn(prev) || !isOn(val)) {
+    if (prev === undefined || detecting(prev) || !detecting(val)) {
       return;
     }
     for (const cam of cams) {

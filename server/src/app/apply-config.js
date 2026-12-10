@@ -8,7 +8,6 @@
  */
 import { sanitizeAlerts } from '../alerts.js';
 import { setServerLocale } from '../i18n/index.js';
-import { isKioskId } from '../kiosk.js';
 
 /**
  * (Re)starts all integrations according to the current configuration.
@@ -41,7 +40,7 @@ export function applyConfig(ctx, { live, alertFanout, demoKiosk }) {
  * @param {boolean} isDemo whether the demo mode is active
  */
 function activateSource(ctx, cfg, isDemo) {
-  const { store, iobroker, demo } = ctx;
+  const { iobroker, demo } = ctx;
   if (isDemo) {
     iobroker.stop();
     ctx.source = demo;
@@ -54,8 +53,9 @@ function activateSource(ctx, cfg, isDemo) {
       iobroker.start();
     }
   }
-  // the kiosk datapoints are local, the source does not know them
-  ctx.source.setIds([...store.stateIds()].filter((id) => !isKioskId(id)));
+  // the kiosk datapoints are local, the source does not know them; the Frigate cameras add their detectors
+  // once their list is loaded (see app/events.js)
+  ctx.source.setIds(ctx.sourceStateIds());
 }
 
 /**
@@ -68,19 +68,23 @@ function activateSource(ctx, cfg, isDemo) {
 const unlessSwitchedOff = (moduleOn, section) => (moduleOn ? section : { ...section, enabled: false });
 
 /**
- * Cameras, 3D printer and Spotify (none of them depends on ioBroker).
+ * Cameras, 3D printer and Spotify (none of them depends on ioBroker; the detections of the Frigate cameras
+ * arrive as ioBroker datapoints, see app/events.js).
  *
  * @param {ReturnType<import('./context.js').createContext>} ctx integrations of the app
  * @param {object} cfg effective configuration (`store.effective`)
  * @param {boolean} isDemo whether the demo mode is active
  */
 function configureDevices(ctx, cfg, isDemo) {
-  const { store, surveillance, printer, spotify } = ctx;
-  // the demo cameras need no Surveillance Station; a pending 2-factor code is used by the next real login
+  const { store, surveillance, frigate, printer, spotify } = ctx;
+  // the demo cameras need neither Surveillance Station nor Frigate; a pending 2-factor code is used by the
+  // next real login
   if (isDemo) {
     surveillance.configure(null);
+    frigate.configure(null);
   } else {
     surveillance.configure(cfg.surveillance, store.takeOtp());
+    frigate.configure(cfg.frigate);
   }
   const { printer: printerOn, spotify: spotifyOn } = cfg.modules;
   printer.configure(unlessSwitchedOff(printerOn, cfg.octoprint), { demo: printerOn && isDemo, bambu: cfg.bambu });

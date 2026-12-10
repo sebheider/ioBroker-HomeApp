@@ -1,6 +1,6 @@
-/** Cameras (Surveillance Station), detections and the rules of the camera pop-up. */
+/** Cameras (Surveillance Station, Frigate), detections and the rules of the camera pop-up. */
 
-/** Per-camera overrides stored in the configuration (the camera list itself comes from the Surveillance Station). */
+/** Per-camera overrides stored in the configuration (the camera list itself comes from the Surveillance Station and Frigate). */
 export interface CameraConfig {
   id: string;
   name?: string;
@@ -16,7 +16,7 @@ export interface CameraConfig {
   peopleState?: string | null;
 }
 
-/** Camera as reported by the server (Surveillance Station list merged with the overrides). */
+/** Camera as reported by the server (Surveillance Station and Frigate lists merged with the overrides). */
 export interface CameraInfo {
   id: string;
   name: string;
@@ -49,6 +49,25 @@ export interface SurveillanceConfig {
   eventReasons: string;
   /** Reason codes that count as advanced detection (people). */
   peopleReasons: string;
+}
+
+/**
+ * Connection to a Frigate NVR (cameras with the id `frigate-<name>`). The password is write-only (`passwordSet`
+ * tells whether one is stored); user name and password are only needed for the authenticated port 8971.
+ */
+export interface FrigateConfig {
+  enabled: boolean;
+  host: string;
+  port: number;
+  https: boolean;
+  verifySsl: boolean;
+  username: string;
+  password?: string;
+  passwordSet?: boolean;
+  /** ioBroker.frigate instance (e.g. `frigate.0`) whose motion and person datapoints report the detections. */
+  instance: string;
+  /** Frames per second of the live view. */
+  streamFps: number;
 }
 
 /** Where the camera pop-up appears. */

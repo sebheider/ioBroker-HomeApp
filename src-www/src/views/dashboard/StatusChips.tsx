@@ -25,7 +25,7 @@ import { t } from '../../lib/i18n';
 export function StatusChips({ o, energy, max, strips = false }: { o: Overview; energy: EnergyValues; max?: number; strips?: boolean }) {
   const setView = useStore((s) => s.setView);
   const cams = useStore((s) => s.cameras.length);
-  const camsOnline = useStore((s) => Boolean(s.status?.surveillance.connected));
+  const camsOnline = useStore((s) => Boolean(s.status?.surveillance.connected || s.status?.frigate?.connected));
   const last = useStore((s) => s.motion[0]) as MotionEvent | undefined;
   const now = useNow(30000);
   // running 3D print: primitive selections, so the chips do not re-render on every temperature change

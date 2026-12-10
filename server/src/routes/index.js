@@ -62,6 +62,7 @@ const SWITCHABLE_MODULES = ['weather', 'printer', 'spotify'];
  * @property {import('../octoprint.js').PrinterService} printer
  * @property {import('../spotify.js').SpotifyService} spotify
  * @property {import('../synology.js').SurveillanceClient} surveillance
+ * @property {import('../frigate.js').FrigateClient|null} frigate
  * @property {(app: object|undefined, kind: 'motion'|'people', cameraId: string|number, now?: Date) => boolean} kindPopupAllowed
  *   whether a detection may pop up (see popup-rules.js)
  * @property {() => object} statusPayload
@@ -89,6 +90,7 @@ export function registerApiRoutes(app, deps) {
     waste: null,
     ventilation: null,
     pushover: null,
+    frigate: null,
     integrations: null,
     wsToken: null,
     extensionManifests: () => [],

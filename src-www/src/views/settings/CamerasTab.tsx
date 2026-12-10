@@ -1,4 +1,7 @@
-/** Settings tab "Kameras & Einblendungen": per-camera overrides (name, detector datapoints, pop-ups, hiding) and webhook URLs. */
+/**
+ * Settings tab "Kameras & Einblendungen": per-camera overrides (name, detector datapoints, pop-ups, hiding) and webhook
+ * URLs. A Frigate camera shows the datapoints of ioBroker.frigate it brings along as placeholders.
+ */
 import { useState } from 'react';
 import { Camera, Plus } from 'lucide-react';
 import { useStore } from '../../lib/store';
@@ -6,6 +9,9 @@ import type { CameraConfig } from '../../lib/types';
 import { StatePicker } from '../../components/Pickers';
 import { Card, EmptyHint, Field, Switch, WebhookUrls, type TabProps } from './shared';
 import { CameraPopupSettings } from './CameraPopupSettings';
+
+/** Prefix of the camera ids of Frigate cameras (server/src/frigate/client.js). */
+const FRIGATE_ID_PREFIX = 'frigate-';
 import { t } from '../../lib/i18n';
 
 /** Lists all known cameras (server list + manually added ids) with their editable overrides. */
@@ -21,6 +27,14 @@ export function CamerasTab({ draft, setDraft, webhookToken }: TabProps) {
   };
   // cameras reported by the server plus manually added ones that the server does not know (yet)
   const known = new Map(cameras.map((c) => [c.id, c.name]));
+  /**
+   * Datapoint a Frigate camera uses while its field is empty: the one of the ioBroker.frigate instance (as the
+   * server derives it, see server/src/frigate/client.js), null for other cameras or without an instance.
+   */
+  const frigateDefault = (id: string, kind: 'motion' | 'person') =>
+    id.startsWith(FRIGATE_ID_PREFIX) && draft.frigate?.instance
+      ? `${draft.frigate.instance}.${id.slice(FRIGATE_ID_PREFIX.length)}.${kind}`
+      : null;
   const ids = [...new Set([...cameras.map((c) => c.id), ...draft.cameras.map((c) => String(c.id))])];
   return (
     <>
@@ -59,10 +73,24 @@ export function CamerasTab({ draft, setDraft, webhookToken }: TabProps) {
                 <input className="field" value={o.name ?? name} onChange={(e) => patch(id, { name: e.target.value })} />
               </Field>
               <div />
-              <Field label={t('settings.cameras.iobrokerDatapointNormalMotionOptional')}>
+              <Field
+                label={t('settings.cameras.iobrokerDatapointNormalMotionOptional')}
+                hint={
+                  !o.motionState && frigateDefault(id, 'motion')
+                    ? t('settings.cameras.fromFrigate', { id: frigateDefault(id, 'motion')! })
+                    : undefined
+                }
+              >
                 <StatePicker value={o.motionState ?? ''} onChange={(v) => patch(id, { motionState: v || null })} />
               </Field>
-              <Field label={t('settings.cameras.iobrokerDatapointPersonAdvancedDetection')}>
+              <Field
+                label={t('settings.cameras.iobrokerDatapointPersonAdvancedDetection')}
+                hint={
+                  !o.peopleState && frigateDefault(id, 'person')
+                    ? t('settings.cameras.fromFrigate', { id: frigateDefault(id, 'person')! })
+                    : undefined
+                }
+              >
                 <StatePicker value={o.peopleState ?? ''} onChange={(v) => patch(id, { peopleState: v || null })} />
               </Field>
             </div>

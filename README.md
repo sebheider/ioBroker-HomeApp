@@ -11,7 +11,7 @@ HomeApp started out as a standalone smart-home app with its own server and was m
 - Responsive overview, rooms, lights, climate, energy and custom dashboards
 - Live datapoint updates, scenes, device discovery, history charts and state-permission checks
 - German and English interface, chosen per device
-- Optional Surveillance Station cameras and motion pop-ups
+- Optional cameras of the Synology Surveillance Station or Frigate, with motion and person pop-ups
 - Optional weather forecast and radar, waste collection calendar (address or uploaded ICS file, entries assigned to the bins), ventilation advice and Pushover
 - Optional OctoPrint/Bambu Lab and Spotify Connect pages
 - Manufacturer-independent lawn mower, PV system, heat pump, air conditioner and weather station – fed by any ioBroker adapter, discovered automatically for known adapters
@@ -58,7 +58,7 @@ HomeApp takes all device data from ioBroker – it does not talk to the devices 
 | Lights | Philips Hue | `hue` |
 | Heating, blinds, switches, sensors | Homematic / HomematicIP | `hm-rpc` |
 
-The discovery goes by the ioBroker standard roles first, for every adapter; the profiles only reserve their composite devices (mower, PV system, heat pump …) and the Hue/Homematic code only adds what the roles do not describe. Devices of other adapters are therefore found through the standard roles (including air conditioners and local weather stations) or assigned by hand; own integration profiles can be placed in `iobroker-data/homeapp.<n>/profiles`. The app shows the state of these adapters under **Settings → Help → Data sources & adapters** and names the adapter instance a page or device takes its data from. Online weather, Spotify, 3D printers, Surveillance Station cameras, waste calendars, Pushover and the kiosk sensors are connected directly, without an ioBroker adapter – the setup assistant, every settings section and the help say which functions need an adapter and which run by themselves. Details: [Data sources and adapters](docs/en/README.md#data-sources-and-adapters) ([Deutsch](docs/de/README.md#datenquellen-und-adapter)).
+The discovery goes by the ioBroker standard roles first, for every adapter; the profiles only reserve their composite devices (mower, PV system, heat pump …) and the Hue/Homematic code only adds what the roles do not describe. Devices of other adapters are therefore found through the standard roles (including air conditioners and local weather stations) or assigned by hand; own integration profiles can be placed in `iobroker-data/homeapp.<n>/profiles`. The app shows the state of these adapters under **Settings → Help → Data sources & adapters** and names the adapter instance a page or device takes its data from. Online weather, Spotify, 3D printers, Surveillance Station and Frigate cameras, waste calendars, Pushover and the kiosk sensors are connected directly, without an ioBroker adapter – the setup assistant, every settings section and the help say which functions need an adapter and which run by themselves. Details: [Data sources and adapters](docs/en/README.md#data-sources-and-adapters) ([Deutsch](docs/de/README.md#datenquellen-und-adapter)).
 
 ## Languages
 
@@ -133,6 +133,12 @@ git push origin main v1.0.1 # the command prints the exact line
 -->
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
+
+### **WORK IN PROGRESS**
+
+#### Added
+
+- **Frigate cameras.** Besides the Synology Surveillance Station, HomeApp shows the cameras of a Frigate NVR (Settings → Connections & access → Frigate): camera list, snapshots and the MJPEG live view come from the Frigate API (port 5000, or 8971 with login). Motion and person detections come from the datapoints of the ioBroker.frigate adapter (`<instance>.<camera>.motion` / `.person`), which every Frigate camera uses unless other datapoints are set for it; a datapoint that counts (people) triggers when it rises above zero.
 
 ### 1.3.1 (2026-12-10)
 

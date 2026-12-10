@@ -65,5 +65,7 @@ export function systemAlerts(status: Status | null, wsConnected: boolean): Activ
   if (status && !status.demo && status.source.error) out.push(hint('iobroker', 'warning', 'ioBroker', status.source.error));
   if (status?.surveillance.enabled && status.surveillance.error && !status.demo)
     out.push(hint('surveillance', 'warning', t('common.surveillanceStation'), status.surveillance.error));
+  if (status?.frigate?.enabled && status.frigate.error && !status.demo)
+    out.push(hint('frigate', 'warning', 'Frigate', status.frigate.error));
   return out;
 }

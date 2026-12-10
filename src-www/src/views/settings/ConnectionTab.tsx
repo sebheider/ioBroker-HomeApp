@@ -1,6 +1,6 @@
 /**
  * Settings tab "Verbindungen & Zugriff": the data source of the app (the states of this ioBroker or the simulated demo
- * installation) and the Synology Surveillance Station.
+ * installation) and the camera systems: the Synology Surveillance Station and Frigate (FrigateCard.tsx).
  *
  * HomeApp runs inside the ioBroker web adapter and reads the states directly – there is no ioBroker address
  * or login to configure. Writes use the rights of the user logged in at the web adapter; the write access
@@ -10,6 +10,7 @@ import { useStore } from '../../lib/store';
 import { t } from '../../lib/i18n';
 import { Toggle } from '../../components/ui';
 import { Card, Field, NumInput, SecretInput, Switch, WebhookUrls, dimUnless, sectionSetter, type TabProps } from './shared';
+import { FrigateCard } from './FrigateCard';
 import { WriteAccessCard } from './WriteAccessCard';
 
 /** Status chip of the data source: demo, connected or a problem. */
@@ -25,8 +26,8 @@ function SourceChip() {
 }
 
 /**
- * Data source and Surveillance Station settings incl. the webhook URLs of the cameras. `only` shows one of
- * the two parts (the setup assistant asks for them in different steps).
+ * Data source and camera system settings (Surveillance Station incl. the webhook URLs of the cameras, Frigate).
+ * `only` shows one of the two parts (the setup assistant asks for them in different steps).
  */
 export function ConnectionTab({ draft, setDraft, webhookToken, only }: TabProps & { only?: 'source' | 'surveillance' }) {
   const status = useStore((s) => s.status);
@@ -141,6 +142,8 @@ export function ConnectionTab({ draft, setDraft, webhookToken, only }: TabProps 
           </div>
         </Card>
       )}
+
+      {only !== 'source' && <FrigateCard draft={draft} setDraft={setDraft} />}
     </>
   );
 }

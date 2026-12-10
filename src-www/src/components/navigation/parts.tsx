@@ -49,7 +49,7 @@ function StatusDot({ ok, label, title }: { ok: boolean; label: string; title?: s
   );
 }
 
-/** Connection list: server, ioBroker (or demo), Surveillance Station, 3D printer and Spotify. */
+/** Connection list: server, ioBroker (or demo), Surveillance Station, Frigate, 3D printer and Spotify. */
 export function ConnectionStatus({ className = 'flex flex-col gap-1.5' }: { className?: string }) {
   const { status, ws } = useConnection();
   return (
@@ -63,6 +63,7 @@ export function ConnectionStatus({ className = 'flex flex-col gap-1.5' }: { clas
       {status?.surveillance.enabled && (
         <StatusDot ok={status.surveillance.connected} label="Surveillance" title={status.surveillance.error ?? undefined} />
       )}
+      {status?.frigate?.enabled && <StatusDot ok={status.frigate.connected} label="Frigate" title={status.frigate.error ?? undefined} />}
       {status?.printer?.enabled && (
         <StatusDot ok={status.printer.connected} label={t('common.n3dPrinter')} title={status.printer.error ?? undefined} />
       )}
@@ -80,6 +81,7 @@ export function ConnectionDots() {
       {dot(ws)}
       {dot(Boolean(status?.source.connected))}
       {status?.surveillance.enabled && dot(status.surveillance.connected)}
+      {status?.frigate?.enabled && dot(status.frigate.connected)}
       {status?.printer?.enabled && dot(status.printer.connected)}
       {status?.spotify?.enabled && dot(status.spotify.connected)}
     </span>
