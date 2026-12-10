@@ -5,6 +5,7 @@ import { VERSION } from '../../lib/version';
 import { isStandalone, useInstallPrompt } from '../../lib/pwa';
 import { Card, Field, sectionSetter, type TabProps } from './shared';
 import { LanguageSelect } from './LanguageSelect';
+import { StartSetupCard } from './Guide';
 import { t } from '../../lib/i18n';
 
 /** General app settings and installation information. */
@@ -27,6 +28,7 @@ export function GeneralTab({ draft, setDraft }: TabProps) {
           </Field>
         </div>
       </Card>
+      <StartSetupCard />
       <AboutCard />
     </>
   );

@@ -452,6 +452,31 @@ test('a config.json written by an old version is migrated and saved on load', ()
   assert.equal(fs.readFileSync(file, 'utf8'), compact);
 });
 
+test('setup assistant: a fresh install starts unconfigured; the state is cleaned and survives a restart', () => {
+  const store = new ConfigStore();
+  assert.deepEqual(store.raw.setup, { completed: false, completedAt: null, systems: [] });
+  assert.deepEqual(store.publicConfig().setup, store.raw.setup, 'the browser learns whether to open the assistant');
+  const cfg = editor(store);
+  cfg.setup = { completed: true, completedAt: '2026-12-10T09:00:00.000Z', systems: ['pv', 'pv', 'unknown', 'printer'] };
+  store.update(cfg);
+  assert.deepEqual(new ConfigStore().raw.setup, { completed: true, completedAt: '2026-12-10T09:00:00.000Z', systems: ['pv', 'printer'] });
+  cfg.setup = { completed: 'yes', completedAt: 'tomorrow', systems: 'pv' };
+  store.update(cfg);
+  assert.deepEqual(store.raw.setup, { completed: false, completedAt: null, systems: [] });
+});
+
+test('migrateConfig: installations with rooms or devices from before the assistant count as set up', () => {
+  const withHome = { devices: [{ id: 'lamp', type: 'light' }] };
+  assert.equal(migrateConfig(withHome), true);
+  assert.equal(withHome.setup.completed, true);
+  const empty = { rooms: [], devices: [] };
+  assert.equal(migrateConfig(empty), false);
+  assert.equal(empty.setup, undefined, 'an empty installation gets the assistant');
+  const decided = { rooms: [{ id: 'k' }], setup: { completed: false } };
+  assert.equal(migrateConfig(decided), false);
+  assert.equal(decided.setup.completed, false, 'a stored state is kept');
+});
+
 test('History drops series that are no longer sampled once they are older than 48 h, and ignores broken entries', () => {
   const historyFile = path.join(dir, 'history.json');
   const old = Date.now() - 49 * 3600 * 1000;

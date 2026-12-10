@@ -104,4 +104,15 @@ export interface AppConfig {
   ventilation?: VentilationConfig;
   /** Push notifications via Pushover; missing with older servers. */
   pushover?: PushoverConfig;
+  /** State of the setup assistant (see lib/setupGuide.ts); missing with older servers. */
+  setup?: SetupState;
+}
+
+/** The setup assistant: whether it was completed (or skipped) and which optional systems were chosen. */
+export interface SetupState {
+  completed: boolean;
+  /** ISO time of the completion; null until then. */
+  completedAt: string | null;
+  /** Ids of the chosen systems (SystemId of lib/setupGuide.ts). */
+  systems: string[];
 }

@@ -18,6 +18,7 @@ Diese Anleitung gibt es auch auf [Englisch](../en/README.md).
 - [Verbindung und Berechtigungen](#verbindung-und-berechtigungen)
 - [Sprachen](#sprachen)
 - [Bedienung](#bedienung)
+- [Abfuhrkalender](#abfuhrkalender)
 - [Wandtablet und Kiosk](#wandtablet-und-kiosk)
 - [Sicherheit](#sicherheit)
 - [Daten und Sicherung](#daten-und-sicherung)
@@ -104,9 +105,10 @@ Der js-controller kann Updates automatisch installieren. Dafür verwendet er nur
 
 1. Wähle in den Instanzeinstellungen die **Web-Adapter-Instanz** (Standard `web.0`) und speichere. web lädt HomeApp automatisch, ohne Neustart.
 2. Öffne HomeApp unter `http(s)://<ioBroker-Host>:<web-Port>/homeapp/` – oder über den Link **HomeApp öffnen** in der Instanzübersicht bzw. die Kachel auf der Startseite von web. Verlangt web eine Anmeldung, meldest du dich auf der Anmeldeseite von web mit deinem ioBroker-Benutzer an.
-3. Mehr ist nicht einzutragen: HomeApp zeigt sofort die Live-Daten dieses ioBroker. Willst du dich erst mit Beispieldaten umsehen, schalte in den Demo-Modus (siehe [Datenquelle](#datenquelle)).
-4. Unter **Einstellungen → Geräte → Automatisch erkennen** findest du Geräte, ordnest Datenpunkte zu und verteilst die Geräte auf Räume.
-5. Wähle bei Bedarf die Sprache – für dieses Gerät unter **Einstellungen → Anzeige & Bedienung**, als Standard für alle Geräte unter **Einstellungen → Allgemein & App** (siehe [Sprachen](#sprachen)).
+3. Beim ersten Öffnen startet der **Einrichtungsassistent** (für ioBroker-Administratoren). Er fragt zuerst die Sprache und die Systeme ab, die du hast, und führt dann in der Reihenfolge, in der die Bereiche aufeinander aufbauen, durch die Einrichtung: Verbindung, Gerätesuche, Räume, Zuordnung der Geräte, Szenen und danach die gewählten Funktionen – PV-Anlage, Wetter, Rasenmäher, Lüftung, Surveillance Station und Kameras, Abfuhrkalender, 3D-Drucker, Spotify, Kiosk-Sensoren, Benachrichtigungen und zum Schluss Pushover, das liefert, was die anderen melden. „Speichern & weiter“ speichert jeden Schritt; „Später fortsetzen“ unterbricht, „Ohne Assistent einrichten“ überspringt ihn. Nicht gewählte Module (Wetter, 3D-Drucker, Spotify, Rasenmäher) werden ausgeblendet und lassen sich unter **Einstellungen → Module** wieder einschalten.
+4. Den Assistenten startest du jederzeit neu unter **Einstellungen → Allgemein & App** oder **Einstellungen → Hilfe**; bestehende Einstellungen bleiben erhalten und erscheinen in den Schritten. Installationen, die schon Räume oder Geräte hatten, öffnen ihn nicht von selbst.
+
+Jeder Bereich der Einstellungen erklärt in einem Kasten, **wozu er dient**, welcher **Art** er ist (Anbindung, Zuhause, Funktion, nur dieses Gerät oder App), welche **Voraussetzungen** er hat und was **darauf aufbaut** – jeweils mit dem Hinweis, ob es schon eingerichtet ist, und mit einem Klick in den genannten Bereich. **Einstellungen → Hilfe** zeigt die empfohlene Reihenfolge der Einrichtung. Die Sprache wählst du für dieses Gerät unter **Einstellungen → Anzeige & Bedienung**, als Standard für alle Geräte unter **Einstellungen → Allgemein & App** (siehe [Sprachen](#sprachen)).
 
 Alle weiteren Funktionen (Kameras, Wetter, PV-Anlage, Spotify, 3D-Drucker, Rasenmäher, Müllabfuhr, Lüftung, Pushover, Module) richtest du ebenfalls in der App unter **Einstellungen** ein. Gespeicherte Einstellungen gelten für alle Geräte – mit Ausnahme von **Anzeige & Bedienung**: Diese Einstellungen wirken sofort und nur auf dem aktuellen Gerät. Eine Kurzhilfe findest du in der App unter **Einstellungen → Hilfe**.
 
@@ -114,8 +116,29 @@ Alle weiteren Funktionen (Kameras, Wetter, PV-Anlage, Spotify, 3D-Drucker, Rasen
 
 HomeApp spricht nicht selbst mit deinen Geräten, sondern nimmt alle Gerätedaten aus ioBroker. Ein Rasenmäher, eine PV-Anlage, eine Wärmepumpe, eine Klimaanlage oder eine Wetterstation erscheint deshalb erst, wenn der **ioBroker-Adapter des Herstellers** installiert ist, läuft und die Datenpunkte liefert. HomeApp selbst ist herstellerunabhängig: Ein Gerät ist ein Typ (z. B. Rasenmäher) plus eine Zuordnung seiner Funktionen (Zustand, Akku, Start …) zu beliebigen ioBroker-Datenpunkten.
 
+### Was braucht einen ioBroker-Adapter?
+
+| Funktion | Datenquelle | Was du brauchst |
+| --- | --- | --- |
+| Geräte (Licht, Heizung, Rollläden, Schalter, Sensoren, Wärmepumpe, Klimaanlage, Rasenmäher) | ioBroker-Adapter | den Adapter des Herstellers, z. B. `hue`, `hm-rpc`, `daikin-cloud`, `navimow` |
+| Szenen | ioBroker-Adapter | die Adapter der geschalteten Geräte |
+| PV-Anlage / Energie | ioBroker-Adapter | den Adapter des Wechselrichters bzw. Speichers, z. B. `e3dc-rscp` |
+| Benachrichtigungen | ioBroker-Adapter | die Adapter der überwachten Datenpunkte (z. B. Fensterkontakte) |
+| Lüftung | teils direkt, teils Adapter | Raumsensoren aus ioBroker-Adaptern oder ein Wanddisplay mit CO₂-Sensor; Außenwerte aus dem Wetter |
+| Wetter: Vorhersage und Regenradar | direkt in der App | nichts (Open-Meteo, RainViewer) |
+| Wetter: eigene Wetterstation | ioBroker-Adapter (optional) | z. B. `mqtt` (WeatherMan) oder den Adapter deiner Station |
+| Kameras | direkt in der App | Zugang zur Synology Surveillance Station |
+| 3D-Drucker | direkt in der App | OctoPrint oder Bambu Lab im Netzwerk |
+| Spotify | direkt in der App | Spotify-Konto und eigene Spotify-App (Client-ID) |
+| Abfuhrkalender | direkt in der App | iCal-/webcal-Adresse oder ICS-Datei |
+| Pushover | direkt in der App | Pushover-Konto (der ioBroker-Adapter `pushover` wird nicht gebraucht) |
+| Kiosk-Sensoren | direkt in der App | Kiosk-Agent auf dem Raspberry Pi |
+
 In der App siehst du jederzeit, woher die Daten kommen:
 
+- Der **Einrichtungsassistent** teilt die Systeme in „Aus ioBroker – Adapter nötig“ und „Direkt in der App – kein Adapter nötig“, nennt je System den nötigen Adapter und zeigt den Zustand der bekannten Adapter.
+- Jeder Bereich der **Einstellungen** nennt in seinem Erklärungskasten die **Datenquelle** (ioBroker-Adapter nötig, direkt in der App, teils/teils oder Einstellung der App) – bei Geräten, PV-Anlage und Wetter mit dem Zustand der bekannten Adapter.
+- **Einstellungen → Hilfe → Woher kommen die Daten?** listet alle Bereiche nach ihrer Datenquelle.
 - **Einstellungen → Hilfe → Datenquellen & Adapter** listet die Adapter, die die automatische Gerätesuche kennt, mit Bereich, Hersteller, Zustand der Instanz (läuft, gestoppt, nicht installiert) und der Zahl der Geräte, die ihre Daten daraus beziehen – samt Hinweis, was bei einem fehlenden Adapter zu tun ist.
 - Die Seiten Rasenmäher und Energie, die Einstellungen PV-Anlage und Wetter sowie der Geräteeditor zeigen unter der Überschrift „Daten aus ioBroker, Adapter …“ mit der Adapterinstanz (z. B. `navimow.0`).
 - Die automatische Gerätesuche nennt die Integrationen, aus denen ihr Vorschlag stammt.
@@ -180,7 +203,7 @@ Die eingebauten Profile in [`server/src/integrations/profiles`](../../server/src
 
 ### Ohne ioBroker-Adapter
 
-Einige Funktionen spricht HomeApp direkt an: Internet-Wetter und Regenradar (Open-Meteo, RainViewer), Spotify, 3D-Drucker (OctoPrint, Bambu Lab), Kameras (Synology Surveillance Station), Abfallkalender (iCal) und Pushover. Die Zugangsdaten stehen in den jeweiligen Einstellungen.
+Einige Funktionen spricht HomeApp direkt an: Internet-Wetter und Regenradar (Open-Meteo, RainViewer), Spotify, 3D-Drucker (OctoPrint, Bambu Lab), Kameras (Synology Surveillance Station), Abfuhrkalender (iCal-Adresse oder hochgeladene ICS-Datei), Pushover und die Kiosk-Sensoren. Die Zugangsdaten stehen in den jeweiligen Einstellungen; siehe die Tabelle [Was braucht einen ioBroker-Adapter?](#was-braucht-einen-iobroker-adapter).
 
 ## Verbindung und Berechtigungen
 
@@ -246,6 +269,25 @@ Weitere Sprachen lassen sich über die zentralen Sprachdateien im Repository erg
 - **Szenen**: mehrere Aktionen mit einem Tipp auslösen.
 - **Eigene Dashboards**: Widgets frei anordnen.
 - **Module**: externe Module erweitern die App, siehe [MODULES.md](../MODULES.md) (englisch).
+
+## Abfuhrkalender
+
+HomeApp erinnert am Vorabend und am Abholtag an die Tonnen. Die Termine kommen aus dem Abfuhrkalender deiner Gemeinde – ohne ioBroker-Adapter. Unter **Einstellungen → Müllabfuhr** wählst du die Quelle:
+
+- **Kalender-Adresse:** den iCal-/webcal-Link („Kalender abonnieren“) des Entsorgers einfügen und **Testen**. HomeApp lädt den Kalender alle 6 Stunden neu und hält die Termine vor, falls das Internet ausfällt.
+- **ICS-Datei hochladen:** die .ics-Datei des Entsorgers hochladen (höchstens 900 KB). Sie aktualisiert sich nicht von selbst – für einen neuen Abfuhrplan lädst du die neue Datei hoch.
+
+Es gilt immer nur eine Quelle: Ein erneutes Hochladen oder der Wechsel auf eine Kalender-Adresse löscht beim **Speichern** alle bisherigen Termine und ersetzt sie durch die neue Quelle. Bis zum Speichern bleibt der bisherige Kalender aktiv.
+
+### Zuordnung der Einträge
+
+Jeder Entsorger benennt seine Termine anders („Restmülltonne 2-wö.“, „RM 14-tägig“, „Tour A“ …). Nach dem Testen einer Adresse oder dem Hochladen einer Datei fragt HomeApp deshalb unter **Zuordnung der Einträge** nach:
+
+- **Feld:** in welchem Feld des Kalenders die Art der Abfuhr steht – meist im Titel (`SUMMARY`), bei manchen Kalendern in der Beschreibung (`DESCRIPTION`), der Kategorie (`CATEGORIES`) oder dem Ort (`LOCATION`). Termine ohne Text in diesem Feld nutzen den Titel.
+- **Abfuhr je Eintrag:** Für jeden unterschiedlichen Eintrag zeigt HomeApp, was es automatisch erkannt hat. Du kannst ihn einer anderen Abfuhr zuordnen (Restmüll, Bioabfall, Papier, Gelbe Tonne/Wertstoffe, Glas, Sperrmüll/Elektro, Schadstoffe, Weihnachtsbaum, Sonstige) oder ignorieren, wenn er kein Abfuhrtermin ist (z. B. „Wertstoffhof geschlossen“). Nicht erkannte Einträge sind markiert.
+- **Eigener Name:** optional, z. B. „Restmüll“ statt „RM 14-tägig“.
+
+Die Vorschau der nächsten Termine zeigt das Ergebnis sofort, übernommen wird es mit **Speichern**. Nach der Zuordnung richten sich Symbol und Farbe der Tonne, die Erinnerung und die Auswahl unter **Erinnern an**.
 
 ## Wandtablet und Kiosk
 

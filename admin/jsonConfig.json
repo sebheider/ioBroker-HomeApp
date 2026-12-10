@@ -148,8 +148,8 @@
         "_h9": {
           "type": "staticText",
           "text": {
-            "en": "5. Use “Settings → Devices” to discover devices and assign them to rooms. Choose the language (German/English) for each device under “Settings → Display & controls” and the default for all devices under “Settings → General & app”.",
-            "de": "5. Unter „Einstellungen → Geräte“ Geräte suchen lassen und Räumen zuordnen. Die Sprache (Deutsch/Englisch) wird pro Gerät unter „Einstellungen → Anzeige & Bedienung“ gewählt, die Standardsprache für alle Geräte unter „Einstellungen → Allgemein & App“."
+            "en": "5. On first start the setup assistant guides you through connection, device discovery, rooms, scenes and the features you choose; restart it any time under “Settings → General & app”. Use “Settings → Devices” to discover devices and assign them to rooms. Choose the language (German/English) for each device under “Settings → Display & controls” and the default for all devices under “Settings → General & app”.",
+            "de": "5. Beim ersten Start führt der Einrichtungsassistent durch Verbindung, Gerätesuche, Räume, Szenen und die gewählten Funktionen; neu starten lässt er sich jederzeit unter „Einstellungen → Allgemein & App“. Unter „Einstellungen → Geräte“ Geräte suchen lassen und Räumen zuordnen. Die Sprache (Deutsch/Englisch) wird pro Gerät unter „Einstellungen → Anzeige & Bedienung“ gewählt, die Standardsprache für alle Geräte unter „Einstellungen → Allgemein & App“."
           },
           "newLine": true,
           "xs": 12,

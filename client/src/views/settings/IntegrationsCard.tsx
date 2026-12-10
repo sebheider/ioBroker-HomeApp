@@ -4,7 +4,10 @@
  * Lists the integrations the automatic discovery knows – the generic area (lawn mower, PV system, heat pump,
  * weather station …), the manufacturer and the ioBroker adapter that has to provide the datapoints – with
  * the live state of that adapter (installed, running, devices it feeds). Below: how other manufacturers are
- * connected, and the services the app talks to directly without an ioBroker adapter.
+ * connected. Which functions need no adapter at all is shown by the overview above it (Guide.tsx).
+ *
+ * {@link KnownAdapters} shows the same adapter states compactly – in the setup assistant and in the guide box
+ * of the settings areas whose data comes from these adapters.
  */
 import { useEffect, useState } from 'react';
 import { Database } from 'lucide-react';
@@ -21,14 +24,28 @@ const STATE: Record<AdapterState, { label: string; color?: string }> = {
   unknown: { label: 'integrations.stateUnknown' },
 };
 
+/** How long a loaded report is reused (ms): several boxes on one page share one request. */
+const REPORT_TTL_MS = 15_000;
+let cachedReport: { at: number; promise: Promise<IntegrationsReport> } | null = null;
+
+/** The integrations report, from the cache when it is recent; a failed request is not cached. */
+function loadReport(): Promise<IntegrationsReport> {
+  if (cachedReport && Date.now() - cachedReport.at < REPORT_TTL_MS) return cachedReport.promise;
+  const promise = api.integrations();
+  cachedReport = { at: Date.now(), promise };
+  promise.catch(() => {
+    if (cachedReport?.promise === promise) cachedReport = null;
+  });
+  return promise;
+}
+
 /** Loads the integrations and the state of their adapters once per mount; `data` is null while loading. */
 function useIntegrations() {
   const [data, setData] = useState<IntegrationsReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    api
-      .integrations()
+    loadReport()
       .then((result) => active && setData(result))
       .catch((err: Error) => active && setError(err.message));
     return () => {
@@ -36,6 +53,36 @@ function useIntegrations() {
     };
   }, []);
   return { data, error };
+}
+
+/**
+ * The adapters the discovery knows for some integration areas (`*`: all), each with its live state – e.g.
+ * "navimow (Segway Navimow) · not installed". Renders nothing while loading or when none is known.
+ */
+export function KnownAdapters({ areas, className = '' }: { areas: readonly string[]; className?: string }) {
+  const { data } = useIntegrations();
+  const items = (data?.integrations ?? []).filter((item) => areas.includes('*') || item.areas.some((area) => areas.includes(area)));
+  if (!items.length) return null;
+  return (
+    <span className={`flex flex-wrap items-center gap-1.5 text-xs ${className}`}>
+      <span className="text-muted">{t('integrations.knownAdapters')}</span>
+      {[...items]
+        .sort((a, b) => areaRank(a) - areaRank(b))
+        .map((item) => {
+          const { label, color } = STATE[adapterState(item)];
+          return (
+            <span
+              key={item.id}
+              className={`chip !cursor-default !py-0.5 !px-2 !text-xs ${color ? 'on' : ''}`}
+              style={color ? { ['--tone' as string]: color } : undefined}
+              title={item.areas.map((area) => t(INTEGRATION_AREAS[area] ?? area)).join(' · ')}
+            >
+              <code>{item.adapter}</code> ({item.vendor}) · {t(label)}
+            </span>
+          );
+        })}
+    </span>
+  );
 }
 
 /** Display order of an integration: the position of its first area in INTEGRATION_AREAS. */
@@ -106,8 +153,6 @@ export function IntegrationsCard() {
       )}
       <p className="text-xs text-muted mt-3">{t('integrations.otherManufacturers')}</p>
       <p className="text-xs text-muted mt-1">{t('integrations.ownProfiles')}</p>
-      <h3 className="font-semibold text-sm mt-4 mb-1">{t('integrations.directTitle')}</h3>
-      <p className="text-xs text-muted">{t('integrations.directText')}</p>
     </Card>
   );
 }

@@ -18,6 +18,7 @@ This guide is also available in [German](../de/README.md).
 - [Connection and permissions](#connection-and-permissions)
 - [Languages](#languages)
 - [Usage](#usage)
+- [Waste collection calendar](#waste-collection-calendar)
 - [Wall tablet and kiosk](#wall-tablet-and-kiosk)
 - [Security](#security)
 - [Data and backup](#data-and-backup)
@@ -100,9 +101,10 @@ js-controller can install updates automatically. It only uses the **first** acti
 
 1. In the instance settings select the **web adapter instance** (default `web.0`) and save. web loads HomeApp automatically, without a restart.
 2. Open HomeApp at `http(s)://<ioBroker host>:<web port>/homeapp/` – or use the **Open HomeApp** link in the instance list or the tile on web's start page. If web requires authentication, sign in on web's login page with your ioBroker user.
-3. There is nothing else to enter: HomeApp shows the live data of this ioBroker right away. To look around with sample data first, switch to the demo mode (see [Data source](#data-source)).
-4. Use **Settings → Devices → Discover automatically** to find devices, map states and assign rooms.
-5. Optionally choose the language – for this device under **Settings → Display & controls**, as default for all devices under **Settings → General & app** (see [Languages](#languages)).
+3. On first opening, the **setup assistant** starts (for ioBroker administrators). It first asks for the language and the systems you have, then guides you through the setup in the order in which the sections build on each other: connection, device discovery, rooms, assignment of the devices, scenes and then the chosen features – PV system, weather, lawn mower, ventilation, Surveillance Station and cameras, waste calendar, 3D printer, Spotify, kiosk sensors, notifications and finally Pushover, which delivers what the others report. “Save & continue” saves every step; “Continue later” interrupts, “Set up without the assistant” skips it. Modules you do not choose (weather, 3D printer, Spotify, lawn mower) are hidden and can be switched on again under **Settings → Modules**.
+4. Restart the assistant any time under **Settings → General & app** or **Settings → Help**; existing settings are kept and shown in the steps. Installations that already had rooms or devices do not open it by themselves.
+
+Every section of the settings explains in a box **what it is for**, its **kind** (connection, home, feature, this device only or app), what it **requires** and what **builds on it** – each with whether it is set up yet and a click into the named section. **Settings → Help** shows the recommended setup order. Choose the language for this device under **Settings → Display & controls** and as default for all devices under **Settings → General & app** (see [Languages](#languages)).
 
 All other features (cameras, weather, PV system, Spotify, 3D printers, lawn mower, waste collection, ventilation, Pushover, modules) are also set up in the app under **Settings**. Saved settings apply to all devices – except **Display & controls**, which takes effect immediately and only on the current device. A short help is available in the app under **Settings → Help**.
 
@@ -110,8 +112,29 @@ All other features (cameras, weather, PV system, Spotify, 3D printers, lawn mowe
 
 HomeApp does not talk to your devices itself; it takes all device data from ioBroker. A lawn mower, PV system, heat pump, air conditioner or weather station therefore only appears once the **manufacturer's ioBroker adapter** is installed, running and providing its datapoints. HomeApp itself is manufacturer independent: a device is a type (e.g. lawn mower) plus a mapping of its functions (state, battery, start …) to arbitrary ioBroker datapoints.
 
+### What needs an ioBroker adapter?
+
+| Function | Data source | What you need |
+| --- | --- | --- |
+| Devices (lights, heating, blinds, switches, sensors, heat pump, air conditioner, lawn mower) | ioBroker adapter | the manufacturer's adapter, e.g. `hue`, `hm-rpc`, `daikin-cloud`, `navimow` |
+| Scenes | ioBroker adapter | the adapters of the switched devices |
+| PV system / energy | ioBroker adapter | the adapter of the inverter or battery, e.g. `e3dc-rscp` |
+| Notifications | ioBroker adapter | the adapters of the monitored datapoints (e.g. window contacts) |
+| Ventilation | partly direct, partly adapter | room sensors from ioBroker adapters or a wall display with a CO₂ sensor; outdoor values from the weather |
+| Weather: forecast and rain radar | built into the app | nothing (Open-Meteo, RainViewer) |
+| Weather: own weather station | ioBroker adapter (optional) | e.g. `mqtt` (WeatherMan) or the adapter of your station |
+| Cameras | built into the app | access to the Synology Surveillance Station |
+| 3D printer | built into the app | OctoPrint or Bambu Lab on the network |
+| Spotify | built into the app | Spotify account and a Spotify app of your own (client ID) |
+| Waste collection calendar | built into the app | iCal/webcal address or ICS file |
+| Pushover | built into the app | Pushover account (the ioBroker adapter `pushover` is not needed) |
+| Kiosk sensors | built into the app | kiosk agent on the Raspberry Pi |
+
 The app always shows where the data comes from:
 
+- The **setup assistant** splits the systems into "From ioBroker – adapter required" and "Built into the app – no adapter needed", names the adapter each system needs and shows the state of the known adapters.
+- Every section of the **settings** names its **data source** in its explanation box (ioBroker adapter required, built into the app, partly both, or app setting) – for devices, PV system and weather with the state of the known adapters.
+- **Settings → Help → Where does the data come from?** lists all sections by their data source.
 - **Settings → Help → Data sources & adapters** lists the adapters the automatic device discovery knows, with area, manufacturer, the state of the instance (running, stopped, not installed) and the number of devices using it – plus what to do when an adapter is missing.
 - The lawn mower and energy pages, the PV system and weather settings and the device editor show "Data from ioBroker, adapter …" with the adapter instance (e.g. `navimow.0`) below their heading.
 - The automatic device discovery names the integrations its proposal comes from.
@@ -176,7 +199,7 @@ The built-in profiles in [`server/src/integrations/profiles`](../../server/src/i
 
 ### Without an ioBroker adapter
 
-HomeApp talks to some services directly: online weather and rain radar (Open-Meteo, RainViewer), Spotify, 3D printers (OctoPrint, Bambu Lab), cameras (Synology Surveillance Station), waste collection calendars (iCal) and Pushover. Their credentials are set in the respective settings.
+HomeApp talks to some services directly: online weather and rain radar (Open-Meteo, RainViewer), Spotify, 3D printers (OctoPrint, Bambu Lab), cameras (Synology Surveillance Station), waste collection calendars (iCal address or uploaded ICS file), Pushover and the kiosk sensors. Their credentials are set in the respective settings; see the table [What needs an ioBroker adapter?](#what-needs-an-iobroker-adapter).
 
 ## Connection and permissions
 
@@ -242,6 +265,25 @@ Further languages can be added to the central language files in the repository �
 - **Scenes**: trigger several actions with one tap.
 - **Custom dashboards**: arrange widgets freely.
 - **Modules**: external modules extend the app, see [MODULES.md](../MODULES.md).
+
+## Waste collection calendar
+
+HomeApp reminds you of the bins on the evening before and on the collection day. The dates come from your municipality's waste collection calendar – without an ioBroker adapter. Choose the source under **Settings → Waste collection**:
+
+- **Calendar address:** paste the disposal company's iCal/webcal link ("subscribe to calendar") and click **Test**. HomeApp downloads the calendar every 6 hours and keeps the dates in case the internet is down.
+- **Upload ICS file:** upload the disposal company's .ics file (at most 900 KB). It does not update by itself – for a new collection schedule upload the new file.
+
+Only one source applies at a time: uploading again or switching to a calendar address deletes all previous dates on **Save** and replaces them with the new source. Until you save, the previous calendar stays active.
+
+### Assignment of the entries
+
+Every disposal company names its dates differently ("Restmülltonne 2-wö.", "RM 14-tägig", "Tour A" …). After testing an address or uploading a file, HomeApp therefore asks under **Assignment of the entries**:
+
+- **Field:** which field of the calendar holds the kind of collection – usually the title (`SUMMARY`), in some calendars the description (`DESCRIPTION`), the category (`CATEGORIES`) or the location (`LOCATION`). Dates without text in this field use the title.
+- **Collection per entry:** for every distinct entry HomeApp shows what it recognised automatically. You can assign it to another collection (residual waste, organic waste, paper, packaging/recycling, glass, bulky/electrical waste, hazardous waste, Christmas tree, other) or ignore it if it is no collection (e.g. "recycling centre closed"). Entries that were not recognised are marked.
+- **Own name:** optional, e.g. "Residual waste" instead of "RM 14-tägig".
+
+The preview of the next dates shows the result right away; **Save** applies it. Symbol and colour of the bin, the reminder and the choice under **Remind about** follow the assignment.
 
 ## Wall tablet and kiosk
 

@@ -28,7 +28,7 @@
   "pushover.notAvailable": "Pushover not available",
   "pushover.testMessage": "Test message – Pushover is set up correctly.",
   "spotify.clientIdChanged": "The client ID has changed in the meantime – please connect again.",
-  "waste.noCalendarAddress": "No calendar address saved",
+  "waste.noCalendarAddress": "No waste calendar saved – enter an address or upload a file",
   "weather.forecastUnreachable": "Weather data unreachable: {error}",
   "weather.placeSearchUnreachable": "Place search unreachable: {error}",
   "weather.rainRadarUnreachable": "Rain radar unreachable: {error}"

@@ -63,6 +63,7 @@ export function navigationDirection(pages: readonly Page[], from: string, to: st
  */
 export function pagePosition(pages: readonly Page[], view: string) {
   const index = pages.findIndex((p) => p.id === view);
-  const outsideLabel = () => (view === 'settings' ? t('common.settings') : t(PAGES.find((p) => p.id === view)?.label ?? view));
+  const outsideLabel = () =>
+    view === 'settings' ? t('common.settings') : view === 'setup' ? t('setup.title') : t(PAGES.find((p) => p.id === view)?.label ?? view);
   return { label: index < 0 ? outsideLabel() : pages[index].label, ordinal: index < 0 ? null : index + 1, total: pages.length };
 }

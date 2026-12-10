@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### New
+- **Setup assistant.** On the first start it asks which systems the home has and then guides an administrator through the configuration in the order the sections build on each other: connection, device discovery, rooms, device assignment, scenes, then the chosen features (PV system, weather, lawn mower, ventilation, Surveillance Station and cameras, waste calendar, 3D printer, Spotify, kiosk sensors, notifications) and Pushover last. Every step is the matching settings section and is saved on "Save & continue"; modules not chosen are hidden. It can be restarted any time under Settings → General & app or Help; installations that already have rooms or devices do not open it by themselves.
+- **Explanations in the settings.** Every section explains what it is for, of which kind it is (connection, home, feature, this device only, app), what it requires and what builds on it – each with its setup state and a link into the named section. The help shows the recommended setup order. All explanations come from the language files.
+- **Which functions need an ioBroker adapter – and which run by themselves.** The setup assistant splits the systems into "From ioBroker – adapter required" (devices, PV system, lawn mower, notifications, ventilation) and "Built into the app – no adapter needed" (weather, cameras, waste calendar, Pushover, 3D printer, Spotify, kiosk sensors) and names the adapter each one needs with the live state of the known adapters. Every settings section shows its data source, and the help has an overview "Where does the data come from?".
+- **Waste calendar from an uploaded ICS file.** Besides the calendar address, an .ics file can be uploaded. Only one source applies: uploading again or switching to an address deletes all previous dates on saving and replaces them; until then the previous calendar stays active.
+- **Assignment of the waste calendar entries.** Calendars name their dates differently, so after testing an address or uploading a file the settings ask which field holds the kind of collection (title, description, category or location) and which entry is which bin – with the recognised kind as default, an own name, and "ignore" for entries that are no collection. Unrecognised entries are marked; the preview of the next dates follows the assignment before it is saved.
+
+### Fixed
+- The open list of drop-down fields was hard to read in the dark design (dark text on a dark background); it now uses the colours of the design in both colour schemes.
+- The camera pop-up showed the text key "common.motion" instead of "Motion".
+
 ## [0.10.2] – 2026-12-09
 
 ### Changed

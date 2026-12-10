@@ -1,11 +1,12 @@
 /**
- * Settings tab "Hilfe": short user guide with first steps, the data sources (which ioBroker adapters the app
+ * Settings tab "Hilfe": short user guide with the recommended setup order (and the setup assistant), the data sources (which ioBroker adapters the app
  * takes its data from, see IntegrationsCard), tips and troubleshooting.
  */
 import { BookOpen, Bug, ExternalLink } from 'lucide-react';
 import { VERSION } from '../../lib/version';
 import { t, useLocale } from '../../lib/i18n';
-import { Card } from './shared';
+import { Card, type TabProps } from './shared';
+import { SetupOrderCard, SourceOverviewCard } from './Guide';
 import { IntegrationsCard } from './IntegrationsCard';
 
 const REPO = 'https://github.com/sebheider/ioBroker.homeapp';
@@ -23,36 +24,14 @@ const FAQ: { q: string; a: string }[] = [
 ];
 
 /** Built-in help: first steps, data sources, where to find which setting and answers to common problems. */
-export function HelpTab() {
+export function HelpTab({ draft, openTab }: TabProps) {
   // the guide exists in German and English
   const guide = useLocale() === 'de' ? 'docs/de/README.md' : 'docs/en/README.md';
   return (
     <>
-      <Card title={t('settings.help.gettingStarted')}>
-        <ol className="list-decimal pl-5 space-y-2 text-sm">
-          <li>
-            <b>{t('common.connectionsAccess')}</b>
-            {t('settings.help.chooseTheDataSourceLive')}
-          </li>
-          <li>
-            <b>{t('common.rooms')}</b>
-            {t('settings.help.createRoomsAndAssignFloors')}
-          </li>
-          <li>
-            <b>{t('common.devices')}</b>
-            {t('settings.help.discoverDevicesCheckTheirDatapoints')}
-          </li>
-          <li>
-            <b>{t('common.scenes')}</b>
-            {t('settings.help.makeCommonRoutinesAvailableWith')}
-          </li>
-          <li>
-            <b>{t('common.displayControls')}</b>
-            {t('settings.help.configureTheDesignMenuAnd')}
-          </li>
-        </ol>
-        <p className="text-xs text-muted mt-3">{t('settings.help.changesApplyToAllDevices')}</p>
-      </Card>
+      <SetupOrderCard draft={draft} onOpen={openTab} />
+      <SourceOverviewCard onOpen={openTab} />
+      <p className="text-xs text-muted -mt-2 mb-4 px-1">{t('settings.help.changesApplyToAllDevices')}</p>
 
       <IntegrationsCard />
 

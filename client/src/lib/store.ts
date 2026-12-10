@@ -108,6 +108,7 @@ export const useStore = create<Store>((set, get) => ({
     try {
       const b = await api.bootstrap();
       if (seq !== bootSeq) return;
+      const previous = get().config;
       set({
         ready: true,
         loadError: null,
@@ -124,8 +125,10 @@ export const useStore = create<Store>((set, get) => ({
         extensions: b.extensions ?? [],
         access: b.access ?? { user: null, admin: true },
       });
-      // the app's default language may differ from the one this page started with (see lib/i18n.ts)
-      setAppLocale(b.config.app?.language);
+      // The app's default language may differ from the one this page started with (see lib/i18n.ts). Only a
+      // first load or a changed default applies it: the reload after a language switch must not undo the
+      // language the setup assistant previews before it is saved.
+      if (!previous || previous.app?.language !== b.config.app?.language) setAppLocale(b.config.app?.language);
     } catch (err) {
       if (seq === bootSeq) set({ loadError: errorText(err) });
     }

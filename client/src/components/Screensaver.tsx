@@ -97,6 +97,7 @@ export function ScreensaverGate({ children }: { children: ReactNode }) {
   const busy = useStore(
     (s) =>
       s.view === 'settings' ||
+      s.view === 'setup' ||
       s.focusCamera != null ||
       s.popup != null ||
       s.alerts.some((a) => needsAck(a) || (a.severity === 'alarm' && !isDismissed(a, s.dismissedAlerts))),

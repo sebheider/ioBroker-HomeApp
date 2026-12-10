@@ -43,6 +43,37 @@ const newToken = () => crypto.randomBytes(TOKEN_BYTES).toString('hex');
  */
 export const refreshSeconds = (v, fallback) => clampNumber(v, REFRESH_MIN, REFRESH_MAX, fallback);
 
+/**
+ * Optional systems the setup assistant of the frontend asks for (client lib/setupGuide.ts, SystemId); the
+ * choice is remembered so a restarted assistant starts from it.
+ */
+export const SETUP_SYSTEMS = Object.freeze([
+  'pv',
+  'weather',
+  'mower',
+  'ventilation',
+  'waste',
+  'cameras',
+  'alerts',
+  'pushover',
+  'printer',
+  'spotify',
+  'kiosk',
+]);
+
+/**
+ * The `setup` section: whether the setup assistant was completed (or skipped), when, and the chosen systems.
+ * @param {unknown} [value] stored or submitted section
+ * @returns {{completed: boolean, completedAt: string|null, systems: string[]}}
+ */
+export function sanitizeSetup(value) {
+  const input = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  const completedAt =
+    typeof input.completedAt === 'string' && !Number.isNaN(Date.parse(input.completedAt)) ? input.completedAt.slice(0, 40) : null;
+  const systems = Array.isArray(input.systems) ? [...new Set(input.systems.filter((id) => SETUP_SYSTEMS.includes(id)))] : [];
+  return { completed: input.completed === true, completedAt, systems };
+}
+
 /** Default `app` section: name, language and the camera pop-ups. */
 const appDefaults = () => ({
   name: '', // empty = the localized default name of the frontend ("Home")
@@ -137,4 +168,6 @@ export const defaults = () => ({
   customDashboard: sanitizeDashboard(), // freely designable start page (widgets in a grid), see dashboard.js
   // external modules: { <id>: { enabled, settings } }, the packages live in the modules folder, see extensions.js
   extensions: {},
+  // setup assistant of the frontend: opens by itself on the first start until it was completed or skipped
+  setup: sanitizeSetup(),
 });

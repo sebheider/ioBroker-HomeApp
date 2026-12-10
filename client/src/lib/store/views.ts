@@ -15,6 +15,8 @@ const VIEWS = [
   'mower',
   'radar',
   'settings',
+  // setup assistant (outside the navigation, like the settings)
+  'setup',
 ] as const;
 /** A built-in page. */
 export type BuiltinView = (typeof VIEWS)[number];

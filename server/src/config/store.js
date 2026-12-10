@@ -29,7 +29,7 @@ import { sanitizeWaste } from '../waste.js';
 import { sanitizeWeather } from '../weather.js';
 import { writeFileAtomic } from '../util/fs.js';
 import { isObj, merge } from '../util/object.js';
-import { CONFIG_VERSION, defaults, sanitizeAppSettings } from './defaults.js';
+import { CONFIG_VERSION, defaults, sanitizeAppSettings, sanitizeSetup } from './defaults.js';
 import { buildEffective, collectStateIds, maskSecrets } from './effective.js';
 import { migrateConfig } from './migrate.js';
 import { CONFIG_FILE, DATA_DIR } from './paths.js';
@@ -50,6 +50,7 @@ const LOAD_SANITIZERS = [
   ['ventilation', sanitizeVentilation],
   ['pushover', sanitizePushover],
   ['modules', sanitizeModules],
+  ['setup', sanitizeSetup],
 ];
 
 /** Sections cleaned whenever the settings editor saves (the `app` section: see sanitizeAppSettings). */
@@ -65,6 +66,7 @@ const SAVE_SANITIZERS = [
   ['weather', sanitizeWeather],
   ['alerts', sanitizeAlerts],
   ['layouts', sanitizeLayouts],
+  ['setup', sanitizeSetup],
 ];
 
 /**

@@ -51,6 +51,7 @@ const Dashboard = lazy(() => import('./views/Dashboard').then((m) => ({ default:
 const EnergyView = lazy(() => import('./views/Energy').then((m) => ({ default: m.EnergyView })));
 const WeatherView = lazy(() => import('./views/Weather').then((m) => ({ default: m.WeatherView })));
 const SettingsView = lazy(() => import('./views/Settings').then((m) => ({ default: m.SettingsView })));
+const SetupView = lazy(() => import('./views/Setup').then((m) => ({ default: m.SetupView })));
 const PrinterView = lazy(() => import('./views/Printer').then((m) => ({ default: m.PrinterView })));
 const SpotifyView = lazy(() => import('./views/Spotify').then((m) => ({ default: m.SpotifyView })));
 const RadarView = lazy(() => import('./views/Radar').then((m) => ({ default: m.RadarView })));
@@ -226,6 +227,8 @@ function Page({ view }: { view: View }) {
       return <RadarView />;
     case 'settings':
       return <SettingsView />;
+    case 'setup':
+      return <SetupView />;
   }
 }
 
@@ -236,6 +239,33 @@ function readSession(key: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** sessionStorage write that tolerates blocked storage. */
+function writeSession(key: string, value: string) {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    /* storage blocked: the effect only lasts until the next reload */
+  }
+}
+
+/** sessionStorage key: the setup assistant was offered in this tab. */
+const SETUP_OFFERED_KEY = 'homeapp.setupOffered';
+
+/**
+ * First start: opens the setup assistant once per browser session for an administrator until it was
+ * completed or skipped. Not on wall displays in kiosk mode and not when the address names another page.
+ */
+function useFirstStartSetup(ready: boolean) {
+  const pending = useStore((s) => s.config?.setup?.completed === false);
+  const admin = useStore((s) => s.access.admin);
+  const kiosk = useStore((s) => s.display.kiosk);
+  useEffect(() => {
+    if (!ready || !pending || !admin || kiosk || readSession(SETUP_OFFERED_KEY) === '1') return;
+    writeSession(SETUP_OFFERED_KEY, '1');
+    if (!viewFromHash()) useStore.getState().setView('setup');
+  }, [ready, pending, admin, kiosk]);
 }
 
 /** sessionStorage key: the demo hint was dismissed in this tab. */
@@ -354,6 +384,7 @@ export default function App() {
   useEffect(() => {
     void boot();
   }, [boot]);
+  useFirstStartSetup(ready);
   // apply the theme to <html> and the browser chrome colour
   useEffect(() => {
     document.documentElement.lang = locale;

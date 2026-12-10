@@ -1,6 +1,7 @@
 /**
  * Reading the waste collection calendar: download an iCalendar (ICS, RFC 5545) and parse it into pickups
- * `{date: 'YYYY-MM-DD', summary}`.
+ * `{date: 'YYYY-MM-DD', summary, description?, categories?, location?}`. Calendars name the kind of waste in
+ * different properties, so every one that may hold it is kept (see kinds.js, `field`).
  *
  * Only what pickup calendars of disposal companies use is supported: all-day and timed events, simple
  * repeat rules, exceptions and cancelled events. Nested components (alarms, time zone definitions) are
@@ -15,8 +16,10 @@ const MAX_EVENTS = 2000;
 const MAX_RULE_STEPS = 100000;
 /** Repeating events are expanded this many days ahead by default (two years). */
 const DEFAULT_HORIZON_DAYS = 730;
-/** Longest pickup name kept. */
+/** Longest pickup name kept (also for description, categories and location). */
 const MAX_SUMMARY_LENGTH = 120;
+/** Properties besides SUMMARY that may name the kind of waste, and the pickup field each is stored in. */
+const TEXT_PROPERTIES = { DESCRIPTION: 'description', CATEGORIES: 'categories', LOCATION: 'location' };
 /** A calendar server that does not answer within this time counts as unreachable. */
 const FETCH_TIMEOUT_MS = 20000;
 
@@ -119,11 +122,13 @@ export function parseIcs(text, { until = addDays(dayKey(new Date()), DEFAULT_HOR
     } else if (name === 'END') {
       if (event && depth) depth--;
       else if (event && component === 'VEVENT') {
+        const texts = Object.fromEntries(Object.values(TEXT_PROPERTIES).flatMap((field) => (event[field] ? [[field, event[field]]] : [])));
         for (const date of eventDays(event, until)) {
-          const key = `${date}|${event.summary}`;
+          // two entries of a day are the same pickup only if all their texts match
+          const key = JSON.stringify([date, event.summary, texts]);
           if (seen.has(key)) continue;
           seen.add(key);
-          pickups.push({ date, summary: event.summary });
+          pickups.push({ date, summary: event.summary, ...texts });
         }
         event = null;
       }
@@ -135,10 +140,14 @@ export function parseIcs(text, { until = addDays(dayKey(new Date()), DEFAULT_HOR
   return pickups.sort((a, b) => a.date.localeCompare(b.date) || a.summary.localeCompare(b.summary)).slice(-MAX_EVENTS);
 }
 
+/** A TEXT value as one trimmed line of at most MAX_SUMMARY_LENGTH characters. */
+const textValue = (value) => unescapeText(value).replace(/\s+/g, ' ').trim().slice(0, MAX_SUMMARY_LENGTH);
+
 /** Stores one property of a VEVENT that matters for pickups. */
 function readProperty(event, name, value) {
   if (name === 'DTSTART') event.start = parseDay(value);
   else if (name === 'SUMMARY') event.summary = unescapeText(value).trim().slice(0, MAX_SUMMARY_LENGTH);
+  else if (name in TEXT_PROPERTIES) event[TEXT_PROPERTIES[name]] = textValue(value);
   else if (name === 'RRULE') event.rrule = value.trim();
   else if (name === 'STATUS') event.status = value.trim().toUpperCase();
   else if (name === 'EXDATE') for (const v of value.split(',')) event.exdates.add(parseDay(v));

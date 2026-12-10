@@ -37,7 +37,11 @@ import type {
   VentilationData,
   WasteData,
   WasteDay,
+  WasteEntry,
+  WasteField,
+  WasteFile,
   WasteItem,
+  WasteRule,
 } from './types';
 
 /** Path relative to the adapter's web-extension mount point (leading slashes of `path` are ignored). */
@@ -101,14 +105,29 @@ export interface Access {
   admin: boolean;
 }
 
-/** Result of checking a waste calendar address. */
+/**
+ * A waste calendar as the settings page sees it before saving: the address (`url`) or uploaded file
+ * (`file`), its dates under the unsaved assignment and the entries of every field to assign.
+ */
 export interface WastePreview {
-  url: string;
+  url?: string;
+  file?: WasteFile;
   count: number;
   upcoming: number;
   last: string | null;
   kinds: WasteItem[];
   next: WasteDay[];
+  entries: Record<WasteField, WasteEntry[]>;
+}
+
+/** What the waste preview evaluates: source, address or file, the assignment; `fresh` downloads again. */
+export interface WastePreviewRequest {
+  source: 'url' | 'file';
+  url?: string;
+  file?: WasteFile | null;
+  field?: WasteField;
+  mapping?: WasteRule[];
+  fresh?: boolean;
 }
 
 /** Live preview of the pop-up schedule rules. */
@@ -138,7 +157,11 @@ export const api = {
   kioskAgents: () => request<{ agents: KioskAgent[] }>('/api/kiosk'),
   waste: () => request<WasteData>('/api/waste'),
   wasteRefresh: () => request<WasteData>('/api/waste/refresh', { method: 'POST' }),
-  wastePreview: (url: string) => request<WastePreview>('/api/waste/preview', { method: 'POST', body: JSON.stringify({ url }) }),
+  wastePreview: (preview: WastePreviewRequest) =>
+    request<WastePreview>('/api/waste/preview', { method: 'POST', body: JSON.stringify(preview) }),
+  /** Uploads a calendar file; it replaces the calendar once the settings are saved with the returned `file`. */
+  wasteImport: (name: string, content: string) =>
+    request<WastePreview & { file: WasteFile }>('/api/waste/import', { method: 'POST', body: JSON.stringify({ name, content }) }),
   pushoverStatus: () => request<PushoverStatus>('/api/pushover'),
   /** Sends a test message with the (unsaved) settings; empty keys = the stored ones. */
   pushoverTest: (cfg: PushoverConfig) => request<{ ok: boolean }>('/api/pushover/test', { method: 'POST', body: JSON.stringify(cfg) }),

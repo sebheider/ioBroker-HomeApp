@@ -44,7 +44,17 @@ export type {
 } from './types/spotify';
 export type { Severity, AlertOp, AlertRule, ActiveAlert, PushEvent, PushPriority, PushoverConfig, PushoverStatus } from './types/alerts';
 export type { KioskConfig, KioskAgent, RadarTarget, RadarFrame } from './types/kiosk';
-export type { WasteConfig, WasteItem, WasteDay, WasteData } from './types/waste';
+export type {
+  WasteConfig,
+  WasteEntry,
+  WasteField,
+  WasteFile,
+  WasteItem,
+  WasteKindChoice,
+  WasteDay,
+  WasteData,
+  WasteRule,
+} from './types/waste';
 export type { VentilationRoom, VentilationConfig, VentilationRoomState, VentilationData } from './types/ventilation';
 export type { EnergyConfig, WeatherConfig, LayoutPage, GroupMode, PageLayout, AppConfig } from './types/config';
 export type { StateEntry, Status, ObjectHit, Series } from './types/server';

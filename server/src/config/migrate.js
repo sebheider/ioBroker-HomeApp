@@ -9,6 +9,8 @@
  *     chosen by hand in the settings (listed in `userSet`), so only such a hand-picked demo mode stays.
  *   - `userSet`: the fields set by hand over the environment defaults of the standalone server.
  *   - `homeassistant`: the removed Home Assistant integration.
+ * Files written before the setup assistant existed get a `setup` section: an installation that already has
+ * rooms or devices counts as set up, so the assistant does not open by itself there.
  */
 import { isObj } from '../util/object.js';
 
@@ -25,6 +27,11 @@ export function migrateConfig(loaded) {
   if (isObj(loaded.iobroker) && loaded.demo === undefined) {
     const chosenByHand = Array.isArray(loaded.userSet) && loaded.userSet.includes('iobroker.mode');
     loaded.demo = loaded.iobroker.mode === 'demo' && chosenByHand;
+    changed = true;
+  }
+  const hasHome = ['rooms', 'devices'].some((key) => Array.isArray(loaded[key]) && loaded[key].length > 0);
+  if (!isObj(loaded.setup) && hasHome) {
+    loaded.setup = { completed: true, completedAt: null, systems: [] };
     changed = true;
   }
   for (const key of OBSOLETE_SECTIONS) {

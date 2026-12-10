@@ -9,23 +9,25 @@
 import { listText, tr } from '../i18n/index.js';
 import { DEFAULT_REMIND_FROM, DEFAULT_REMIND_UNTIL, toMinutes } from './config.js';
 import { addDays, dayKey, dayStart } from './dates.js';
-import { wasteKind } from './kinds.js';
+import { classify, compileRules } from './kinds.js';
 
 const MINUTE_MS = 60 * 1000;
 
 /**
- * Groups pickups by day; every kind appears once per day.
+ * Groups pickups by day; every kind appears once per day. Entries the user ignores are left out.
  * @param {{date: string, summary: string}[]} events pickups, sorted by date
  * @param {string[]} [hidden] kind keys that are left out
+ * @param {ReturnType<typeof compileRules>} [compiled] the user's assignment of entries to kinds
  * @returns {{date: string, items: {summary: string, key: string, label: string, color: string}[]}[]}
  */
-export function groupByDay(events, hidden = []) {
+export function groupByDay(events, hidden = [], compiled = compileRules()) {
   const days = new Map();
   for (const event of events) {
-    const kind = wasteKind(event.summary);
-    if (hidden.includes(kind.key)) continue;
+    const kind = classify(event, compiled);
+    if (!kind || hidden.includes(kind.key)) continue;
     const items = days.get(event.date) ?? [];
-    if (!items.some((item) => item.key === kind.key)) items.push({ summary: event.summary, ...kind });
+    const { text, ...rest } = kind;
+    if (!items.some((item) => item.key === kind.key)) items.push({ summary: text, ...rest });
     days.set(event.date, items);
   }
   return [...days].map(([date, items]) => ({ date, items }));

@@ -6,6 +6,7 @@ import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Copy, Trash2 } from 'lucide-react';
 import { appPath } from '../../lib/api';
 import type { AppConfig, Device, PopupSize, Room } from '../../lib/types';
+import type { SettingsArea } from '../../lib/setupGuide';
 import { Toggle } from '../../components/ui';
 import { useStore } from '../../lib/store';
 import { useMounted, useTimeouts } from '../hooks';
@@ -18,6 +19,8 @@ export interface TabProps {
   webhookToken: string;
   /** Secret of the kiosk agents' report address (POST /api/kiosk/report). */
   kioskToken?: string;
+  /** Opens another settings area (links of the explanations; missing outside the settings page). */
+  openTab?: (area: SettingsArea) => void;
 }
 
 /* ------------------------------------------------------------ draft helpers */

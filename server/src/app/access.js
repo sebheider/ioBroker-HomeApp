@@ -20,6 +20,7 @@ export const ADMIN_ROUTES = Object.freeze([
   ['GET', /^\/api\/iobroker\/search$/],
   ['POST', /^\/api\/pushover\/test$/],
   ['POST', /^\/api\/waste\/preview$/],
+  ['POST', /^\/api\/waste\/import$/],
   ['GET', /^\/api\/spotify\/(login|callback)$/],
   ['POST', /^\/api\/spotify\/logout$/],
 ]);

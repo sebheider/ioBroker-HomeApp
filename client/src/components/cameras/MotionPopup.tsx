@@ -179,7 +179,7 @@ function MotionPopupLayer({
           </div>
           <div className="min-w-0 flex-1">
             <div className={`font-semibold leading-tight truncate ${centered ? 'text-lg' : ''}`}>
-              {MOTION_LABEL[kind]}: {popup.name}
+              {t(MOTION_LABEL[kind])}: {popup.name}
             </div>
             <div className="text-xs text-muted">
               {popup.source} · {new Date(popup.ts).toLocaleTimeString(intlLocale())}

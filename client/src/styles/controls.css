@@ -182,8 +182,16 @@
   border-color: #7c5cff;
   box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.25);
 }
-.field option {
-  color: #111;
+/* The open list of a select is drawn by the browser in the page's colour scheme; opaque theme colours keep
+   the options readable in the dark and the light design. */
+.field option,
+.field optgroup {
+  background-color: var(--bg2);
+  color: var(--fg);
+}
+.field option:checked {
+  background-color: #7c5cff;
+  color: #fff;
 }
 label.lbl {
   display: block;

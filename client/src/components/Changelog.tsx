@@ -98,8 +98,9 @@ export function ChangelogDialog() {
 
   useEffect(() => {
     const seen = localStorage.getItem(SEEN_KEY);
-    // not on the very first visit, only after an update
-    if (seen && seen !== VERSION) show(true);
+    // not on the very first visit, only after an update – and not over the setup assistant of an unconfigured app
+    const setupPending = useStore.getState().config?.setup?.completed === false;
+    if (seen && seen !== VERSION && !setupPending) show(true);
     localStorage.setItem(SEEN_KEY, VERSION);
   }, []);
 

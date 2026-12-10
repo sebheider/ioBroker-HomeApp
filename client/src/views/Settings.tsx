@@ -56,33 +56,17 @@ import { PushoverTab } from './settings/PushoverTab';
 import { ModulesTab } from './settings/ModulesTab';
 import { HelpTab } from './settings/HelpTab';
 import { t, intlLocale } from '../lib/i18n';
+import { AREA_LABELS, type SettingsArea } from '../lib/setupGuide';
+import { GuideBox } from './settings/Guide';
 
-type Tab =
-  | 'modules'
-  | 'connection'
-  | 'devices'
-  | 'rooms'
-  | 'layout'
-  | 'scenes'
-  | 'cameras'
-  | 'printer'
-  | 'spotify'
-  | 'energy'
-  | 'weather'
-  | 'alerts'
-  | 'display'
-  | 'general'
-  | 'kiosk'
-  | 'waste'
-  | 'ventilation'
-  | 'pushover'
-  | 'help';
+/** A settings area (the ids are shared with the explanations of lib/setupGuide.ts). */
+type Tab = SettingsArea;
 
 /** Tabs in display order with their components. */
 const TABS: { id: Tab; label: string; group: string; description: string; icon: LucideIcon; Component: ComponentType<TabProps> }[] = [
   {
     id: 'display',
-    label: 'common.displayControls',
+    label: AREA_LABELS.display,
     group: 'settings.everydayUse',
     description: 'settings.designAnimationDetailMenuKiosk',
     icon: MonitorSmartphone,
@@ -90,7 +74,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'layout',
-    label: 'settings.pagesOrder',
+    label: AREA_LABELS.layout,
     group: 'settings.everydayUse',
     description: 'settings.groupLightsAndClimateSort',
     icon: LayoutList,
@@ -98,7 +82,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'alerts',
-    label: 'common.notifications',
+    label: AREA_LABELS.alerts,
     group: 'settings.everydayUse',
     description: 'settings.configureAlertsAndNotices',
     icon: Bell,
@@ -106,7 +90,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'pushover',
-    label: 'settings.pushoverPhone',
+    label: AREA_LABELS.pushover,
     group: 'settings.everydayUse',
     description: 'settings.pushNotificationsOnYourPhone',
     icon: BellRing,
@@ -114,7 +98,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'rooms',
-    label: 'common.rooms',
+    label: AREA_LABELS.rooms,
     group: 'settings.myHome',
     description: 'settings.nameRoomsAssignFloorsAnd',
     icon: LayoutGrid,
@@ -122,7 +106,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'devices',
-    label: 'common.devices',
+    label: AREA_LABELS.devices,
     group: 'settings.myHome',
     description: 'settings.findDevicesMapDatapointsAnd',
     icon: Plug,
@@ -130,7 +114,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'scenes',
-    label: 'common.scenes',
+    label: AREA_LABELS.scenes,
     group: 'settings.myHome',
     description: 'settings.runSeveralActionsWithOne',
     icon: Sparkles,
@@ -138,7 +122,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'cameras',
-    label: 'settings.camerasPopUps',
+    label: AREA_LABELS.cameras,
     group: 'settings.features',
     description: 'settings.configureCamerasMotionDetectionPreviews',
     icon: Camera,
@@ -146,7 +130,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'printer',
-    label: 'common.n3dPrinter',
+    label: AREA_LABELS.printer,
     group: 'settings.features',
     description: 'settings.connectOctoprintOrBambuLab',
     icon: Printer3d,
@@ -154,7 +138,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'spotify',
-    label: 'common.spotify',
+    label: AREA_LABELS.spotify,
     group: 'settings.features',
     description: 'settings.connectASpotifyAccountChoose',
     icon: Music,
@@ -162,7 +146,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'weather',
-    label: 'common.weather',
+    label: AREA_LABELS.weather,
     group: 'settings.features',
     description: 'settings.configureTheLocationWeatherStation',
     icon: CloudSun,
@@ -170,7 +154,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'waste',
-    label: 'common.wasteCollection',
+    label: AREA_LABELS.waste,
     group: 'settings.features',
     description: 'settings.subscribeToACollectionCalendar',
     icon: Trash2,
@@ -178,7 +162,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'ventilation',
-    label: 'common.ventilation',
+    label: AREA_LABELS.ventilation,
     group: 'settings.features',
     description: 'settings.ventilationAdviceBasedOnHumidity',
     icon: Fan,
@@ -186,7 +170,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'kiosk',
-    label: 'common.kioskSensors',
+    label: AREA_LABELS.kiosk,
     group: 'settings.features',
     description: 'settings.ld2410PresenceRadarLightSensor',
     icon: Radar,
@@ -194,7 +178,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'energy',
-    label: 'common.pvSystem',
+    label: AREA_LABELS.energy,
     group: 'settings.features',
     description: 'settings.mapSolarBatteryGridAnd',
     icon: Zap,
@@ -202,7 +186,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'general',
-    label: 'settings.generalApp',
+    label: AREA_LABELS.general,
     group: 'settings.system',
     description: 'settings.appNameVersionReleaseNotes',
     icon: Info,
@@ -210,7 +194,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'modules',
-    label: 'common.modules',
+    label: AREA_LABELS.modules,
     group: 'settings.system',
     description: 'settings.disableBuiltInModulesInstall',
     icon: Puzzle,
@@ -218,7 +202,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'connection',
-    label: 'common.connectionsAccess',
+    label: AREA_LABELS.connection,
     group: 'settings.system',
     description: 'settings.configureTheDataSourceAnd',
     icon: Network,
@@ -226,7 +210,7 @@ const TABS: { id: Tab; label: string; group: string; description: string; icon: 
   },
   {
     id: 'help',
-    label: 'settings.helpTitle',
+    label: AREA_LABELS.help,
     group: 'settings.system',
     description: 'settings.gettingStartedTipsFrequentlyAsked',
     icon: LifeBuoy,
@@ -428,17 +412,17 @@ export function SettingsView() {
     }
   };
 
-  const props: TabProps = { draft, setDraft, webhookToken, kioskToken };
-  const active = TABS.find((t) => t.id === tab)!;
-  // "Display & controls" only affects this browser and stays open to everybody
-  const readOnly = !access.admin && tab !== 'display';
-  const Active = active.Component;
-  const matches = searchTabs(query);
   // a new area starts at the top of the page, where the picker shows which one is open
   const pickTab = (next: Tab) => {
     setTab(next);
     document.querySelector('main')?.scrollTo({ top: 0 });
   };
+  const props: TabProps = { draft, setDraft, webhookToken, kioskToken, openTab: pickTab };
+  const active = TABS.find((t) => t.id === tab)!;
+  // "Display & controls" only affects this browser and stays open to everybody
+  const readOnly = !access.admin && tab !== 'display';
+  const Active = active.Component;
+  const matches = searchTabs(query);
   return (
     <div>
       <PageHeader title={t('common.settings')} subtitle={t('settings.yourHomeAndYourInterface')}>
@@ -496,6 +480,12 @@ export function SettingsView() {
             <p className="text-xs text-muted mt-2">
               {tab === 'display' ? t('settings.thisDeviceOnlyChangesTake') : t('settings.allDevicesClickSaveTo')}
             </p>
+            {/* purpose, kind, prerequisites and what builds on this area (lib/setupGuide.ts) */}
+            {tab !== 'help' && (
+              <div className="mt-3">
+                <GuideBox area={tab} draft={draft} onOpen={pickTab} />
+              </div>
+            )}
           </div>
           <fieldset disabled={saving || readOnly} className="min-w-0">
             <Active {...props} />
