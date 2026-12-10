@@ -4,7 +4,7 @@
 
 ioBroker HomeApp is an integrated smart-home app delivered as an **ioBroker.web extension**. Its interface, API and integrations run inside the web adapter: the browser uses the normal ioBroker web login, and HomeApp reads, subscribes and writes the ioBroker states directly through the web adapter. There is no separate server, HTTP port, Docker container or ioBroker login to configure.
 
-The project is based on [HomeApp Generic](https://github.com/sebheider/homeapp-generic) and keeps its integrated backend for device control, discovery, history, alerts, cameras, weather, Spotify, printers, lawn mower, kiosk sensors and external modules. All integrations besides ioBroker itself are optional.
+HomeApp started out as a standalone smart-home app with its own server and was migrated to run as an extension of the ioBroker web adapter. It keeps its integrated backend for device control, discovery, history, alerts, cameras, weather, Spotify, printers, lawn mower, kiosk sensors and external modules. All integrations besides ioBroker itself are optional.
 
 ## Features
 
@@ -128,4 +128,4 @@ git push origin main v1.0.1 # the command prints the exact line
 
 ## License and origin
 
-MIT. The UI and backend originate from [HomeApp Generic](https://github.com/sebheider/homeapp-generic); this repository packages that app as a native ioBroker web extension.
+MIT. HomeApp was originally developed as a standalone app with its own server and has since been migrated to a native ioBroker web extension. It was developed with the help of AI tools.
