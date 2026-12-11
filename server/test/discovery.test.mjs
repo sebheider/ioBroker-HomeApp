@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { discover } from '../src/discovery.js';
+import { applyScope, discoveryScopes, normalizeScope } from '../src/discovery/scope.js';
 import { objects, read } from './fixtures/discovery-objects.mjs';
 import { fakeAdapter, settle } from './fixtures/fake-adapter.mjs';
 import { IoBrokerSource } from '../src/iobroker.js';
@@ -530,4 +531,57 @@ test('discovery readiness waits for all metadata views and tolerates empty views
   assert.equal(source.discoveryObjects.has('enum.rooms.office'), true);
   assert.equal(source.discoveryObjects.get('enum.rooms.office').type, 'enum');
   assert.equal(source.error, null);
+});
+
+test('a scope limits the proposal to object folders, rooms and functions', async () => {
+  const withEnums = new Map([
+    ...objects,
+    ['hm-rpc.0.THERM1', { type: 'device', common: { name: 'Heizung Küche' } }],
+    [
+      'enum.rooms.kitchen',
+      { type: 'enum', common: { name: { de: 'Küche', en: 'Kitchen' }, members: ['hm-rpc.0.THERM1', 'hue.0.Esstisch'] } },
+    ],
+    ['enum.rooms.empty', { type: 'enum', common: { name: 'Leer', members: [] } }],
+    ['enum.functions.light', { type: 'enum', common: { name: 'Licht', members: ['hue.0.Esstisch.on', 'hue.0.Stehlampe.on'] } }],
+  ]);
+  const full = await discover(withEnums, read);
+  assert.equal(applyScope(full, withEnums, normalizeScope({})), full, 'an empty scope keeps everything');
+
+  const hue = applyScope(full, withEnums, normalizeScope({ folders: ['hue.0'] }));
+  assert.ok(hue.devices.length > 0);
+  assert.ok(hue.devices.every((d) => Object.values(d.states).some((id) => id.startsWith('hue.0.'))));
+  assert.equal(hue.energy, null);
+  assert.equal(hue.weather, null);
+  assert.deepEqual(
+    hue.rooms.map((r) => r.id),
+    [...new Set(hue.devices.map((d) => d.room))].sort(),
+  );
+  assert.ok(hue.scenes.every((s) => s.actions.every((a) => a.state.startsWith('hue.0.'))));
+  assert.ok(full.devices.length > hue.devices.length);
+
+  const kitchen = applyScope(full, withEnums, normalizeScope({ rooms: ['enum.rooms.kitchen'] }));
+  assert.deepEqual(kitchen.devices.map((d) => d.id).sort(), [
+    'auto_hm_rpc_0_therm1_1_humidity',
+    'auto_hm_rpc_0_therm1_1_set_point_temperature',
+    'auto_hue_0_esstisch_bri',
+  ]);
+  // the kinds narrow each other: kitchen and lights
+  const kitchenLights = applyScope(full, withEnums, normalizeScope({ rooms: ['enum.rooms.kitchen'], functions: ['enum.functions.light'] }));
+  assert.deepEqual(
+    kitchenLights.devices.map((d) => d.states.power),
+    ['hue.0.Esstisch.on'],
+  );
+  assert.equal(applyScope(full, withEnums, normalizeScope({ rooms: ['enum.rooms.empty'] })).devices.length, 0);
+  assert.equal(normalizeScope({ folders: ['', 3, ' hue.0 '], rooms: 'x' }).folders[0], 'hue.0');
+
+  const scopes = discoveryScopes(withEnums, 'en');
+  assert.deepEqual(
+    scopes.rooms.map((r) => [r.id, r.name, r.count]),
+    [['enum.rooms.kitchen', 'Kitchen', 6]],
+  );
+  assert.deepEqual(scopes.functions, [{ id: 'enum.functions.light', name: 'Licht', count: 2 }]);
+  const folder = (id) => scopes.folders.find((f) => f.id === id);
+  assert.equal(folder('hue.0').count, [...objects.keys()].filter((id) => id.startsWith('hue.0.')).length);
+  assert.deepEqual(folder('hm-rpc.0.THERM1'), { id: 'hm-rpc.0.THERM1', name: 'Heizung Küche', count: 3 });
+  assert.equal(folder('navimow.0.info').count, 1);
 });

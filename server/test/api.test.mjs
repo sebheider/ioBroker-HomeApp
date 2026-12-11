@@ -400,3 +400,53 @@ test('mayOperate: administrators and members of a group that may write states', 
   assert.equal(await source.mayAccess('system.user.bob', 'object', 'write'), true, 'administrators always may');
   assert.equal(await source.mayAccess('system.user.old', 'state', 'read'), false);
 });
+
+test('the discovery can be limited by a scope and lists what it can be limited to', async (t) => {
+  const objects = new Map([
+    ['hue.0.Lamp.on', { type: 'state', common: { name: 'Lamp', role: 'switch.light' } }],
+    ['zigbee.0.Plug.state', { type: 'state', common: { name: 'Plug', role: 'switch' } }],
+    ['enum.rooms.kitchen', { type: 'enum', common: { name: 'Küche', members: ['zigbee.0.Plug'] } }],
+  ]);
+  const app = express();
+  app.use(express.json());
+  app.use(localizeResponses());
+  registerApiRoutes(app, {
+    store: { isDemo: false },
+    getSource: () => ({ connected: true, discoveryObjects: objects, read: async () => undefined }),
+    discover: async () => ({
+      rooms: [{ id: 'r1' }, { id: 'r2' }],
+      devices: [
+        { id: 'lamp', room: 'r1', states: { power: 'hue.0.Lamp.on' } },
+        { id: 'plug', room: 'r2', states: { power: 'zigbee.0.Plug.state' } },
+      ],
+      energy: null,
+      scenes: [],
+      weather: null,
+      integrations: [],
+    }),
+  });
+  const server = app.listen(0);
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await new Promise((resolve) => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const run = async (scope) =>
+    (
+      await (
+        await fetch(`${base}/api/discovery`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ scope }),
+        })
+      ).json()
+    ).devices.map((d) => d.id);
+
+  assert.deepEqual(await run(undefined), ['lamp', 'plug']);
+  assert.deepEqual(await run({ folders: ['hue.0'] }), ['lamp']);
+  assert.deepEqual(await run({ rooms: ['enum.rooms.kitchen'] }), ['plug']);
+  const scopes = await (await fetch(`${base}/api/discovery/scopes`)).json();
+  assert.deepEqual(
+    scopes.folders.map((f) => f.id),
+    ['hue.0', 'hue.0.Lamp', 'zigbee.0', 'zigbee.0.Plug'],
+  );
+  assert.deepEqual(scopes.rooms, [{ id: 'enum.rooms.kitchen', name: 'Küche', count: 1 }]);
+});

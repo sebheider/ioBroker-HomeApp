@@ -136,6 +136,11 @@ Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
 ### **WORK IN PROGRESS**
 
+#### Added
+
+- **Step-by-step discovery.** The automatic device discovery can be limited to object folders (e.g. `hue.0`), ioBroker rooms and functions before it runs, so large installations are set up part by part; the folder list shows how many devices are set up already, and the scene "All lights off" grows with every part instead of being replaced.
+- **Reset** next to "Discover automatically" removes all rooms, devices and scenes (and the PV / weather station datapoints) from the settings for a fresh start; it becomes final with "Save".
+
 #### Changed
 
 - CI: the GitHub release (release notes, `homeapp-repository.json`, installable package) is created before the package is published on npm; a failing npm publish no longer prevents the release.

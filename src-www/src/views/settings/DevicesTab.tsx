@@ -1,6 +1,6 @@
-/** Settings tab "Geräte": filterable device list with editor and automatic discovery. */
+/** Settings tab "Geräte": filterable device list with editor, automatic discovery and a reset of everything. */
 import { useState } from 'react';
-import { Pencil, Plus, ScanSearch } from 'lucide-react';
+import { Pencil, Plus, RotateCcw, ScanSearch } from 'lucide-react';
 import { useStore } from '../../lib/store';
 import { DEVICE_TYPES } from '../../lib/deviceTypes';
 import { Icon } from '../../lib/icons';
@@ -8,10 +8,12 @@ import type { Device } from '../../lib/types';
 import { DeleteButton, EmptyHint, uid, type TabProps } from './shared';
 import { DeviceEditor } from './DeviceEditor';
 import { DiscoveryDialog } from './DiscoveryDialog';
+import { resetInventory } from '../../lib/discovery';
 import { t } from '../../lib/i18n';
 
 /** Device list with filter, "add" button, editor dialog and discovery dialog. */
 export function DevicesTab({ draft, setDraft }: TabProps) {
+  const toast = useStore((s) => s.toast);
   const [editing, setEditing] = useState<{ device: Device; isNew: boolean } | null>(null);
   const [discovering, setDiscovering] = useState(false);
   const [q, setQ] = useState('');
@@ -27,6 +29,13 @@ export function DevicesTab({ draft, setDraft }: TabProps) {
     const exists = draft.devices.some((x) => x.id === d.id);
     setDraft({ ...draft, devices: exists ? draft.devices.map((x) => (x.id === d.id ? d : x)) : [...draft.devices, d] });
     setEditing(null);
+  };
+
+  /** Removes all rooms, devices and scenes (and the PV / weather station datapoints) from the draft. */
+  const reset = () => {
+    if (!window.confirm(t('settings.devices.resetConfirm'))) return;
+    setDraft(resetInventory(draft));
+    toast(t('settings.devices.resetDoneSaveNow'), 'success');
   };
 
   const addDevice = () =>
@@ -61,6 +70,14 @@ export function DevicesTab({ draft, setDraft }: TabProps) {
           onClick={() => setDiscovering(true)}
         >
           <ScanSearch size={16} /> {t('settings.devices.discoverAutomatically')}
+        </button>
+        <button
+          className="btn"
+          disabled={draft.devices.length + draft.rooms.length + draft.scenes.length === 0}
+          title={t('settings.devices.resetTitle')}
+          onClick={reset}
+        >
+          <RotateCcw size={16} /> {t('settings.devices.reset')}
         </button>
         <button
           className="btn primary"

@@ -13,7 +13,8 @@
  *   POST /api/scenes/:id/run        runs the actions of a scene
  *   GET  /api/history               recorded series (`?ids=a,b&hours=24`)
  *   GET  /api/iobroker/search       datapoint search (`?q=…&limit=30`)
- *   POST /api/discovery             device suggestions from the ioBroker objects
+ *   POST /api/discovery             device suggestions from the ioBroker objects (`{scope}` limits them)
+ *   GET  /api/discovery/scopes      object folders, rooms and functions a discovery can be limited to
  *   GET  /api/iobroker/permissions  which controlled datapoints the user may not write, plus a fix script
  *   GET  /api/alerts                current notifications
  *   POST /api/alerts/ack            acknowledges every notification
@@ -24,6 +25,7 @@
 import { computedText, intlTag } from '../i18n/index.js';
 import { isKioskId } from '../kiosk.js';
 import { clamp } from '../util/number.js';
+import { applyScope, discoveryScopes, normalizeScope } from '../discovery/scope.js';
 import { fail, httpError, jsonRoute } from './respond.js';
 
 /** Time range of `GET /api/history` in hours: default and limits (the history keeps 48 hours). */
@@ -224,19 +226,29 @@ function registerIoBrokerRoutes(app, { store, getSource, userOf, kiosk, discover
     res.json(local.length >= max ? local.slice(0, max) : [...local, ...getSource().search(req.query.q, max - local.length)]);
   });
 
+  /** The full objects (with channels, devices and enums) of a connected ioBroker, freshly loaded. */
+  const discoveryObjects = async () => {
+    const source = getSource();
+    if (store.isDemo || !source.connected) {
+      throw httpError(409, 'api.discoveryNotInDemo');
+    }
+    await source.refreshObjects?.();
+    await source.discoveryReady;
+    return { source, objects: source.discoveryObjects?.size ? source.discoveryObjects : source.objects };
+  };
+
   app.post(
     '/api/discovery',
-    jsonRoute(async () => {
-      const source = getSource();
-      if (store.isDemo || !source.connected) {
-        throw httpError(409, 'api.discoveryNotInDemo');
-      }
-      await source.refreshObjects?.();
-      await source.discoveryReady;
-      // the full objects (with channels, devices and enums) when the source has them
-      const objects = source.discoveryObjects?.size ? source.discoveryObjects : source.objects;
-      return discover(objects, (id) => source.read(id));
+    jsonRoute(async (req) => {
+      const { source, objects } = await discoveryObjects();
+      // `scope` limits the proposal to object folders, rooms and functions (see discovery/scope.js)
+      return applyScope(await discover(objects, (id) => source.read(id)), objects, normalizeScope(req.body?.scope));
     }, 500),
+  );
+
+  app.get(
+    '/api/discovery/scopes',
+    jsonRoute(async (req) => discoveryScopes((await discoveryObjects()).objects, req.locale), 500),
   );
 
   app.get(

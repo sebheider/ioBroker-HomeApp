@@ -182,7 +182,10 @@ export const api = {
   removeExtension: (id: string) => request<{ ok: boolean }>(`/api/extensions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   cameras: () => request<CameraInfo[]>('/api/cameras'),
   /** Scans ioBroker for rooms, devices, scenes, energy and weather datapoints. */
-  discover: () => request<Discovery>('/api/discovery', { method: 'POST' }),
+  /** Device proposal of the discovery; `scope` limits it to object folders, rooms and functions. */
+  discover: (scope?: DiscoveryScope) => request<Discovery>('/api/discovery', { method: 'POST', body: JSON.stringify({ scope }) }),
+  /** What a discovery can be limited to (object folders, ioBroker rooms and functions). */
+  discoveryScopes: () => request<DiscoveryScopes>('/api/discovery/scopes'),
   /** The ioBroker adapters the app takes devices from automatically, with the state of their instances. */
   integrations: () => request<IntegrationsReport>('/api/integrations'),
   /** Which kinds of detection may pop up right now according to the saved rules (server time). */
@@ -325,6 +328,30 @@ export interface FoundIntegration {
   /** Number of matching units (e.g. mowers) and of devices proposed for them. */
   units: number;
   devices: number;
+}
+
+/** Parts of the installation a discovery is limited to; within a kind alternatives, the kinds narrow each other. */
+export interface DiscoveryScope {
+  /** Object id prefixes, e.g. `hue.0` or `zigbee.0.Kitchen`. */
+  folders?: string[];
+  /** Room enums (`enum.rooms.*`). */
+  rooms?: string[];
+  /** Function enums (`enum.functions.*`). */
+  functions?: string[];
+}
+
+/** One entry to limit the discovery to, with the number of datapoints inside. */
+export interface ScopeOption {
+  id: string;
+  name: string;
+  count: number;
+}
+
+/** Answer of `/api/discovery/scopes`. */
+export interface DiscoveryScopes {
+  folders: ScopeOption[];
+  rooms: ScopeOption[];
+  functions: ScopeOption[];
 }
 
 /** Result of the automatic discovery (a proposal, not yet saved). */
