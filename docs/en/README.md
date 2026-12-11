@@ -151,6 +151,8 @@ The app always shows where the data comes from:
 
 Every datapoint belongs to exactly one device. The scene "All lights off" contains lights only; a switch actuator or socket counts as a light when it is assigned to the function "Light" (`enum.functions`) in ioBroker. When a discovery is taken over again, devices that are set up stay unchanged: a discovered device whose datapoints a device already uses is skipped.
 
+**Step by step:** with many devices, limit the discovery before it runs – to object folders (an adapter instance such as `hue.0` or a folder below it such as `zigbee.0.Kitchen`), ioBroker rooms (`enum.rooms`) and functions (`enum.functions`). Several entries of one kind add up (room A or room B), the kinds narrow each other (folder `hue.0` in the room "Kitchen"). The list shows how many devices of a folder are set up already, so you can work through the installation part by part; every run only adds, and the scene "All lights off" grows with the lights of each part. **Reset** next to **Discover automatically** removes all rooms, devices and scenes as well as the datapoints of the PV system and the weather station – for a fresh start; nothing is lost before **Save**.
+
 ### Other manufacturers
 
 - **Standard roles:** the discovery finds devices of any adapter that sets the ioBroker standard roles – lights, switches, thermostats, blinds and sensors, air conditioners (role `level.mode.airconditioner`) and local weather stations (measurements such as `value.temperature`, `value.humidity`, `value.speed.wind`; internet forecasts with a weather icon are not taken as a station).

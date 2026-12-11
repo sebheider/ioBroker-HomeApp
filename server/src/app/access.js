@@ -24,6 +24,7 @@ export const ADMIN_ROUTES = Object.freeze([
   ['POST', /^\/api\/extensions$/],
   ['DELETE', /^\/api\/extensions\/[^/]+$/],
   ['POST', /^\/api\/discovery$/],
+  ['GET', /^\/api\/discovery\/scopes$/],
   ['GET', /^\/api\/iobroker\/search$/],
   ['POST', /^\/api\/pushover\/test$/],
   ['POST', /^\/api\/waste\/preview$/],

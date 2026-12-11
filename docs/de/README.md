@@ -155,6 +155,8 @@ In der App siehst du jederzeit, woher die Daten kommen:
 
 Jeder Datenpunkt gehört zu genau einem Gerät. Die Szene „Alle Lichter aus“ enthält nur Lichter; ein Schaltaktor oder eine Steckdose zählt als Licht, wenn sie in ioBroker der Funktion „Licht“ (`enum.functions`) zugeordnet ist. Beim erneuten Übernehmen einer Gerätesuche bleiben eingerichtete Geräte unverändert: Ein gefundenes Gerät, dessen Datenpunkte schon ein Gerät nutzt, wird übersprungen.
 
+**Schritt für Schritt:** Bei vielen Geräten lässt sich die Gerätesuche vor dem Start eingrenzen – auf Objekt-Ordner (eine Adapterinstanz wie `hue.0` oder einen Ordner darunter wie `zigbee.0.Kueche`), ioBroker-Räume (`enum.rooms`) und Funktionen (`enum.functions`). Mehrere Einträge einer Art ergänzen sich (Raum A oder Raum B), die Arten schränken sich gegenseitig ein (Ordner `hue.0` im Raum „Küche“). Die Liste zeigt, wie viele Geräte eines Ordners schon eingerichtet sind, so arbeitest du die Installation Teil für Teil ab; jeder Lauf ergänzt nur, und die Szene „Alle Lichter aus“ wächst mit den Lichtern jedes Teils. **Zurücksetzen** neben **Automatisch erkennen** entfernt alle Räume, Geräte und Szenen sowie die Datenpunkte von PV-Anlage und Wetterstation – für einen Neuanfang; verloren ist nichts, bevor du **Speichern** drückst.
+
 ### Andere Hersteller
 
 - **Standardrollen:** Die Gerätesuche erkennt Geräte jedes Adapters, der die ioBroker-Standardrollen setzt – Licht, Schalter, Thermostate, Rollläden und Sensoren, Klimaanlagen (Rolle `level.mode.airconditioner`) und lokale Wetterstationen (Messwerte wie `value.temperature`, `value.humidity`, `value.speed.wind`; Internet-Vorhersagen mit Wettersymbol werden nicht als Station übernommen).
