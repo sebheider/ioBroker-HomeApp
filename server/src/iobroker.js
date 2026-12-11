@@ -446,6 +446,31 @@ export class IoBrokerSource extends EventEmitter {
   }
 
   /**
+   * Whether the groups of `userId` grant an operation, as web's socket checks it before every call: an
+   * administrator, or a member of a group with `common.acl[kind][operation]` (e.g. "State permissions → write").
+   * js-controller itself only checks the ACL of the object, and a datapoint without an object or without an ACL
+   * is open to every user there – this is the check of the user's groups that must come first. Without ioBroker
+   * or without a user (development server) true.
+   *
+   * @param {string|undefined} userId e.g. `system.user.anna`
+   * @param {'state'|'object'|'other'} kind
+   * @param {string} operation e.g. `read`, `write`, `list`, `sendto`
+   * @returns {Promise<boolean>}
+   */
+  async mayAccess(userId, kind, operation) {
+    if (!this.#adapter || !userId) {
+      return true;
+    }
+    const groups = await this.#groupsOf(userId);
+    return (
+      isAdministrator(
+        userId,
+        groups.map((group) => group._id),
+      ) || groups.some((group) => group?.common?.acl?.[kind]?.[operation] === true)
+    );
+  }
+
+  /**
    * Whether `userId` may send messages to adapter instances (`sendTo`), as web's socket checks it: an
    * administrator, or a member of a group with "Other permissions -> sendto" (`common.acl.other.sendto`).
    * Without ioBroker or without a user (development server) true.

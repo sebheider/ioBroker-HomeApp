@@ -392,4 +392,11 @@ test('mayOperate: administrators and members of a group that may write states', 
   assert.equal(await source.mayOperate('system.user.old'), false, 'a group without permissions grants nothing');
   assert.equal(await source.mayOperate('system.user.nobody'), false);
   assert.equal(await new IoBrokerSource(null).mayOperate('system.user.viewer'), true, 'without ioBroker everybody may');
+
+  // the same check for any operation, as web's socket does it before a call
+  assert.equal(await source.mayAccess('system.user.viewer', 'state', 'read'), true);
+  assert.equal(await source.mayAccess('system.user.viewer', 'state', 'write'), false);
+  assert.equal(await source.mayAccess('system.user.viewer', 'object', 'read'), false, 'not granted by its group');
+  assert.equal(await source.mayAccess('system.user.bob', 'object', 'write'), true, 'administrators always may');
+  assert.equal(await source.mayAccess('system.user.old', 'state', 'read'), false);
 });

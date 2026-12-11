@@ -38,5 +38,6 @@
   "webComponents.noPermission": "This user has no permission for this datapoint or object",
   "webComponents.noSendTo": "This user may not send messages to adapter instances (group permission “sendto”)",
   "webComponents.notAvailable": "Web components need ioBroker",
-  "webComponents.timeout": "{instance} did not answer in time"
+  "webComponents.timeout": "{instance} did not answer in time",
+  "webComponents.unknownState": "The datapoint {id} does not exist"
 }
