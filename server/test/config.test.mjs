@@ -120,6 +120,32 @@ test('secrets: the Surveillance Station password is write-only and kept when not
   assert.equal(store.raw.surveillance.password, 'new');
 });
 
+test('secrets: the Frigate password is write-only and kept when not sent; the section is cleaned', () => {
+  const store = new ConfigStore();
+  assert.equal(editor(store).frigate.passwordSet, false);
+  const cfg = editor(store);
+  cfg.frigate = {
+    ...cfg.frigate,
+    enabled: true,
+    host: 'https://frigate.local:8971/',
+    username: 'viewer',
+    password: 'typed',
+    instance: 'frigate.0',
+  };
+  store.update(cfg);
+  assert.deepEqual(
+    [store.raw.frigate.host, store.raw.frigate.port, store.raw.frigate.https, store.raw.frigate.password],
+    ['frigate.local', 8971, true, 'typed'],
+  );
+  for (const view of [store.editableConfig(), store.publicConfig()]) {
+    assert.equal(view.frigate.password, undefined, 'never sent to the browser');
+    assert.equal(view.frigate.passwordSet, true);
+  }
+  store.update(editor(store));
+  assert.equal(store.raw.frigate.password, 'typed');
+  assert.equal('passwordSet' in store.raw.frigate, false);
+});
+
 test('unchanged account does not reset the device token', () => {
   const store = new ConfigStore();
   store.setDeviceId('token');

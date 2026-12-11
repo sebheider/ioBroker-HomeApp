@@ -17,6 +17,7 @@ import { EventEmitter } from 'node:events';
 import { sanitizeAlerts } from '../alerts.js';
 import { sanitizeBambu } from '../bambu.js';
 import { sanitizeDashboard } from '../dashboard.js';
+import { sanitizeFrigate } from '../frigate/config.js';
 import { LocalizedError, getServerLocale, sanitizeLanguageSetting } from '../i18n/index.js';
 import { sanitizeKiosk } from '../kiosk.js';
 import { sanitizeLayouts } from '../layouts.js';
@@ -42,6 +43,7 @@ const MAX_ACCOUNT_LENGTH = 100;
 /** Sections cleaned whenever config.json is loaded (older or hand-edited files may lack fields). */
 const LOAD_SANITIZERS = [
   ['customDashboard', sanitizeDashboard],
+  ['frigate', sanitizeFrigate],
   ['octoprint', sanitizeOctoPrint],
   ['bambu', sanitizeBambu],
   ['spotify', sanitizeSpotify],
@@ -55,6 +57,7 @@ const LOAD_SANITIZERS = [
 
 /** Sections cleaned whenever the settings editor saves (the `app` section: see sanitizeAppSettings). */
 const SAVE_SANITIZERS = [
+  ['frigate', sanitizeFrigate],
   ['octoprint', sanitizeOctoPrint],
   ['bambu', sanitizeBambu],
   ['pushover', sanitizePushover],
@@ -75,6 +78,7 @@ const SAVE_SANITIZERS = [
  */
 const EDITOR_SECRETS = [
   ['surveillance', 'password'],
+  ['frigate', 'password'],
   ['octoprint', 'apiKey'],
   ['bambu', 'accessCode'],
   ['pushover', 'user'],

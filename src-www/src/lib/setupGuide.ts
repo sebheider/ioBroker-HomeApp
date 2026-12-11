@@ -251,7 +251,7 @@ export function areaConfigured(area: SettingsArea, draft: AppConfig, status: Sta
     case 'energy':
       return draft.energy.enabled;
     case 'cameras':
-      return draft.surveillance.enabled;
+      return draft.surveillance.enabled || Boolean(draft.frigate?.enabled);
     default:
       return null;
   }
@@ -380,8 +380,8 @@ export const SETUP_STEPS: SetupStep[] = [
   { id: 'weather', title: 'common.weather', intro: 'setup.intro.weather', area: 'weather', system: 'weather' },
   { id: 'mower', title: 'common.lawnMower', intro: 'setup.intro.mower', system: 'mower' },
   { id: 'ventilation', title: 'common.ventilation', intro: 'setup.intro.ventilation', area: 'ventilation', system: 'ventilation' },
-  // the Surveillance Station is connected (and saved) before its cameras can be chosen
-  { id: 'surveillance', title: 'common.surveillanceStation', intro: 'setup.intro.surveillance', area: 'connection', system: 'cameras' },
+  // the camera systems (Surveillance Station, Frigate) are connected (and saved) before their cameras can be chosen
+  { id: 'surveillance', title: 'setup.step.cameraSystems', intro: 'setup.intro.surveillance', area: 'connection', system: 'cameras' },
   { id: 'cameras', title: 'settings.camerasPopUps', intro: 'setup.intro.cameras', area: 'cameras', system: 'cameras' },
   { id: 'waste', title: 'common.wasteCollection', intro: 'setup.intro.waste', area: 'waste', system: 'waste' },
   { id: 'printer', title: 'common.n3dPrinter', intro: 'setup.intro.printer', area: 'printer', system: 'printer' },

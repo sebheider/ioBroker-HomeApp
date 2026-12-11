@@ -8,6 +8,7 @@
 import crypto from 'node:crypto';
 import { sanitizeBambu } from '../bambu.js';
 import { sanitizeDashboard } from '../dashboard.js';
+import { sanitizeFrigate } from '../frigate/config.js';
 import { sanitizeLanguageSetting } from '../i18n/index.js';
 import { sanitizeKiosk } from '../kiosk.js';
 import { sanitizeLayouts } from '../layouts.js';
@@ -136,6 +137,8 @@ export const defaults = () => ({
     eventReasons: '2,3,9', // event "reason" codes that count as normal motion (2 motion, 3 alarm, 9 action rule)
     peopleReasons: '7', // reason codes that count as advanced detection / people (7 analytics)
   },
+  // Frigate NVR: connection (`password` is a secret) and the ioBroker.frigate instance of the detections, see frigate.js
+  frigate: sanitizeFrigate(),
   // 3D printer: kind (`type`), OctoPrint connection (`apiKey` is a secret), overview display and webcam pop-ups, see octoprint.js
   octoprint: sanitizeOctoPrint(),
   // Bambu Lab printer (`octoprint.type: 'bambu'`): LAN connection (`accessCode` is a secret), camera, control, see bambu.js

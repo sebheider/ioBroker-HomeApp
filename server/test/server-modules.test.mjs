@@ -45,6 +45,7 @@ test('push notifications and wake-ups of camera and printer events are worded in
     demo: emitter(),
     kiosk: emitter({ wake: (wake) => wakes.push(wake) }),
     surveillance: emitter({ snapshot: async () => null }),
+    frigate: emitter({ snapshot: async () => null }),
     motion: emitter(),
     alerts: emitter(),
     waste: emitter(),

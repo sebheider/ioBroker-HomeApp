@@ -19,6 +19,8 @@ export interface Status {
     /** How often each event reason code was seen (diagnostics for the people / motion mapping). */
     reasonStats?: Record<string, { count: number; last: number }>;
   };
+  /** Frigate NVR; missing with older servers. */
+  frigate?: { enabled: boolean; connected: boolean; error: string | null; cameras: number };
   /** 3D printer (OctoPrint, Bambu Lab or the demo printer); missing with older servers. */
   printer?: { enabled: boolean; connected: boolean; error: string | null; demo: boolean };
   /** Spotify Connect (or the demo player); missing with older servers. */

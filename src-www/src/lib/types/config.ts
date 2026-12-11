@@ -3,7 +3,7 @@ import type { CustomDashboard } from '../widgets';
 import type { ExtensionConfig } from '../extensions';
 import type { LocalePreference } from '../i18n';
 import type { Device, Room, Scene } from './devices';
-import type { CameraConfig, SurveillanceConfig, PopupPosition, PopupSize, PopupRule } from './cameras';
+import type { CameraConfig, FrigateConfig, SurveillanceConfig, PopupPosition, PopupSize, PopupRule } from './cameras';
 import type { OctoPrintConfig, BambuConfig } from './printer';
 import type { SpotifyConfig } from './spotify';
 import type { AlertRule, PushoverConfig } from './alerts';
@@ -80,6 +80,8 @@ export interface AppConfig {
   /** Installed external modules: enabled state and the admin's settings; missing with older servers. */
   extensions?: Record<string, ExtensionConfig>;
   surveillance: SurveillanceConfig;
+  /** Frigate NVR; missing with older servers. */
+  frigate?: FrigateConfig;
   /** 3D printer (shared settings and OctoPrint connection). */
   octoprint: OctoPrintConfig;
   /** Connection of a Bambu Lab printer (`octoprint.type: 'bambu'`). */

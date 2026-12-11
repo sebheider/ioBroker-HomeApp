@@ -116,11 +116,13 @@ function handleMessage(msg: ServerMessage) {
       useStore.setState({ states: { ...s.states, ...msg.states } });
       break;
     case 'status': {
-      // the Surveillance Station may finish loading its cameras after the page was opened
-      const prev = s.status?.surveillance;
-      const next = msg.status.surveillance;
+      // the Surveillance Station or Frigate may finish loading its cameras after the page was opened
+      const changed = (prev?: { connected: boolean; cameras: number }, next?: { connected: boolean; cameras: number }) =>
+        prev?.connected !== next?.connected || prev?.cameras !== next?.cameras;
+      const before = s.status;
       useStore.setState({ status: msg.status });
-      if (!prev || prev.connected !== next?.connected || prev.cameras !== next?.cameras) void s.refreshCameras();
+      if (!before || changed(before.surveillance, msg.status.surveillance) || changed(before.frigate, msg.status.frigate))
+        void s.refreshCameras();
       break;
     }
     case 'config':

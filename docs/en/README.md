@@ -115,7 +115,7 @@ HomeApp does not talk to your devices itself; it takes all device data from ioBr
 | Ventilation | partly direct, partly adapter | room sensors from ioBroker adapters or a wall display with a CO₂ sensor; outdoor values from the weather |
 | Weather: forecast and rain radar | built into the app | nothing (Open-Meteo, RainViewer) |
 | Weather: own weather station | ioBroker adapter (optional) | e.g. `mqtt` (WeatherMan) or the adapter of your station |
-| Cameras | built into the app | access to the Synology Surveillance Station |
+| Cameras | built into the app | access to the Synology Surveillance Station and/or the address of Frigate; Frigate detections through the `frigate` adapter |
 | 3D printer | built into the app | OctoPrint or Bambu Lab on the network |
 | Spotify | built into the app | Spotify account and a Spotify app of your own (client ID) |
 | Waste collection calendar | built into the app | iCal/webcal address or ICS file |
@@ -191,11 +191,11 @@ The built-in profiles in [`server/src/integrations/profiles`](../../server/src/i
 
 ### Without an ioBroker adapter
 
-HomeApp talks to some services directly: online weather and rain radar (Open-Meteo, RainViewer), Spotify, 3D printers (OctoPrint, Bambu Lab), cameras (Synology Surveillance Station), waste collection calendars (iCal address or uploaded ICS file), Pushover and the kiosk sensors. Their credentials are set in the respective settings; see the table [What needs an ioBroker adapter?](#what-needs-an-iobroker-adapter).
+HomeApp talks to some services directly: online weather and rain radar (Open-Meteo, RainViewer), Spotify, 3D printers (OctoPrint, Bambu Lab), cameras (Synology Surveillance Station, Frigate), waste collection calendars (iCal address or uploaded ICS file), Pushover and the kiosk sensors. Their credentials are set in the respective settings; see the table [What needs an ioBroker adapter?](#what-needs-an-iobroker-adapter).
 
 ## Connection and permissions
 
-HomeApp runs inside the web adapter and uses its connection to ioBroker: it reads and subscribes the states its configuration needs and writes commands directly – there is no ioBroker host, port, user or password to configure. **Settings → Connections & access** contains the data source, the write permission check and the Synology Surveillance Station.
+HomeApp runs inside the web adapter and uses its connection to ioBroker: it reads and subscribes the states its configuration needs and writes commands directly – there is no ioBroker host, port, user or password to configure. **Settings → Connections & access** contains the data source, the write permission check and the camera systems Synology Surveillance Station and Frigate.
 
 ### Data source
 
@@ -232,6 +232,12 @@ Every user logged in at the web adapter may operate the home. The settings for a
 ### Surveillance Station
 
 The Synology Surveillance Station is configured in the same section (host, port, account, two-factor code, motion webhooks). Cameras, previews and pop-ups are set up under **Settings → Cameras & pop-ups**.
+
+### Frigate
+
+A [Frigate](https://frigate.video) NVR is added in the same section: host and port (5000 inside the local network without login, 8971 with user name and password over HTTPS). HomeApp reads the camera list from Frigate, fetches the snapshots (`/api/<camera>/latest.jpg`) and shows the MJPEG live view Frigate renders in the detect resolution in the large view and in the pop-up. The cameras appear next to those of the Surveillance Station; their id starts with `frigate-`.
+
+Motion and people are reported by the ioBroker adapter `frigate`: enter its instance (e.g. `frigate.0`), then `frigate.0.<camera>.motion` and `frigate.0.<camera>.person` (number of people detected) trigger the pop-ups. **Settings → Cameras & pop-ups** takes other datapoints per camera.
 
 ## Languages
 

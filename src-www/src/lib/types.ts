@@ -9,6 +9,7 @@ export type {
   CameraConfig,
   CameraInfo,
   SurveillanceConfig,
+  FrigateConfig,
   PopupPosition,
   PopupSize,
   MotionKind,

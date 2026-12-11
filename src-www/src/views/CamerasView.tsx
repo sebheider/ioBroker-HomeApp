@@ -14,7 +14,7 @@ export function CamerasView() {
   const motion = useStore((s) => s.motion);
   const open = useStore((s) => s.openCamera);
   // only the error text: the whole status object changes with every connection update
-  const survError = useStore((s) => s.status?.surveillance.error);
+  const sourceError = useStore((s) => s.status?.surveillance.error ?? s.status?.frigate?.error ?? null);
   const refreshCameras = useStore((s) => s.refreshCameras);
 
   // always show the current list when the page is opened
@@ -26,10 +26,10 @@ export function CamerasView() {
     <div>
       <PageHeader
         title={t('common.cameras')}
-        subtitle={survError ?? t('cameras.countCamerasMotionEventsAppear', { count: cameras.length })}
+        subtitle={sourceError ?? t('cameras.countCamerasMotionEventsAppear', { count: cameras.length })}
       />
       {cameras.length === 0 ? (
-        <Empty icon={<Camera size={28} />} title={t('cameras.noCamerasFound')} text={t('cameras.connectSynologySurveillanceStationIn')}>
+        <Empty icon={<Camera size={28} />} title={t('cameras.noCamerasFound')} text={t('cameras.connectCameraSystemIn')}>
           <OpenSettingsButton />
         </Empty>
       ) : (

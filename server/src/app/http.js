@@ -92,6 +92,7 @@ export function createApp(ctx, { broadcast, publicDir, wsToken, userOf }) {
     printer: ctx.printer,
     spotify: ctx.spotify,
     surveillance: ctx.surveillance,
+    frigate: ctx.frigate,
     kindPopupAllowed,
     statusPayload: ctx.statusPayload,
     broadcast,
@@ -140,7 +141,7 @@ function createPublicRouter(ctx, localize) {
       return fail(res, 403, 'api.invalidToken');
     }
     const wanted = String(req.params.camera).trim().toLowerCase();
-    const camera = ctx.cameraList().find((c) => c.id === wanted || c.name.toLowerCase() === wanted);
+    const camera = ctx.cameraList().find((c) => c.id.toLowerCase() === wanted || c.name.toLowerCase() === wanted);
     if (!camera && !/^\d+$/.test(wanted)) {
       return fail(res, 404, 'cameras.unknownCamera');
     }

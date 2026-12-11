@@ -6,6 +6,14 @@ import { useStore } from '../../lib/store';
 import { t } from '../../lib/i18n';
 
 /**
+ * Classes of the black frame around a picture. `relative` anchors the overlays, but only when the caller does
+ * not position the frame itself: Tailwind emits `.relative` after `.absolute`, so `relative absolute inset-0`
+ * would end up as a frame only as tall as the picture (a wide camera left the lower part of a tile empty).
+ */
+const frameClass = (className: string) =>
+  `${/\b(absolute|fixed)\b/.test(className) ? '' : 'relative '}bg-black overflow-hidden ${className}`;
+
+/**
  * Picture that refreshes itself every `seconds` from `url` (an address without cache buster).
  * The next frame is loaded in the background and swapped in once it is complete,
  * so the image never flickers. Refreshing pauses while the tab is hidden.
@@ -80,7 +88,7 @@ export function RefreshingImage({
     );
   }
   return (
-    <div className={`relative bg-black overflow-hidden ${className}`}>
+    <div className={frameClass(className)}>
       <img
         src={src}
         alt=""
@@ -193,7 +201,7 @@ export function StreamImage({
 
   if (failed) return <>{fallback}</>;
   return (
-    <div className={`relative bg-black overflow-hidden ${className}`}>
+    <div className={frameClass(className)}>
       {!loaded && <div className="skeleton absolute inset-0" />}
       <img
         ref={ref}

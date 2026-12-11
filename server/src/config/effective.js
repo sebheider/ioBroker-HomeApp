@@ -14,6 +14,7 @@ import { ventilationStateIds } from '../ventilation.js';
 const SECRET_FLAGS = [
   ['surveillance', 'password', 'passwordSet'],
   ['surveillance', 'deviceId', 'deviceIdSet'],
+  ['frigate', 'password', 'passwordSet'],
   ['octoprint', 'apiKey', 'apiKeySet'],
   ['bambu', 'accessCode', 'accessCodeSet'],
   ['spotify', 'refreshToken', 'connected'],
