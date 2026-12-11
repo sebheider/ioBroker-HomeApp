@@ -110,7 +110,7 @@ npm run release -- patch    # or minor, major, an explicit version like 1.2.0-be
 git push origin main v1.0.1 # the command prints the exact line
 ```
 
-`npm run release` turns `### **WORK IN PROGRESS**` into `### x.y.z (date)`, sets the version in all files, adds the English io-package news (add the other ten languages before pushing – the ioBroker repository expects all of them), commits and creates the tag `vx.y.z`. The pushed tag runs the deploy job of `.github/workflows/test-and-release.yml` after the tests: it checks the versions, publishes the package on npm (`ioBroker/testing-action-deploy`), creates the GitHub release with the changelog entry and attaches `homeapp-repository.json` (the ioBroker repository file for update checks) and the installable `iobroker.homeapp-x.y.z.tgz`. Publishing uses npm trusted publishing, without a token: the package settings on npmjs.com must name this repository and the workflow `test-and-release.yml`. Versions with a prerelease part go to the npm tag `next` and are not offered as updates.
+`npm run release` turns `### **WORK IN PROGRESS**` into `### x.y.z (date)`, sets the version in all files, adds the English io-package news (add the other ten languages before pushing – the ioBroker repository expects all of them), commits and creates the tag `vx.y.z`. The pushed tag runs the deploy job of `.github/workflows/test-and-release.yml` after the tests: it checks the versions, builds the interface, creates the GitHub release with the changelog entry and attaches `homeapp-repository.json` (the ioBroker repository file for update checks) and the installable `iobroker.homeapp-x.y.z.tgz`; the package is published on npm last, and a failure of that step does not fail the release. Publishing uses npm trusted publishing, without a token: the package settings on npmjs.com must name this repository and the workflow `test-and-release.yml`. Versions with a prerelease part go to the npm tag `next` and are not offered as updates.
 
 ## Project layout
 
@@ -133,6 +133,12 @@ git push origin main v1.0.1 # the command prints the exact line
 -->
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
+
+### **WORK IN PROGRESS**
+
+#### Changed
+
+- CI: the GitHub release (release notes, `homeapp-repository.json`, installable package) is created before the package is published on npm; a failing npm publish no longer prevents the release.
 
 ### 1.5.0 (2026-12-11)
 

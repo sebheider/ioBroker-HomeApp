@@ -7,14 +7,14 @@
 #   deploy          only for pushed version tags (v1.5.0, v1.5.0-beta.1), after all tests passed:
 #                     1. checks that the tag, the package files, io-package.json and the README changelog agree,
 #                        before anything is published,
-#                     2. builds the interface, publishes the package on npm (js-controller installs
-#                        iobroker.homeapp@<version> from npm) and creates the GitHub release
-#                        (ioBroker/testing-action-deploy),
+#                     2. builds the interface and creates the GitHub release,
 #                     3. sets the release notes to the "### 1.5.0 (…)" entry of the changelog and attaches the
 #                        ioBroker repository file homeapp-repository.json (+ hash), which ioBroker reads from
 #                        https://github.com/<repo>/releases/latest/download/homeapp-repository.json, and the
 #                        installable package iobroker.homeapp-<version>.tgz (with the built interface) for hosts
-#                        without internet access – the automatic "Source code" archives lack the built interface.
+#                        without internet access – the automatic "Source code" archives lack the built interface,
+#                     4. publishes the package on npm (js-controller installs iobroker.homeapp@<version> from
+#                        npm). This last step may fail without failing the release.
 #                   Prerelease versions become GitHub prereleases and use the npm tag "next", so they are never
 #                   served as "latest". Publishing uses npm trusted publishing (no token): the package settings on
 #                   npmjs.com must name this repository and the workflow file test-and-release.yml.
@@ -99,14 +99,21 @@ jobs:
       - name: Check versions
         run: node scripts/release.mjs check --tag "$GITHUB_REF_NAME"
 
-      # installs, builds the interface (src-www/dist is part of the package), publishes on npm with trusted
-      # publishing and creates the GitHub release
-      - uses: ioBroker/testing-action-deploy@v1
-        with:
-          node-version: '24.x'
-          install-command: 'npm ci && npm --prefix src-www ci'
-          build: true
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Install dependencies
+        run: npm ci && npm --prefix src-www ci
+
+      # src-www/dist is part of the package
+      - name: Build the interface
+        run: npm run build
+
+      # the GitHub release does not depend on npm: it is created before the publishing, which may fail
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Release $GITHUB_REF_NAME" --notes "" $flags
 
       # the release gets the changelog entry as notes, the ioBroker repository file and the installable package
       # (the same files as on npm)
@@ -129,3 +136,12 @@ jobs:
           mkdir -p dist-pack
           npm pack --ignore-scripts --pack-destination dist-pack
           gh release upload "$GITHUB_REF_NAME" dist-release/* dist-pack/*.tgz --clobber
+
+      # last step and allowed to fail: the release above is complete without npm (trusted publishing, no token)
+      - name: Publish on npm
+        continue-on-error: true
+        run: |
+          npm install -g npm@11
+          tag=""
+          case "$GITHUB_REF_NAME" in *-*) tag="--tag next" ;; esac
+          npm publish $tag
