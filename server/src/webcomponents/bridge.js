@@ -196,6 +196,9 @@ function settableState(state) {
  * @typedef {object} BridgeRights
  * @property {(userId: string) => Promise<boolean>} isAdministrator administrators are not checked further
  * @property {(userId: string) => Promise<boolean>} maySendTo whether the user may send messages to instances
+ * @property {(userId: string, kind: 'state'|'object', operation: string) => Promise<boolean>} mayAccess whether the
+ *   groups of the user grant an operation (js-controller only checks the ACL of an object, see
+ *   IoBrokerSource#mayAccess)
  */
 
 /**
@@ -294,7 +297,25 @@ export class WebComponentBridge {
   }
 
   /**
-   * Whether the user may read a state or an object, as js-controller decides it (cached for a while).
+   * Whether the groups of the user grant an operation, as web's socket checks it before every call:
+   * js-controller only checks the ACL of the object, and a datapoint without an object or without an ACL is open
+   * to every user there.
+   *
+   * @param {string|undefined} user
+   * @param {'state'|'object'} kind
+   * @param {string} operation `read`, `write` or `list`
+   * @returns {Promise<boolean>}
+   */
+  async #allowed(user, kind, operation) {
+    if (await this.#isAdmin(user)) {
+      return true;
+    }
+    return this.#rights.mayAccess(/** @type {string} */ (user), kind, operation).catch(() => false);
+  }
+
+  /**
+   * Whether the user may read a state or an object: their groups allow it and js-controller does (cached for a
+   * while).
    *
    * @param {'state'|'object'} kind
    * @param {string|undefined} user
@@ -304,6 +325,9 @@ export class WebComponentBridge {
   async #mayRead(kind, user, id) {
     if (await this.#isAdmin(user)) {
       return true;
+    }
+    if (!(await this.#allowed(user, kind, 'read'))) {
+      return false;
     }
     const key = `${kind}\n${user}\n${id}`;
     const known = this.#access.get(key);
@@ -364,6 +388,9 @@ export class WebComponentBridge {
       throw failure(400, 'webComponents.badRequest');
     }
     const adapter = this.#need();
+    if (!(await this.#allowed(user, 'state', 'read'))) {
+      throw failure(403, 'webComponents.noPermission');
+    }
     try {
       return (await adapter.getForeignStateAsync(id, user ? { user } : undefined)) ?? null;
     } catch (err) {
@@ -372,7 +399,8 @@ export class WebComponentBridge {
   }
 
   /**
-   * Writes a state with the rights of the user.
+   * Writes a state with the rights of the user: their groups must allow writing states, and the datapoint must
+   * have an object of the type `state` (js-controller would let anybody write one without an object or ACL).
    *
    * @param {string|undefined} user
    * @param {unknown} id
@@ -383,6 +411,13 @@ export class WebComponentBridge {
       throw failure(400, 'webComponents.badRequest');
     }
     const adapter = this.#need();
+    if (!(await this.#allowed(user, 'state', 'write'))) {
+      throw failure(403, 'webComponents.noPermission');
+    }
+    const obj = await adapter.getForeignObjectAsync(id).catch(() => null);
+    if (obj?.type !== 'state') {
+      throw failure(404, 'webComponents.unknownState', { id });
+    }
     const value = settableState(state);
     try {
       await adapter.setForeignStateAsync(id, value, user ? { user } : undefined);
@@ -403,6 +438,9 @@ export class WebComponentBridge {
       throw failure(400, 'webComponents.badRequest');
     }
     const adapter = this.#need();
+    if (!(await this.#allowed(user, 'object', 'read'))) {
+      throw failure(403, 'webComponents.noPermission');
+    }
     try {
       return sanitizeObject(await adapter.getForeignObjectAsync(id, user ? { user } : undefined));
     } catch (err) {
@@ -427,6 +465,9 @@ export class WebComponentBridge {
     const startkey = typeof start === 'string' ? start.slice(0, MAX_ID_LENGTH) : '';
     const endkey = typeof end === 'string' && end ? end.slice(0, MAX_ID_LENGTH) : '香';
     const adapter = this.#need();
+    if (!(await this.#allowed(user, 'object', 'list'))) {
+      throw failure(403, 'webComponents.noPermission');
+    }
     try {
       const view = await adapter.getObjectViewAsync('system', type, { startkey, endkey }, user ? { user } : undefined);
       const out = {};

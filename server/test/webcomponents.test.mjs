@@ -83,9 +83,17 @@ function fakeAdapter() {
   return adapter;
 }
 
+/** What the groups of the users allow: anna may do everything, viewer may only read, nobody nothing. */
+const GROUP_RIGHTS = {
+  'system.user.anna': { state: ['read', 'write'], object: ['read', 'list'] },
+  'system.user.viewer': { state: ['read'], object: ['read', 'list'] },
+  'system.user.nobody': { state: [], object: [] },
+};
+
 const rights = {
   isAdministrator: async (user) => user === 'system.user.admin',
   maySendTo: async (user) => user === 'system.user.admin',
+  mayAccess: async (user, kind, operation) => user === 'system.user.admin' || Boolean(GROUP_RIGHTS[user]?.[kind]?.includes(operation)),
 };
 
 function bridgeWith(adapter = fakeAdapter()) {
@@ -203,6 +211,22 @@ test('calls run with the rights of the user', async () => {
   assert.deepEqual(adapter.calls.history, [['light.living', { instance: 'history.0', count: 5 }]], 'no user can be smuggled in');
   await assert.rejects(bridge.getHistory('system.user.anna', 'secret.code', {}), (err) => err.status === 403);
   await assert.rejects(bridge.getHistory('system.user.anna', 'light.living', { instance: '../x' }), (err) => err.status === 400);
+});
+
+test('the groups of the user are checked first: js-controller lets anybody write a datapoint without an ACL', async () => {
+  const { bridge, adapter } = bridgeWith();
+  // the fake adapter (like js-controller for a datapoint without ACL) would let the viewer write
+  await assert.rejects(bridge.setState('system.user.viewer', 'light.living', { val: true }), (err) => err.status === 403);
+  assert.deepEqual(await bridge.getState('system.user.viewer', 'light.living'), { val: false, ack: true, ts: 1 });
+  // only datapoints with an object of the type state can be written, also by an administrator
+  await assert.rejects(bridge.setState('system.user.admin', 'light.ghost', { val: true }), (err) => err.status === 404);
+  await assert.rejects(bridge.setState('system.user.admin', 'system.config', { val: true }), (err) => err.status === 404);
+  assert.deepEqual(adapter.calls.writes, []);
+  // a user whose groups grant nothing reads nothing
+  await assert.rejects(bridge.getState('system.user.nobody', 'light.living'), (err) => err.status === 403);
+  await assert.rejects(bridge.getObject('system.user.nobody', 'light.living'), (err) => err.status === 403);
+  await assert.rejects(bridge.objectView('system.user.nobody', 'instance'), (err) => err.status === 403);
+  await assert.rejects(bridge.getHistory('system.user.nobody', 'light.living', {}), (err) => err.status === 403);
 });
 
 test('sendTo needs the sendto right and gives up after a timeout', async () => {

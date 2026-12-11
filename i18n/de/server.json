@@ -38,5 +38,6 @@
   "webComponents.noPermission": "Dieser Benutzer hat keine Berechtigung für diesen Datenpunkt oder dieses Objekt",
   "webComponents.noSendTo": "Dieser Benutzer darf keine Nachrichten an Adapter-Instanzen senden (Gruppenrecht „sendto“)",
   "webComponents.notAvailable": "Web-Komponenten brauchen ioBroker",
-  "webComponents.timeout": "{instance} hat nicht rechtzeitig geantwortet"
+  "webComponents.timeout": "{instance} hat nicht rechtzeitig geantwortet",
+  "webComponents.unknownState": "Den Datenpunkt {id} gibt es nicht"
 }
