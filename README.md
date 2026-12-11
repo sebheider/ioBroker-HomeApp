@@ -142,6 +142,7 @@ Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
 #### Fixed
 
+- **Security:** users who are not ioBroker administrators could still change the settings, the start page and the modules or run the device discovery by writing the address of these functions differently (upper case letters, a trailing slash). The administrator check now covers every spelling the app accepts.
 - Camera pictures that are not 16:9 (e.g. a wide panorama camera) filled only the upper part of their tile on the cameras page, the dashboard and the security panel; they now fill the tile.
 
 ### 1.3.1 (2026-12-10)

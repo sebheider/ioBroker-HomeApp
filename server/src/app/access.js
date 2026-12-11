@@ -26,12 +26,31 @@ export const ADMIN_ROUTES = Object.freeze([
 ]);
 
 /**
+ * Method and path of a request the way the router of the app matches them: Express routes paths
+ * case-insensitively, ignores a trailing slash and answers HEAD with the GET handler. The check must see
+ * `HEAD /API/config/` as `GET /api/config`, or such a spelling would reach an administrator's route unchecked.
+ *
+ * @param {import('express').Request} req the request (method and path below the app)
+ * @returns {{method: string, path: string}}
+ */
+function routed(req) {
+  const method = String(req.method).toUpperCase();
+  return {
+    method: method === 'HEAD' ? 'GET' : method,
+    path: String(req.path).toLowerCase().replace(/\/+$/, '') || '/',
+  };
+}
+
+/**
  * True if a request changes the app (see {@link ADMIN_ROUTES}).
  *
  * @param {import('express').Request} req the request (method and path below the app)
  * @returns {boolean}
  */
-export const isAdminRoute = (req) => ADMIN_ROUTES.some(([method, path]) => req.method === method && path.test(req.path));
+export const isAdminRoute = (req) => {
+  const { method, path } = routed(req);
+  return ADMIN_ROUTES.some(([routeMethod, pattern]) => method === routeMethod && pattern.test(path));
+};
 
 /**
  * Middleware that answers the requests of {@link ADMIN_ROUTES} with 403 unless the user is an administrator.

@@ -202,6 +202,17 @@ test('changing the app needs an administrator, operating it does not; non-admini
     [403, { error: 'Only ioBroker administrators may change the settings of HomeApp.' }],
   );
   assert.equal((await call('anna', 'GET', '/api/iobroker/search?q=x')).status, 403);
+  // the router of the app ignores case and a trailing slash and answers HEAD with the GET handler: none of these
+  // spellings may slip past the check
+  for (const [method, url] of [
+    ['PUT', '/api/config/'],
+    ['PUT', '/API/config'],
+    ['PUT', '/Api/Config//'],
+    ['GET', '/API/iobroker/search?q=x'],
+    ['HEAD', '/api/iobroker/search?q=x'],
+  ]) {
+    assert.equal((await call('anna', method, url, method === 'PUT' ? { appName: 'x' } : undefined)).status, 403, `${method} ${url}`);
+  }
   assert.equal((await call('admin', 'PUT', '/api/config', { appName: 'x' })).status, 200);
   assert.equal((await call('admin', 'GET', '/api/iobroker/search?q=x')).status, 200);
 
