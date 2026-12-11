@@ -14,6 +14,8 @@ export const FRIGATE_PORTS = Object.freeze({ http: 5000, https: 8971 });
 const MAX_PORT = 65535;
 /** An ioBroker adapter instance such as `frigate.0`. */
 const INSTANCE = /^[a-z0-9_-]+\.\d+$/i;
+/** Longest stored password. */
+const MAX_PASSWORD_LENGTH = 1024;
 
 /**
  * Default port of Frigate for HTTP or HTTPS.
@@ -64,7 +66,9 @@ export function sanitizeFrigate(f = {}) {
     https,
     verifySsl: Boolean(src.verifySsl),
     username: trimText(src.username, 100),
-    password: trimText(src.password, 200),
+    // kept exactly as typed, like the Surveillance Station password (spaces belong to it); the cap only guards
+    // the size of config.json
+    password: typeof src.password === 'string' ? src.password.slice(0, MAX_PASSWORD_LENGTH) : '',
     // detections come from the datapoints of this ioBroker.frigate instance (empty: none)
     instance: INSTANCE.test(instance) ? instance : '',
     // frames per second of the MJPEG live view Frigate renders for the app

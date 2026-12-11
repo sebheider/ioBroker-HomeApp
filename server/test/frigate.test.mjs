@@ -112,6 +112,7 @@ test('sanitizeFrigate: defaults, pasted addresses and the ioBroker instance', ()
   assert.equal(sanitizeFrigate({ instance: 'frigate.0' }).instance, 'frigate.0');
   assert.equal(sanitizeFrigate({ instance: 'frigate.0.inner' }).instance, '', 'only an adapter instance');
   assert.equal(sanitizeFrigate({ streamFps: 99 }).streamFps, 15);
+  assert.equal(sanitizeFrigate({ password: ' pass word ' }).password, ' pass word ', 'the password is kept as typed');
 });
 
 test('camera ids: the frigate- prefix and only valid Frigate names', () => {
@@ -158,6 +159,14 @@ test('FrigateClient reads the cameras, serves snapshots and opens MJPEG streams'
     await client.snapshot('frigate-inner', 'high');
     assert.ok(frigate.requests.includes('GET /api/inner/latest.jpg?height=360&quality=70'));
     assert.ok(frigate.requests.includes('GET /api/inner/latest.jpg?quality=95'));
+    await client.snapshot('frigate-inner', 'x1');
+    await client.snapshot('frigate-inner', 'x2');
+    assert.equal(
+      frigate.requests.filter((r) => r === 'GET /api/inner/latest.jpg?quality=80').length,
+      1,
+      'unknown qualities are "balanced" and share its picture',
+    );
+    assert.equal(client.snapshots.size, 3, 'at most one cache entry per camera and quality');
     await assert.rejects(client.snapshot('frigate-../api/config'), (err) => err.status === 404);
 
     const stream = await client.openStream('frigate-cockpit');

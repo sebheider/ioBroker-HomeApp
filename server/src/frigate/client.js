@@ -248,12 +248,15 @@ export class FrigateClient extends EventEmitter {
    * @throws {LocalizedError} when the client is not set up or Frigate delivers no picture
    */
   async snapshot(id, quality = 'balanced') {
-    const key = `${id}:${quality}`;
+    // only the known qualities make cache entries: any other value (e.g. a crafted `?q=`) is "balanced", so the
+    // cache holds at most three pictures per camera
+    const level = Object.hasOwn(SNAPSHOT_QUERY, quality) ? quality : 'balanced';
+    const key = `${id}:${level}`;
     const cached = this.snapshots.get(key);
     if (cached && Date.now() - cached.ts < SNAPSHOT_CACHE_MS) {
       return cached.promise;
     }
-    const query = new URLSearchParams(Object.hasOwn(SNAPSHOT_QUERY, quality) ? SNAPSHOT_QUERY[quality] : SNAPSHOT_QUERY.balanced);
+    const query = new URLSearchParams(SNAPSHOT_QUERY[level]);
     const promise = this.#fetchImage(`/api/${this.nameOf(id)}/latest.jpg?${query}`);
     this.snapshots.set(key, { ts: Date.now(), promise });
     // failures are not cached; only our own entry is removed (a newer request may have replaced it)
