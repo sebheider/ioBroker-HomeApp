@@ -467,6 +467,29 @@ export class IoBrokerSource extends EventEmitter {
   }
 
   /**
+   * Whether `userId` may operate the home through HomeApp (switch, run scenes, acknowledge notifications,
+   * control the 3D printer or Spotify …): an administrator, or a member of a group that may write states
+   * (`common.acl.state.write`, "State permissions → write" in Admin). A user without that right may only look.
+   * This also covers what ioBroker does not check itself, like the printer and Spotify; what is only simulated
+   * stays open (see app/access.js). Without ioBroker or without a user (development server) true.
+   *
+   * @param {string|undefined} userId e.g. `system.user.anna`
+   * @returns {Promise<boolean>}
+   */
+  async mayOperate(userId) {
+    if (!this.#adapter || !userId) {
+      return true;
+    }
+    const groups = await this.#groupsOf(userId);
+    return (
+      isAdministrator(
+        userId,
+        groups.map((group) => group._id),
+      ) || groups.some((group) => group?.common?.acl?.state?.write === true)
+    );
+  }
+
+  /**
    * The ioBroker groups `userId` is a member of (the list of all groups is reused for a while: the checks run
    * for every changing request).
    *

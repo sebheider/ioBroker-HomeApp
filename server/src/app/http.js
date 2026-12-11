@@ -20,7 +20,7 @@ import { buildFixScript, controlIds } from '../permissions.js';
 import { kindPopupAllowed } from '../popup-rules.js';
 import { registerApiRoutes } from '../routes/index.js';
 import { registerWebComponentRoutes } from '../routes/webcomponents.js';
-import { requireAdmin } from './access.js';
+import { requireAdmin, requireOperateRight } from './access.js';
 import { fail } from '../routes/respond.js';
 import { demoCoverSvg } from '../spotify.js';
 import { demoForecast, validCoords } from '../weather.js';
@@ -70,6 +70,14 @@ export function createApp(ctx, { broadcast, publicDir, wsToken, userOf }) {
   // changing the app (settings, start page, modules, discovery …) needs an ioBroker administrator
   const isAdmin = async (req) => (userOf ? ctx.iobroker.isAdministrator(userOf(req)) : true);
   app.use(requireAdmin(isAdmin));
+  // operating the home needs the right to write states; without it a user may only look
+  app.use(
+    requireOperateRight(
+      async (req) => (userOf ? ctx.iobroker.mayOperate(userOf(req)) : true),
+      // in demo mode the visitors of a view-only instance may still play with the simulated installation
+      () => ({ demo: ctx.store.isDemo, printer: ctx.printer.demo, spotify: ctx.spotify.demo }),
+    ),
+  );
 
   registerExtensionRoutes(app, { registry: extensions, onChange: () => store.extensionsChanged() });
   registerApiRoutes(app, {

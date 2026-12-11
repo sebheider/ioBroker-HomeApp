@@ -37,7 +37,7 @@ Requirements: js-controller 6.0.11+, Admin 7.6.20+, web 9.5.0+, Node.js 22+. Hom
 3. In the instance settings, set **Web adapter instance** to the web instance serving the page (default `web.0`) and save; web loads the extension without a restart. The extension is mounted at `/homeapp/`.
 4. Open the URL above (sign in at web if it requires authentication). On first start the **setup assistant** asks which systems you have and guides you in a logical order through connection, device discovery, rooms, device assignment, scenes and the chosen features (PV system, weather, cameras, 3D printer, Spotify, Pushover …); it can be restarted any time under **Settings → General & app**. Every settings section explains its purpose, kind, prerequisites and what builds on it. To look around with sample data first, switch **Settings → Connections & access → Data source** to **Demo (sample data)**.
 
-Devices are switched with the rights of the user logged in at the web adapter; if web runs without authentication, web's **Default user** applies. **Settings → Connections & access → Check write permissions** lists controlled datapoints this user may not write and offers a fix script for the javascript adapter. Operating is open to every logged-in user; the settings, the custom start page, modules and the device discovery may only be changed by ioBroker administrators (user `admin` or group "administrator").
+Devices are switched with the rights of the user logged in at the web adapter; if web runs without authentication, web's **Default user** applies. **Settings → Connections & access → Check write permissions** lists controlled datapoints this user may not write and offers a fix script for the javascript adapter. Operating is open to every logged-in user who may write states (a group with “State permissions → write”); a user without that right may only look, also for the 3D printer and Spotify; only what is simulated (the demo installation, the simulated printer and Spotify player) stays open to them. The settings, the custom start page, modules and the device discovery may only be changed by ioBroker administrators (user `admin` or group "administrator").
 
 The user guide with setup, permissions, languages, kiosk, security and troubleshooting notes is available in [English](docs/en/README.md) and [German](docs/de/README.md). Short help is also shown on the **Help** tab of the instance settings and in the app under **Settings → Help**.
 
@@ -139,6 +139,10 @@ Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 #### Added
 
 - **Web components of ioBroker adapters.** Custom dashboards show the web components that adapters bring (for example ping, openweathermap, echarts, eventlist, fullcalendar), with the settings the adapter describes. Everything a component reads or writes goes through the HomeApp server with the rights of the ioBroker user; passwords and secrets in objects are never passed on. Components written with React need web 9.2 or newer.
+
+#### Changed
+
+- **View-only users.** Operating the home – switching, scenes, acknowledging notifications, the controls of the 3D printer, Spotify and modules – needs the right to write states (a group with “State permissions → write”). A user without it may only look; HomeApp refuses the request with 403. Before, such a user could still control what ioBroker does not check itself (printer, Spotify, notifications). A web instance without authentication shows a view-only HomeApp when its default user may not write states. What is only simulated stays open: in demo mode such a user may still switch the simulated devices, run scenes and acknowledge the notifications, and may use the simulated 3D printer and Spotify player.
 
 ### 1.4.0 (2026-12-11)
 

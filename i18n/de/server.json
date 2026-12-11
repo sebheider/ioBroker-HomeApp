@@ -11,6 +11,7 @@
   "api.notInDemo": "Im Demo-Modus nicht verfügbar.",
   "api.sceneNotFound": "Szene nicht gefunden",
   "api.unknownDatapoint": "Unbekannter Datenpunkt",
+  "api.viewOnly": "Dieser Benutzer darf nur ansehen: Er hat in ioBroker kein Recht, Datenpunkte zu schreiben.",
   "cameras.noLiveStreamInDemo": "Kein Live-Stream im Demo-Modus",
   "cameras.unknownCamera": "Kamera unbekannt",
   "config.invalid": "Ungültige Konfiguration",
