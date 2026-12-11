@@ -39,7 +39,7 @@ import { useEnergy } from '../components/Energy';
 import { HudScale } from '../components/Hud';
 import { Empty } from '../components/ui';
 import { t } from '../lib/i18n';
-import { widgetLabel } from './custom-dashboard/shared';
+import { DashboardEditing, widgetLabel } from './custom-dashboard/shared';
 import { WidgetView } from './custom-dashboard/widgets/WidgetView';
 import { AddDialog } from './custom-dashboard/editor/AddDialog';
 import { WidgetSettings } from './custom-dashboard/editor/WidgetSettings';
@@ -149,10 +149,12 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
     const next = addWidget(widgets, type, options, size);
     update(next);
     setAdding(false);
-    // widgets that need a choice open their settings right away (unless a part was already chosen)
+    // widgets that need a choice open their settings right away (unless a part was already chosen); a web
+    // component mostly needs its settings (an instance, a datapoint)
     if (
-      !options &&
-      (type === 'devices' || type === 'camera' || type === 'room' || type === 'text' || type === 'extension' || WIDGET_PARTS[type])
+      type === 'webComponent' ||
+      (!options &&
+        (type === 'devices' || type === 'camera' || type === 'room' || type === 'text' || type === 'extension' || WIDGET_PARTS[type]))
     )
       setSettingsOf(next[next.length - 1].id);
   };
@@ -268,7 +270,9 @@ export function CustomDashboard({ fill = false }: { fill?: boolean }) {
             <div key={w.id} className={`cdash-cell ${w.type === 'gauge' ? 'cdash-gauge' : ''}`} style={cellStyle(w)}>
               {/* larger widgets enlarge their content (not on phones, where the cells grow with their content) */}
               <HudScale.Provider value={wide && scalesContent(w)}>
-                <WidgetView w={w} o={o} energy={energy} />
+                <DashboardEditing.Provider value={editing}>
+                  <WidgetView w={w} o={o} energy={energy} />
+                </DashboardEditing.Provider>
               </HudScale.Provider>
               {editing && (
                 <EditFrame

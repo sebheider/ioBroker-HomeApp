@@ -1,8 +1,9 @@
 /** Helpers shared by the widgets and the editor of the own start page. */
-import { useMemo } from 'react';
+import { createContext, useMemo } from 'react';
 import {
   Activity,
   AirVent,
+  Blocks,
   Camera,
   Clock3,
   CloudSun,
@@ -52,7 +53,11 @@ export const ICONS: Record<WidgetType, LucideIcon> = {
   ventilation: AirVent,
   kiosk: Wind,
   extension: Puzzle,
+  webComponent: Blocks,
 };
+
+/** True while the start page is being edited (web components then write nothing and take no clicks). */
+export const DashboardEditing = createContext(false);
 
 /** Widget option as string ('' for anything else, options come from stored JSON). */
 export const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -77,6 +82,7 @@ export const widgetLabel = (w: Widget) => {
     (part && t(part.label)) ||
     (w.type === 'devices' && str(w.options.title)) ||
     (w.type === 'extension' && useStore.getState().extensions.find((m) => m.id === str(w.options.extension))?.name) ||
+    (w.type === 'webComponent' && (str(w.options.title) || str(w.options.name))) ||
     t(WIDGETS[w.type].label)
   );
 };

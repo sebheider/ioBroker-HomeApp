@@ -57,7 +57,8 @@ export function createHomeApp({ adapter, systemLanguage, moduleDir, publicDir, u
   const alertFanout = createAlertFanout(ctx, live.broadcast);
   const deps = { live, alertFanout, demoKiosk };
   wireEvents(ctx, deps);
-  const app = createApp(ctx, { broadcast: live.broadcast, publicDir, wsToken: () => tickets.issue(), userOf });
+  // the ticket carries the user of the request: the web components' subscriptions are checked against it
+  const app = createApp(ctx, { broadcast: live.broadcast, publicDir, wsToken: (req) => tickets.issue(userOf?.(req)), userOf });
 
   let running = false;
   let detachLivePush = null;
@@ -86,7 +87,16 @@ export function createHomeApp({ adapter, systemLanguage, moduleDir, publicDir, u
       });
       // the WebSocket upgrade does not pass web's login: the browser brings a ticket from /api/ws-token
       detachLivePush = attachLivePush(server, live, {
-        authorized: (req) => tickets.consume(req.url),
+        authorized: (req) => {
+          const ticket = tickets.consume(req.url);
+          if (ticket) {
+            req.homeappUser = ticket.user;
+          }
+          return Boolean(ticket);
+        },
+        onConnection: (ws, req) => ctx.webComponents.connect(ws, req.homeappUser),
+        onMessage: (ws, msg) => ctx.webComponents.message(ws, msg),
+        onClose: (ws) => ctx.webComponents.disconnect(ws),
         statusPayload: ctx.statusPayload,
         onRadarWatch: () => ctx.kiosk.watchRadar(live.radarWatched()),
         path: wsPath,

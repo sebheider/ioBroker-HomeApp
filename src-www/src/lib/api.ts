@@ -213,7 +213,27 @@ export const api = {
   spotifyRecent: () => request<SpotifyTrack[]>('/api/spotify/recent'),
   /** Removes the Spotify login from the server. */
   spotifyLogout: () => request<{ ok: boolean }>('/api/spotify/logout', { method: 'POST' }),
+
+  /* web components of ioBroker adapters (lib/webComponents): every call runs with the rights of the user */
+  /** The instances that bring web components and the ids of all instances. */
+  webComponents: () => request<WebComponentCatalogAnswer>('/api/webcomponents'),
+  wcGetState: (id: string) => request<{ state: unknown }>(`/api/wc/state?id=${encodeURIComponent(id)}`),
+  wcSetState: (id: string, state: { val: unknown; ack: boolean }) =>
+    request<{ ok: boolean }>('/api/wc/state', { method: 'POST', body: JSON.stringify({ id, state }) }),
+  wcGetObject: (id: string) => request<{ object: unknown }>(`/api/wc/object?id=${encodeURIComponent(id)}`),
+  wcObjectView: (type: string, start = '', end = '') =>
+    request<{ objects: Record<string, unknown> }>(`/api/wc/view?${new URLSearchParams({ type, start, end })}`),
+  wcHistory: (id: string, options: object) =>
+    request<{ result: unknown }>(`/api/wc/history?${new URLSearchParams({ id, options: JSON.stringify(options ?? {}) })}`),
+  wcSendTo: (instance: string, command: string, data: unknown) =>
+    request<{ result: unknown }>('/api/wc/sendto', { method: 'POST', body: JSON.stringify({ instance, command, data }) }),
 };
+
+/** Answer of `/api/webcomponents`: the instance objects as far as the web components need them. */
+export interface WebComponentCatalogAnswer {
+  instances: { _id: string; common: { name: string; version?: string; webComponents: unknown[] } }[];
+  allInstances: string[];
+}
 
 /** Address that starts the Spotify login; Spotify returns to this app's address (must be registered as redirect URI). */
 export const spotifyLoginUrl = () => `${appPath('/api/spotify/login')}?origin=${encodeURIComponent(location.origin)}`;

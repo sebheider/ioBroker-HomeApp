@@ -41,6 +41,7 @@ export const WIDGET_TYPES = [
   'ventilation',
   'kiosk',
   'extension',
+  'webComponent',
 ];
 
 /** Size of a widget placed without a valid size. */
@@ -51,6 +52,8 @@ const MAX_ID_LENGTH = 60;
 const MAX_OPTIONS = 20;
 const OPTION_KEY = /^[a-zA-Z]{1,30}$/;
 const MAX_TEXT_LENGTH = 2000;
+/** The settings of a web component are stored as JSON in the option `settings` and may be longer. */
+const LONG_TEXT_OPTIONS = new Map([['settings', 8000]]);
 const MAX_LIST_ITEMS = 100;
 const MAX_LIST_ITEM_LENGTH = 120;
 
@@ -97,7 +100,7 @@ function sanitizeOptions(options) {
     } else if (typeof value === 'number' && Number.isFinite(value)) {
       out[key] = value;
     } else if (typeof value === 'string') {
-      out[key] = value.slice(0, MAX_TEXT_LENGTH);
+      out[key] = value.slice(0, LONG_TEXT_OPTIONS.get(key) ?? MAX_TEXT_LENGTH);
     } else if (Array.isArray(value)) {
       out[key] = idList(value);
     }

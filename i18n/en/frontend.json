@@ -225,6 +225,7 @@
   "common.wind": "Wind",
   "common.window": "Window",
   "common.yieldKwhToday": "{yield} kWh today",
+  "customDashboard.aComponentOfAnIobroker": "A component of an installed ioBroker adapter (e.g. ping, music assistant, weather), with its own settings.",
   "customDashboard.addLabelDirectly": "Add {label} directly",
   "customDashboard.addWidget": "Add widget",
   "customDashboard.aGaugeForSolarBattery": "A gauge for solar, battery, self-sufficiency, room climate, lights, or heat pump.",
@@ -317,6 +318,7 @@
   "customDashboard.thisDisplayIsMissingIts": "This display is missing its data point (Settings → Energy).",
   "customDashboard.upcomingCollectionDatesFromThe": "Upcoming collection dates from the waste calendar (ICS), color-coded by bin.",
   "customDashboard.weatherDetail": "Weather detail",
+  "customDashboard.webComponent": "Web component",
   "customDashboard.widget": "Widget",
   "customDashboard.widgetsInTheWayMove": "Widgets in the way move down. On phones, widgets are stacked in reading order.",
   "customDashboard.widthMinMax": "Width ({min}–{max})",
@@ -1965,5 +1967,14 @@
   "weather.weatherIsDisabledSettingsWeather": "Weather is disabled (Settings → Weather).",
   "weather.windDirectionDegrees": "Wind direction (degrees)",
   "weather.windGustsPeak": "Wind gusts / peak",
-  "weather.windSpeedAverage": "Wind speed (average)"
+  "weather.windSpeedAverage": "Wind speed (average)",
+  "webComponents.catalogFailed": "The web components could not be loaded: {error}",
+  "webComponents.component": "Component",
+  "webComponents.frame": "Show in a frame with title",
+  "webComponents.loadFailed": "{name} could not be loaded: {error}",
+  "webComponents.loading": "Loading web components …",
+  "webComponents.noneChosen": "No component chosen yet.",
+  "webComponents.noneInstalled": "None of the installed adapters brings web components.",
+  "webComponents.notInstalled": "The component {tag} is not installed (any more).",
+  "webComponents.optionsFailed": "The instance did not answer: {error}"
 }

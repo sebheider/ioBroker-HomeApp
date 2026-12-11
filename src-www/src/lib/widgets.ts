@@ -39,7 +39,8 @@ export type WidgetType =
   | 'waste'
   | 'ventilation'
   | 'kiosk'
-  | 'extension';
+  | 'extension'
+  | 'webComponent';
 
 /** Widget settings (title, text, ids of devices / rooms / cameras, switches). */
 export type WidgetOptions = Record<string, string | number | boolean | string[]>;
@@ -212,6 +213,13 @@ export const WIDGETS: Record<WidgetType, WidgetInfo> = {
     min: [1, 1],
     options: { extension: '' },
   },
+  webComponent: {
+    label: 'customDashboard.webComponent',
+    text: 'customDashboard.aComponentOfAnIobroker',
+    size: [4, 3],
+    min: [1, 1],
+    options: { component: '', name: '', settings: '', title: '', frame: true },
+  },
 };
 
 /** All widget kinds in catalogue order. */
@@ -223,7 +231,7 @@ export const WIDGET_TYPES = Object.keys(WIDGETS) as WidgetType[];
  * pictures, the energy flow without curve, the rain radar, external modules) or where it was switched off.
  */
 export function scalesContent(w: { type: WidgetType; options: WidgetOptions }): boolean {
-  if (w.type === 'status' || w.type === 'gauge' || w.type === 'camera' || w.type === 'extension') return false;
+  if (w.type === 'status' || w.type === 'gauge' || w.type === 'camera' || w.type === 'extension' || w.type === 'webComponent') return false;
   if (w.type === 'energy' && !w.options.chart) return false;
   if (w.type === 'weatherPart' && w.options.part === 'radar') return false;
   return w.options.scale !== false;
@@ -234,6 +242,25 @@ const int = (v: unknown, min: number, max: number, fallback: number) => {
   const n = Math.round(Number(v));
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 };
+
+/** Height of a row and gap between cells in px at normal size (see views/CustomDashboard.tsx), and a typical column width. */
+const ROW_PX = 64;
+const GAP_PX = 16;
+const COLUMN_PX = 96;
+/** Height of the title bar of a framed widget and the padding of the frame in px. */
+const FRAME_TITLE_PX = 40;
+const FRAME_PADDING_PX = 32;
+
+/**
+ * Grid size for the size a web component looks best in (`size` of its manifest, in px), with or without the
+ * frame of the widget; the default size of the widget type if the manifest names none.
+ */
+export function webComponentCells(size: { width: number; height: number } | undefined, framed: boolean): [number, number] {
+  if (!size || !(size.width > 0) || !(size.height > 0)) return WIDGETS.webComponent.size;
+  const width = size.width + (framed ? FRAME_PADDING_PX : 0);
+  const height = size.height + (framed ? FRAME_PADDING_PX + FRAME_TITLE_PX : 0);
+  return [int((width + GAP_PX) / (COLUMN_PX + GAP_PX), 1, GRID_COLS, 4), int((height + GAP_PX) / (ROW_PX + GAP_PX), 1, MAX_HEIGHT, 3)];
+}
 
 /** Position and size kept inside the grid and not below the widget's smallest size. */
 export function clampRect(r: GridRect, type?: WidgetType): GridRect {

@@ -47,7 +47,40 @@ type ServerMessage =
   | { t: 'spotify'; spotify: SpotifyState }
   | { t: 'waste'; waste: WasteData }
   | { t: 'ventilation'; ventilation: VentilationData }
-  | { t: 'radar'; agent: string; frame: RadarFrame };
+  | { t: 'radar'; agent: string; frame: RadarFrame }
+  | { t: 'wcStates'; states: Record<string, unknown> }
+  | { t: 'wcObject'; id: string; obj: unknown };
+
+/** Messages of the server for the web components of ioBroker adapters (see lib/webComponents/socket.ts). */
+export type LiveBridgeMessage = Extract<ServerMessage, { t: 'wcStates' | 'wcObject' }>;
+
+/** Someone who sends over the push channel: told about its messages and about every (re)opened socket. */
+export interface LiveListener {
+  message: (msg: LiveBridgeMessage) => void;
+  /** The socket is open (again): the server forgot the subscriptions of the old one. */
+  open: () => void;
+}
+const liveListeners = new Set<LiveListener>();
+
+/**
+ * Registers a listener of the push channel (the web components' socket); returns the function that removes it.
+ * A listener added while the socket is open is told so at once.
+ */
+export function addLiveListener(listener: LiveListener): () => void {
+  liveListeners.add(listener);
+  if (ws?.readyState === WebSocket.OPEN) listener.open();
+  return () => liveListeners.delete(listener);
+}
+
+/**
+ * Sends a message over the push channel; false while it is not open (a {@link LiveListener} sends again when
+ * it opens).
+ */
+export function sendLive(msg: object): boolean {
+  if (ws?.readyState !== WebSocket.OPEN) return false;
+  ws.send(JSON.stringify(msg));
+  return true;
+}
 
 /** Number of motion events kept for the activity timeline. */
 const MOTION_HISTORY_LIMIT = 5000;
@@ -189,6 +222,10 @@ function handleMessage(msg: ServerMessage) {
       useStore.setState({ alerts: msg.alerts });
       break;
     }
+    case 'wcStates':
+    case 'wcObject':
+      for (const listener of liveListeners) listener.message(msg);
+      break;
   }
 }
 
@@ -217,6 +254,8 @@ async function connect() {
     if (radarWatchers > 0) sendRadarWatch();
     // the language was switched while the socket was connecting
     if (getLocale() !== lang) sendLocale();
+    // the web components subscribe again: the server forgot their subscriptions with the old socket
+    for (const listener of liveListeners) listener.open();
     if (reconnect) {
       // pushes were missed while offline: load everything again
       void useStore.getState().boot();

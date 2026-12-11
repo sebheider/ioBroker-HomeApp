@@ -19,6 +19,7 @@ import { FrigateClient } from '../frigate.js';
 import { History } from '../history.js';
 import { IntegrationRegistry } from '../integrations/index.js';
 import { IoBrokerSource } from '../iobroker.js';
+import { WebComponentBridge } from '../webcomponents/bridge.js';
 import { KIOSK_PREFIX, KioskHub, isKioskId } from '../kiosk.js';
 import { MotionHub } from '../motion.js';
 import { PrinterService } from '../octoprint.js';
@@ -50,6 +51,8 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
   // which ioBroker adapters the discovery knows (built-in and own profiles) and their state
   const integrations = new IntegrationRegistry({ ownDir: path.join(DATA_DIR, PROFILES_DIR) });
   const iobroker = new IoBrokerSource(adapter); // the ioBroker states, through the adapter object of web
+  // the web components of ioBroker adapters: their calls and subscriptions, with the rights of the user
+  const webComponents = new WebComponentBridge({ adapter, rights: iobroker, stateSubscriptions: iobroker.subscriptions });
   const demo = new DemoSource(); // simulated installation of the demo mode
   const surveillance = new SurveillanceClient(); // Synology Surveillance Station: cameras and motion events
   const frigate = new FrigateClient(); // Frigate NVR: cameras (detections come from ioBroker.frigate datapoints)
@@ -152,6 +155,7 @@ export function createContext({ adapter = null, systemLanguage = '', moduleDir =
     extensions,
     integrations,
     iobroker,
+    webComponents,
     demo,
     surveillance,
     frigate,
@@ -225,6 +229,7 @@ function loadExtensions(store, moduleDir) {
  */
 export function stopIntegrations(ctx) {
   ctx.history.stop();
+  ctx.webComponents.stop();
   ctx.iobroker.stop();
   ctx.demo.stop();
   ctx.surveillance.stop();

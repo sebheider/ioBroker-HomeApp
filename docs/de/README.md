@@ -18,6 +18,7 @@ Diese Anleitung gibt es auch auf [Englisch](../en/README.md).
 - [Verbindung und Berechtigungen](#verbindung-und-berechtigungen)
 - [Sprachen](#sprachen)
 - [Bedienung](#bedienung)
+- [Web-Komponenten von ioBroker-Adaptern](#web-komponenten-von-iobroker-adaptern)
 - [Abfuhrkalender](#abfuhrkalender)
 - [Wandtablet und Kiosk](#wandtablet-und-kiosk)
 - [Sicherheit](#sicherheit)
@@ -267,6 +268,22 @@ Weitere Sprachen lassen sich über die zentralen Sprachdateien im Repository erg
 - **Szenen**: mehrere Aktionen mit einem Tipp auslösen.
 - **Eigene Dashboards**: Widgets frei anordnen.
 - **Module**: externe Module erweitern die App, siehe [MODULES.md](../MODULES.md) (englisch).
+- **Web-Komponenten**: Ansichten, die ioBroker-Adapter mitbringen, als Widgets der eigenen Dashboards (siehe unten).
+
+## Web-Komponenten von ioBroker-Adaptern
+
+Manche Adapter bringen Web-Komponenten mit: kleine eigene Ansichten, zum Beispiel ping (Geräte), openweathermap (Wetter), echarts (Diagramme), eventlist (Ereignisse), fullcalendar (Kalender) oder flow (Energiefluss). HomeApp zeigt sie als Widgets der eigenen Dashboards:
+
+1. Ein eigenes Dashboard bearbeiten und **Widget hinzufügen** wählen. Der Eintrag **Web-Komponente** listet die Komponenten der installierten Adapter.
+2. Ein Tipp auf eine Komponente setzt sie ein, ihre Einstellungen öffnen sich sofort: die Einstellungen, die der Adapter beschreibt (Instanz, Datenpunkt, Farben …). Titel und Rahmen kommen von HomeApp.
+
+So funktioniert es:
+
+- Die Komponenten werden von der Web-Instanz geladen: ihre Dateien aus `/adapter/<adapter>/…`, React für Komponenten, die damit geschrieben sind, aus `/lib/esm/react-19.js` (web 9.2 oder neuer). Es gelten die Dateirechte von ioBroker: Der Benutzer der Web-Instanz (ohne Anmeldung ihr Standardbenutzer) muss die Dateien des Adapters lesen dürfen, sonst meldet das Widget, dass die Komponente nicht geladen werden konnte.
+- Alles, was eine Komponente liest oder schreibt, läuft über den Server von HomeApp, mit den Rechten des ioBroker-Benutzers: Datenpunkte und Objekte nur so weit, wie der Benutzer sie lesen oder schreiben darf, Verläufe nur von Datenpunkten, die er lesen darf, Nachrichten an eine Instanz (`sendTo`) nur für Administratoren und Benutzer, deren Gruppe das Recht „sendto“ hat. Passwörter und Geheimnisse in ioBroker-Objekten (verschlüsselte Einstellungen von Instanzen, das Systemgeheimnis, Zertifikate, Passwörter von Benutzern) gibt HomeApp nie an eine Komponente weiter.
+- Die Komponenten laufen in der Seite von HomeApp, ohne Sandbox, wie in Admin und vis: nur Adapter installieren, denen man vertraut.
+- Während ein Dashboard bearbeitet wird, nehmen die Komponenten keine Eingaben an.
+- Der Entwicklungsserver (`npm run dev`) hat kein ioBroker und listet keine Komponenten.
 
 ## Abfuhrkalender
 

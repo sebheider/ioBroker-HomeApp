@@ -18,6 +18,7 @@ This guide is also available in [German](../de/README.md).
 - [Connection and permissions](#connection-and-permissions)
 - [Languages](#languages)
 - [Usage](#usage)
+- [Web components of ioBroker adapters](#web-components-of-iobroker-adapters)
 - [Waste collection calendar](#waste-collection-calendar)
 - [Wall tablet and kiosk](#wall-tablet-and-kiosk)
 - [Security](#security)
@@ -263,6 +264,22 @@ Further languages can be added to the central language files in the repository �
 - **Scenes**: trigger several actions with one tap.
 - **Custom dashboards**: arrange widgets freely.
 - **Modules**: external modules extend the app, see [MODULES.md](../MODULES.md).
+- **Web components**: views that ioBroker adapters bring, as widgets of the custom dashboards (see below).
+
+## Web components of ioBroker adapters
+
+Some adapters bring web components: small views of their own, for example ping (devices), openweathermap (weather), echarts (charts), eventlist (events), fullcalendar (calendar) or flow (energy flow). HomeApp shows them as widgets of the custom dashboards:
+
+1. Edit a custom dashboard and choose **Add widget**. The entry **Web component** lists the components of the installed adapters.
+2. A tap on a component places it, and its settings open right away: the settings the adapter describes (instance, datapoint, colours …). Title and frame are HomeApp's own.
+
+How it works:
+
+- The components are loaded from the web instance: their files from `/adapter/<adapter>/…`, React for components written with it from `/lib/esm/react-19.js` (web 9.2 or newer). ioBroker's file permissions apply: the user of the web instance (with authentication off, its default user) must be allowed to read the files of the adapter, otherwise the widget reports that the component could not be loaded.
+- Everything a component reads or writes goes through the HomeApp server, with the rights of the ioBroker user: states and objects only as far as the user may read or write them, history only of datapoints the user may read, messages to an instance (`sendTo`) only for administrators and users whose group has the right "sendto". Passwords and secrets in ioBroker objects (encrypted settings of instances, the system secret, certificates, passwords of users) are never passed to a component.
+- The components run in the page of HomeApp, without a sandbox, as in Admin and vis: only install adapters you trust.
+- While a dashboard is edited, the components take no input.
+- The development server (`npm run dev`) has no ioBroker and lists no components.
 
 ## Waste collection calendar
 

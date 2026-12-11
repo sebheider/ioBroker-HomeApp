@@ -83,7 +83,7 @@ function registerStartupRoutes(app, deps) {
   } = deps;
 
   if (wsToken) {
-    app.get('/api/ws-token', (_req, res) => res.json({ token: wsToken() }));
+    app.get('/api/ws-token', (req, res) => res.json({ token: wsToken(req) }));
   }
 
   app.get('/api/bootstrap', async (req, res) => {

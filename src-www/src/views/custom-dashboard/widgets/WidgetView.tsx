@@ -27,6 +27,7 @@ import { TextWidget } from './TextWidget';
 import { EnergyPartWidget } from './EnergyPartWidget';
 import { ExtensionWidget } from './ExtensionWidget';
 import { SpotifyWidget } from './SpotifyWidget';
+import { WebComponentWidget } from './WebComponentWidget';
 
 /** Content of one widget. */
 export function WidgetView({ w, o, energy }: { w: Widget; o: Overview; energy: EnergyValues }) {
@@ -108,5 +109,7 @@ export function WidgetView({ w, o, energy }: { w: Widget; o: Overview; energy: E
       return <KioskSensorsPanel showEmpty />;
     case 'extension':
       return <ExtensionWidget w={w} />;
+    case 'webComponent':
+      return <WebComponentWidget w={w} />;
   }
 }

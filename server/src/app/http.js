@@ -19,6 +19,7 @@ import { normalizeKind } from '../motion.js';
 import { buildFixScript, controlIds } from '../permissions.js';
 import { kindPopupAllowed } from '../popup-rules.js';
 import { registerApiRoutes } from '../routes/index.js';
+import { registerWebComponentRoutes } from '../routes/webcomponents.js';
 import { requireAdmin } from './access.js';
 import { fail } from '../routes/respond.js';
 import { demoCoverSvg } from '../spotify.js';
@@ -34,7 +35,8 @@ const NO_CACHE = /(index\.html|sw\.js|manifest\.webmanifest)$/;
  * @typedef {object} HttpOptions
  * @property {(msg: object) => void} broadcast sends a message to every browser (see live.js)
  * @property {string} publicDir folder of the built frontend (src-www/dist)
- * @property {() => string} [wsToken] issues a one-time ticket for the WebSocket (see live.js)
+ * @property {(req: import('express').Request) => string} [wsToken] issues a one-time ticket for the WebSocket of
+ *   the user of a request (see live.js)
  * @property {(req: import('express').Request) => string|undefined} [userOf] the ioBroker user whose rights
  *   apply to the writes of a request (without it, writes use the rights of web and everybody may change the
  *   settings)
@@ -104,6 +106,7 @@ export function createApp(ctx, { broadcast, publicDir, wsToken, userOf }) {
     pushover: ctx.pushover,
     wsToken,
   });
+  registerWebComponentRoutes(app, { bridge: ctx.webComponents, userOf });
   // unknown API paths answer with JSON instead of the SPA fallback below
   app.use('/api', (_req, res) => fail(res, 404, 'api.notFound'));
 

@@ -1,7 +1,7 @@
 // Freely designable start page: cleaning of the widgets.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeDashboard, MAX_WIDGETS } from '../src/dashboard.js';
+import { sanitizeDashboard, sanitizeWidget, MAX_WIDGETS } from '../src/dashboard.js';
 
 test('sanitizeDashboard keeps known widgets inside the grid', () => {
   const d = sanitizeDashboard({
@@ -65,4 +65,16 @@ test('sanitizeDashboard keeps the detail widgets and their display options', () 
 test('kiosk sensor widget survives server sanitization', () => {
   const widget = { id: 'sensors', type: 'kiosk', x: 0, y: 0, w: 6, h: 4, options: {} };
   assert.deepEqual(sanitizeDashboard({ widgets: [widget] }), { widgets: [widget] });
+});
+
+test('a web component keeps its settings JSON up to 8000 characters; other texts stay at 2000', () => {
+  const settings = JSON.stringify({ text: 'x'.repeat(5000) });
+  const widget = sanitizeWidget({
+    type: 'webComponent',
+    options: { component: 'iob-ping-device', settings, constructor: 'y'.repeat(3000) },
+  });
+  assert.equal(widget.type, 'webComponent');
+  assert.equal(widget.options.settings, settings);
+  assert.equal(widget.options.constructor.length, 2000);
+  assert.equal(sanitizeWidget({ type: 'webComponent', options: { settings: 'z'.repeat(9000) } }).options.settings.length, 8000);
 });

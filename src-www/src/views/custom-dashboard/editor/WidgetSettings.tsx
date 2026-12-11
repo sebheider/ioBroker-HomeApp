@@ -14,6 +14,9 @@ import {
 import { Modal } from '../../../components/ui';
 import { Field, NumInput, Switch } from '../../settings/shared';
 import { str, ids, useWidgetModules } from '../shared';
+import { componentName, useWebComponentCatalog } from '../../../lib/webComponents/catalog';
+import { MAX_SETTINGS_JSON, formValues, parseSettings } from '../../../lib/webComponents/settings';
+import { WebComponentSettingsForm } from './WebComponentSettings';
 import { t } from '../../../lib/i18n';
 
 /** Settings of one widget: its own options plus exact position and size. */
@@ -127,6 +130,7 @@ export function WidgetSettings({
             </select>
           </Field>
         )}
+        {w.type === 'webComponent' && <WebComponentOptions w={w} setOpt={setOpt} />}
         {(w.type === 'devices' || w.type === 'text') && (
           <Field label={t('customDashboard.heading')}>
             {/* empty = the default title (devices: "devices", text: "note"), shown as placeholder */}
@@ -206,5 +210,57 @@ export function WidgetSettings({
         </div>
       </div>
     </Modal>
+  );
+}
+
+/** Options of a web component widget: the component, title and frame, and the settings of the component. */
+function WebComponentOptions({ w, setOpt }: { w: Widget; setOpt: (p: WidgetOptions) => void }) {
+  const { catalog, error } = useWebComponentCatalog();
+  const tag = str(w.options.component);
+  const component = catalog?.components.find((c) => c.manifest.tag === tag);
+  const values = component ? formValues(component.manifest, parseSettings(w.options.settings)) : {};
+  const json = JSON.stringify(values);
+  return (
+    <>
+      <Field label={t('webComponents.component')} hint={error ? t('webComponents.catalogFailed', { error }) : undefined}>
+        <select
+          className="field"
+          value={tag}
+          onChange={(e) => {
+            const next = catalog?.components.find((c) => c.manifest.tag === e.target.value);
+            setOpt({ component: e.target.value, name: next ? componentName(next) : '', settings: '' });
+          }}
+        >
+          <option value="">{t('customDashboard.pleaseSelect')}</option>
+          {tag && !component && <option value={tag}>{t('customDashboard.nameUnavailable', { name: str(w.options.name) || tag })}</option>}
+          {(catalog?.components ?? []).map((c) => (
+            <option key={c.manifest.tag} value={c.manifest.tag}>
+              {componentName(c)} ({c.adapter})
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label={t('customDashboard.heading')}>
+        <input
+          className="field"
+          value={str(w.options.title)}
+          maxLength={80}
+          placeholder={str(w.options.name) || t(WIDGETS.webComponent.label)}
+          onChange={(e) => setOpt({ title: e.target.value })}
+        />
+      </Field>
+      <Switch label={t('webComponents.frame')} checked={w.options.frame !== false} onChange={(v) => setOpt({ frame: v })} />
+      {component && (
+        <WebComponentSettingsForm
+          component={component}
+          values={values}
+          allInstances={catalog?.allInstances ?? []}
+          onChange={(next) => {
+            const text = JSON.stringify(next);
+            if (text.length <= MAX_SETTINGS_JSON && text !== json) setOpt({ settings: text });
+          }}
+        />
+      )}
+    </>
   );
 }

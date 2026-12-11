@@ -21,6 +21,7 @@ import { objectName } from './discovery/names.js';
 import { LocalizedError, errorText } from './i18n/index.js';
 import { analyseWrite, isAdministrator } from './permissions.js';
 import { searchObjects } from './util/states.js';
+import { SubscriptionCounter } from './util/subscriptions.js';
 
 /** The object list (search, discovery, value types) is reloaded on demand when it is older than this. */
 const OBJECTS_MAX_AGE_MS = 10 * 60 * 1000;
@@ -28,7 +29,7 @@ const OBJECTS_MAX_AGE_MS = 10 * 60 * 1000;
 const DISCOVERY_TYPES = ['channel', 'device', 'enum'];
 /** Objects whose ACL is checked at the same time by {@link IoBrokerSource#checkWriteAccess}. */
 const ACL_BATCH = 20;
-/** How long the group memberships of the administrator check are reused (it runs for every settings request). */
+/** How long the group memberships of the rights checks are reused (they run for every changing request). */
 const GROUPS_MAX_AGE_MS = 30 * 1000;
 /** js-controller's error text for a missing permission (ERROR_PERMISSION). */
 const PERMISSION_ERROR = 'permissionError';
@@ -114,6 +115,16 @@ export class IoBrokerSource extends EventEmitter {
     super();
     this.#adapter = adapter;
     this.kind = 'iobroker';
+    /**
+     * Holders of the state subscriptions: the configuration and the web components may subscribe the same id
+     * (see util/subscriptions.js); null without ioBroker.
+     */
+    this.subscriptions = adapter
+      ? new SubscriptionCounter(
+          (ids) => adapter.subscribeForeignStatesAsync(ids),
+          (ids) => adapter.unsubscribeForeignStatesAsync(ids),
+        )
+      : null;
     /** state id -> { val, ts, ack } of the subscribed states */
     this.states = new Map();
     /** state id -> search entry (name, type, role, unit, …) of the whole installation */
@@ -152,8 +163,8 @@ export class IoBrokerSource extends EventEmitter {
     this.states.clear();
     const subscribed = [...this.#subscribed];
     this.#subscribed.clear();
-    if (subscribed.length && this.#adapter) {
-      this.#enqueue(() => this.#adapter.unsubscribeForeignStatesAsync(subscribed));
+    if (subscribed.length && this.subscriptions) {
+      this.#enqueue(() => this.subscriptions.remove(subscribed));
     }
   }
 
@@ -211,13 +222,13 @@ export class IoBrokerSource extends EventEmitter {
       this.states.delete(id);
     }
     if (removed.length) {
-      this.#enqueue(() => this.#adapter.unsubscribeForeignStatesAsync(removed));
+      this.#enqueue(() => this.subscriptions.remove(removed));
     }
     if (!added.length) {
       return;
     }
     this.#enqueue(async () => {
-      await this.#adapter.subscribeForeignStatesAsync(added);
+      await this.subscriptions.add(added);
       const values = (await this.#adapter.getForeignStatesAsync(added)) ?? {};
       if (generation !== this.#generation) {
         return;
@@ -427,12 +438,47 @@ export class IoBrokerSource extends EventEmitter {
     if (!this.#adapter || !userId) {
       return true;
     }
+    const groups = await this.#groupsOf(userId);
+    return isAdministrator(
+      userId,
+      groups.map((group) => group._id),
+    );
+  }
+
+  /**
+   * Whether `userId` may send messages to adapter instances (`sendTo`), as web's socket checks it: an
+   * administrator, or a member of a group with "Other permissions -> sendto" (`common.acl.other.sendto`).
+   * Without ioBroker or without a user (development server) true.
+   *
+   * @param {string|undefined} userId e.g. `system.user.anna`
+   * @returns {Promise<boolean>}
+   */
+  async maySendTo(userId) {
+    if (!this.#adapter || !userId) {
+      return true;
+    }
+    const groups = await this.#groupsOf(userId);
+    return (
+      isAdministrator(
+        userId,
+        groups.map((group) => group._id),
+      ) || groups.some((group) => group?.common?.acl?.other?.sendto === true)
+    );
+  }
+
+  /**
+   * The ioBroker groups `userId` is a member of (the list of all groups is reused for a while: the checks run
+   * for every changing request).
+   *
+   * @param {string} userId e.g. `system.user.anna`
+   * @returns {Promise<ioBroker.GroupObject[]>}
+   */
+  async #groupsOf(userId) {
     if (!this.#groups.list || Date.now() - this.#groups.at > GROUPS_MAX_AGE_MS) {
       const list = Object.values((await this.#adapter.getForeignObjectsAsync('system.group.*', 'group')) ?? {});
       this.#groups = { at: Date.now(), list };
     }
-    const groups = this.#groups.list.filter((group) => (group?.common?.members ?? []).includes(userId)).map((group) => group._id);
-    return isAdministrator(userId, groups);
+    return this.#groups.list.filter((group) => (group?.common?.members ?? []).includes(userId));
   }
 
   /**

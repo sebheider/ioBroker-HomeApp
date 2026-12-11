@@ -46,33 +46,34 @@ function parseRequestUrl(url) {
  * One-use tickets for the WebSocket handshake: browsers can not send the login of the web adapter with a
  * WebSocket, so they fetch a ticket over the authenticated REST API first and pass it as `?token=`.
  *
- * @returns {{issue: () => string, consume: (requestUrl: string|undefined) => boolean, clear: () => void}}
- *   `issue` creates a ticket, `consume` validates the ticket of a handshake URL and invalidates it,
- *   `clear` forgets all tickets (on shutdown)
+ * @returns {{issue: (user?: string) => string, consume: (requestUrl: string|undefined) => {user: string|undefined}|null,
+ *   clear: () => void}} `issue` creates a ticket for the ioBroker user of the request (the connection gets the
+ *   user's rights for the web components), `consume` validates the ticket of a handshake URL, invalidates it and
+ *   returns its user, `clear` forgets all tickets (on shutdown)
  */
 export function createWebSocketTickets() {
-  /** ticket -> expiry time */
+  /** ticket -> {expires, user} */
   const tickets = new Map();
   return {
-    issue() {
+    issue(user) {
       const now = Date.now();
-      for (const [ticket, expires] of tickets) {
+      for (const [ticket, { expires }] of tickets) {
         if (expires <= now) {
           tickets.delete(ticket);
         }
       }
       const ticket = crypto.randomBytes(TICKET_BYTES).toString('hex');
-      tickets.set(ticket, now + TICKET_TTL_MS);
+      tickets.set(ticket, { expires: now + TICKET_TTL_MS, user });
       return ticket;
     },
     consume(requestUrl) {
       const ticket = parseRequestUrl(requestUrl)?.searchParams.get('token');
-      const expires = ticket && tickets.get(ticket);
-      if (!expires || expires <= Date.now()) {
-        return false;
+      const entry = ticket ? tickets.get(ticket) : undefined;
+      if (!entry || entry.expires <= Date.now()) {
+        return null;
       }
       tickets.delete(ticket);
-      return true;
+      return { user: entry.user };
     },
     clear() {
       tickets.clear();
@@ -173,10 +174,19 @@ export function createLivePush() {
  *   connect (e.g. it carries a valid ticket)
  * @param {() => object} options.statusPayload status sent to every new connection
  * @param {() => void} options.onRadarWatch called whenever a browser opens or leaves the radar page
+ * @param {(ws: import('ws').WebSocket, req: import('node:http').IncomingMessage) => void} [options.onConnection]
+ *   called for every new connection
+ * @param {(ws: import('ws').WebSocket, msg: object) => void} [options.onMessage] called with every message of a
+ *   browser that the live push does not handle itself
+ * @param {(ws: import('ws').WebSocket) => void} [options.onClose] called when a connection ends
  * @param {string} [options.path] path of the WebSocket
  * @returns {() => void} detaches the WebSocket from `server` again and closes all connections
  */
-export function attachLivePush(server, { wss }, { authorized, statusPayload, onRadarWatch, path = '/ws' }) {
+export function attachLivePush(
+  server,
+  { wss },
+  { authorized, statusPayload, onRadarWatch, onConnection, onMessage, onClose, path = '/ws' },
+) {
   const upgrade = (req, socket, head) => {
     // a foreign page must not open a connection with the browser's credentials
     if (!authorized(req) || foreignRequest(req.headers)) {
@@ -199,11 +209,13 @@ export function attachLivePush(server, { wss }, { authorized, statusPayload, onR
     // A broken connection (e.g. an invalid frame) emits 'error'; without a listener that would crash the
     // whole process. 'close' follows on its own.
     ws.on('error', () => {});
-    ws.on('message', (data) => handleClientMessage(ws, data, onRadarWatch));
+    ws.on('message', (data) => handleClientMessage(ws, data, onRadarWatch, onMessage));
     ws.on('close', () => {
       ws.radarWatch = false;
       onRadarWatch();
+      onClose?.(ws);
     });
+    onConnection?.(ws, req);
     ws.send(stringifyLocalized({ t: 'status', status: statusPayload() }, ws.locale).json);
   });
 
@@ -265,13 +277,14 @@ function interceptUpgrades(server, matches, upgrade) {
 
 /**
  * A message of the browser: `{t: 'radar', watch}` while it shows the radar page, `{t: 'locale', locale}`
- * when the user switches the language. Anything else is ignored.
+ * when the user switches the language. Anything else goes to `onMessage` (the web components, `{t: 'wc', …}`).
  *
  * @param {import('ws').WebSocket & {radarWatch?: boolean, locale?: string}} ws the connection of the browser
  * @param {import('ws').RawData} data the received message (JSON)
  * @param {() => void} onRadarWatch called when the browser opens or leaves the radar page
+ * @param {((ws: import('ws').WebSocket, msg: object) => void)|undefined} onMessage gets the other messages
  */
-function handleClientMessage(ws, data, onRadarWatch) {
+function handleClientMessage(ws, data, onRadarWatch, onMessage) {
   let msg;
   try {
     msg = JSON.parse(String(data));
@@ -283,5 +296,7 @@ function handleClientMessage(ws, data, onRadarWatch) {
     onRadarWatch();
   } else if (msg?.t === 'locale') {
     ws.locale = normalizeLocale(msg.locale) ?? ws.locale;
+  } else if (msg && typeof msg === 'object') {
+    onMessage?.(ws, msg);
   }
 }

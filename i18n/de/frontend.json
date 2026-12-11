@@ -225,6 +225,7 @@
   "common.wind": "Wind",
   "common.window": "Fenster",
   "common.yieldKwhToday": "heute {yield} kWh",
+  "customDashboard.aComponentOfAnIobroker": "Eine Komponente eines installierten ioBroker-Adapters (z. B. ping, Music Assistant, Wetter), mit eigenen Einstellungen.",
   "customDashboard.addLabelDirectly": "{label}: direkt hinzufügen",
   "customDashboard.addWidget": "Widget hinzufügen",
   "customDashboard.aGaugeForSolarBattery": "Ein Rundinstrument: Solar, Batterie, Autarkie, Raumklima, Licht oder Wärmepumpe.",
@@ -317,6 +318,7 @@
   "customDashboard.thisDisplayIsMissingIts": "Für diese Anzeige fehlt der Datenpunkt (Einstellungen → Energie).",
   "customDashboard.upcomingCollectionDatesFromThe": "Die nächsten Abholtermine aus dem Abfuhrkalender (ICS), farbig nach Tonne.",
   "customDashboard.weatherDetail": "Wetter-Detail",
+  "customDashboard.webComponent": "Web-Komponente",
   "customDashboard.widget": "Widget",
   "customDashboard.widgetsInTheWayMove": "Widgets, die im Weg sind, rutschen nach unten. Auf dem Handy stehen die Widgets untereinander in Lesereihenfolge.",
   "customDashboard.widthMinMax": "Breite ({min}–{max})",
@@ -1965,5 +1967,14 @@
   "weather.weatherIsDisabledSettingsWeather": "Wetter ist ausgeschaltet (Einstellungen → Wetter).",
   "weather.windDirectionDegrees": "Windrichtung (Grad)",
   "weather.windGustsPeak": "Windböen / Spitze",
-  "weather.windSpeedAverage": "Windgeschwindigkeit (Mittel)"
+  "weather.windSpeedAverage": "Windgeschwindigkeit (Mittel)",
+  "webComponents.catalogFailed": "Die Web-Komponenten konnten nicht geladen werden: {error}",
+  "webComponents.component": "Komponente",
+  "webComponents.frame": "Im Rahmen mit Titel zeigen",
+  "webComponents.loadFailed": "{name} konnte nicht geladen werden: {error}",
+  "webComponents.loading": "Web-Komponenten werden geladen …",
+  "webComponents.noneChosen": "Noch keine Komponente gewählt.",
+  "webComponents.noneInstalled": "Keiner der installierten Adapter bringt Web-Komponenten mit.",
+  "webComponents.notInstalled": "Die Komponente {tag} ist nicht (mehr) installiert.",
+  "webComponents.optionsFailed": "Die Instanz hat nicht geantwortet: {error}"
 }

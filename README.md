@@ -134,6 +134,12 @@ git push origin main v1.0.1 # the command prints the exact line
 
 Older changes are in [CHANGELOG_OLD.md](CHANGELOG_OLD.md).
 
+### **WORK IN PROGRESS**
+
+#### Added
+
+- **Web components of ioBroker adapters.** Custom dashboards show the web components that adapters bring (for example ping, openweathermap, echarts, eventlist, fullcalendar), with the settings the adapter describes. Everything a component reads or writes goes through the HomeApp server with the rights of the ioBroker user; passwords and secrets in objects are never passed on. Components written with React need web 9.2 or newer.
+
 ### 1.4.0 (2026-12-11)
 
 #### Added

@@ -31,5 +31,11 @@
   "waste.noCalendarAddress": "No waste calendar saved – enter an address or upload a file",
   "weather.forecastUnreachable": "Weather data unreachable: {error}",
   "weather.placeSearchUnreachable": "Place search unreachable: {error}",
-  "weather.rainRadarUnreachable": "Rain radar unreachable: {error}"
+  "weather.rainRadarUnreachable": "Rain radar unreachable: {error}",
+  "webComponents.badRequest": "Invalid request of a web component",
+  "webComponents.failed": "ioBroker refused the request of the web component: {error}",
+  "webComponents.noPermission": "This user has no permission for this datapoint or object",
+  "webComponents.noSendTo": "This user may not send messages to adapter instances (group permission “sendto”)",
+  "webComponents.notAvailable": "Web components need ioBroker",
+  "webComponents.timeout": "{instance} did not answer in time"
 }

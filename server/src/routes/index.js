@@ -74,7 +74,8 @@ const SWITCHABLE_MODULES = ['weather', 'printer', 'spotify'];
  * @property {import('../ventilation.js').VentilationService|null} ventilation
  * @property {import('../pushover.js').PushoverService|null} pushover
  * @property {() => object[]} extensionManifests
- * @property {(() => string)|null} wsToken issues a one-time WebSocket ticket
+ * @property {((req: import('express').Request) => string)|null} wsToken issues a one-time WebSocket ticket for the
+ *   user of a request
  */
 
 /**

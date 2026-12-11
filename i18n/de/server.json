@@ -31,5 +31,11 @@
   "waste.noCalendarAddress": "Kein Abfuhrkalender gespeichert – Adresse oder Datei angeben",
   "weather.forecastUnreachable": "Wetterdaten nicht erreichbar: {error}",
   "weather.placeSearchUnreachable": "Ortssuche nicht erreichbar: {error}",
-  "weather.rainRadarUnreachable": "Regenradar nicht erreichbar: {error}"
+  "weather.rainRadarUnreachable": "Regenradar nicht erreichbar: {error}",
+  "webComponents.badRequest": "Ungültige Anfrage einer Web-Komponente",
+  "webComponents.failed": "ioBroker hat die Anfrage der Web-Komponente abgelehnt: {error}",
+  "webComponents.noPermission": "Dieser Benutzer hat keine Berechtigung für diesen Datenpunkt oder dieses Objekt",
+  "webComponents.noSendTo": "Dieser Benutzer darf keine Nachrichten an Adapter-Instanzen senden (Gruppenrecht „sendto“)",
+  "webComponents.notAvailable": "Web-Komponenten brauchen ioBroker",
+  "webComponents.timeout": "{instance} hat nicht rechtzeitig geantwortet"
 }
